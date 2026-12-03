@@ -51,10 +51,11 @@ import { PolicyButton } from '../policy-button'
 import { typedAmountWei } from '../typed-amount'
 
 /*
- * Contribute appeal fees to one side of a dispute. The side is picked
- * automatically when only one can still be funded; otherwise the user
- * chooses. The receipt shows what the side needs, what is already in, and
- * the exact contribution the slider selects.
+ * Contribute appeal fees to one side of a dispute. The side is the one the
+ * case panel's funding band was pressed for ("Fund the challenger"), or
+ * picked automatically when only one can still be funded; otherwise the
+ * user chooses. The receipt shows what the side needs, what is already in,
+ * and the exact contribution the slider selects.
  */
 
 const RangeInput = styled.input`
@@ -99,6 +100,12 @@ interface CrowdfundModalProps {
   statusCode: number
   item: SubgraphItem
   fileURI?: string
+  /**
+   * The side to fund (PARTY.REQUESTER or CHALLENGER), when a button for it
+   * opened the dialog: it is taken as the reader's pick, so the dialog
+   * never asks and never moves to the other side by itself.
+   */
+  startSide?: number
   appealCost?: BigNumber
   /** The appeal cost could not be read: offer a retry, not a skeleton. */
   appealCostFailed?: boolean
@@ -113,6 +120,7 @@ const CrowdfundModal = ({
   statusCode,
   item,
   fileURI,
+  startSide,
   appealCost,
   appealCostFailed,
   retryAppealCost,
@@ -209,8 +217,8 @@ const CrowdfundModal = ({
   }, [hasPaidRequester, hasPaidChallenger, statusCode, winner])
 
   const side = useMemo(
-    () => userSelectedSide || autoSelectedSide,
-    [autoSelectedSide, userSelectedSide],
+    () => userSelectedSide || startSide || autoSelectedSide,
+    [autoSelectedSide, startSide, userSelectedSide],
   )
 
   const { requiredForSide, amountStillRequired, potentialReward } =

@@ -34,6 +34,9 @@ import {
   sendPhaseLabel,
   type SendPhase,
 } from 'components/curate/what-happens-next'
+import { LaneBar } from 'components/curate/lane-bar'
+import { sideHue } from 'components/curate/dispute-jury'
+import { sharePercent } from 'components/curate/appeal-funding-sides'
 import {
   DialogColumns,
   GateHelper,
@@ -48,7 +51,9 @@ import {
  * Fund one side of an appeal on a Stake Curate dispute. Contributions are in
  * the chain's native currency; backers of the side that wins the dispute
  * (its final ruling) get their money back plus a share of the other side's
- * funding.
+ * funding. A button in the case panel's funding band opens it on its side
+ * ("Fund the challenger"); the hero's button opens it on the side that can
+ * still fund, or lets the reader pick.
  */
 
 const { formatEther, parseEther } = ethers.utils
@@ -103,32 +108,16 @@ const SideShare = styled.span`
   font-variant-numeric: tabular-nums;
 `
 
-const Track = styled.div`
-  position: relative;
-  height: 10px;
-  overflow: hidden;
-  border-radius: var(--radius-pill);
-  background: repeating-linear-gradient(
-    135deg,
-    var(--color-surface) 0 3px,
-    transparent 3px 7px
-  );
-  box-shadow: inset 0 0 0 1px var(--glass-border);
-
-  span {
-    position: absolute;
-    inset: 0 auto 0 0;
-    border-radius: var(--radius-pill);
-    background: var(--status-contested);
-    box-shadow: 0 0 12px
-      color-mix(in srgb, var(--status-contested) 55%, transparent);
-  }
-`
-
 interface CrowdfundModalProps {
   statusCode: number
   item: SubgraphItem
   fileURI?: string
+  /**
+   * The side to fund (PARTY.REQUESTER or CHALLENGER), when a button for it
+   * opened the dialog: it is taken as the reader's pick, so the dialog
+   * never moves to the other side by itself.
+   */
+  startSide?: number
   appealCost?: BigNumber
   /** The appeal cost could not be read, even after retrying. */
   appealCostFailed?: boolean
@@ -154,6 +143,7 @@ const CrowdfundModal = ({
   statusCode,
   item,
   fileURI,
+  startSide,
   appealCost,
   appealCostFailed,
   onRetryAppealCost,
@@ -246,7 +236,7 @@ const CrowdfundModal = ({
     return hasPaidRequester ? PARTY.CHALLENGER : PARTY.REQUESTER
   }, [ruling, hasPaidRequester, hasPaidChallenger, statusCode, winner])
 
-  const side = userSelectedSide ?? autoSelectedSide
+  const side = userSelectedSide ?? startSide ?? autoSelectedSide
   const canPickSide =
     (ruling === SUBGRAPH_RULING.NONE ||
       statusCode === STATUS_CODE.CROWDFUNDING) &&
@@ -332,7 +322,7 @@ const CrowdfundModal = ({
           <ChipButton
             key={party}
             type="button"
-            $selected={userSelectedSide === party}
+            $selected={side === party}
             onClick={(event) => {
               // The first pick swaps the dialog's layout, and this button
               // goes with it: focus moves to the dialog, not to the page.
@@ -429,8 +419,16 @@ const CrowdfundModal = ({
 
   const fundedShare = requiredForSide.isZero()
     ? 0
-    : amountPaid.mul(MULTIPLIER_DIVISOR).div(requiredForSide).toNumber() /
-      MULTIPLIER_DIVISOR
+    : Math.min(
+        1,
+        amountPaid.mul(MULTIPLIER_DIVISOR).div(requiredForSide).toNumber() /
+          MULTIPLIER_DIVISOR,
+      )
+  // The figure the case panel's band prints for this side, so the two agree.
+  const fundedPercent = sharePercent({
+    funded: side === PARTY.REQUESTER ? hasPaidRequester : hasPaidChallenger,
+    share: fundedShare,
+  })
 
   return (
     <ModalShell
@@ -445,19 +443,27 @@ const CrowdfundModal = ({
           {canPickSide && pickSide}
           <SideBlock
             role="group"
-            aria-label={`${capitalize(name)} side: ${Math.round(fundedShare * 100)}% of its appeal fee raised, ${nativeText(amountPaid, nativeCurrency)} of ${nativeText(requiredForSide, nativeCurrency)}`}
+            aria-label={`${capitalize(name)} side: ${fundedPercent}% of its appeal fee raised, ${nativeText(amountPaid, nativeCurrency)} of ${nativeText(requiredForSide, nativeCurrency)}`}
           >
             <Row $justify="space-between" $gap={12} $align="baseline">
               <Label>{name} side</Label>
-              <SideShare>{Math.round(fundedShare * 100)}%</SideShare>
+              <SideShare>{fundedPercent}%</SideShare>
             </Row>
-            <Track aria-hidden>
-              <span
-                style={{
-                  width: `${Math.round(Math.min(1, Math.max(0, fundedShare)) * 100)}%`,
-                }}
-              />
-            </Track>
+            {/* The bar the case panel's funding band draws for this side:
+                its hue, the fee raised lit, the rest still to raise dashed. */}
+            <LaneBar
+              runs={[
+                { key: 'raised', weight: fundedShare, hue: sideHue(side) },
+                {
+                  key: 'needed',
+                  weight: 1 - fundedShare,
+                  hue: sideHue(side),
+                  dashed: true,
+                },
+              ]}
+              armed
+              speed={900}
+            />
             <Small $muted>
               {nativeText(amountPaid, nativeCurrency)} of{' '}
               {nativeText(requiredForSide, nativeCurrency)} raised · still

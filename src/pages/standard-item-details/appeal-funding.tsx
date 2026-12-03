@@ -1,6 +1,17 @@
-import React from 'react'
-import { SUBGRAPH_RULING } from 'utils/item-status'
+import React, { useContext } from 'react'
+import type { BigNumber } from 'ethers'
+import { PARTY, SUBGRAPH_RULING } from 'utils/item-status'
+import { StandardTCRViewContext } from 'contexts/standard-tcr-view-context'
+import useRequiredFees from 'hooks/required-fees'
+import useNativeCurrency from 'hooks/native-currency'
 import { WindowRing } from 'components/curate/item-standard-window-ring'
+import { AppealFundingBand } from 'components/curate/appeal-funding-band'
+import { fundingSides } from 'components/curate/appeal-funding-sides'
+import {
+  formatAmount,
+  formatEther,
+  groupThousands,
+} from 'components/curate/item-standard-format'
 import { WindowPanel } from 'pages/standard-item-details/item-window'
 import {
   appealFunding,
@@ -74,6 +85,80 @@ export const AppealWindowPanel = ({
               },
             ]
       }
+    />
+  )
+}
+
+/**
+ * Appeal funding for Standard entries, as the live case panel's band: each
+ * side's share of its appeal fee, its deadline and a button that opens the
+ * funding dialog on that side. Mount it only while an appeal can be
+ * funded; it draws nothing until the court's appeal fee is known.
+ */
+export const StandardAppealFunding = ({
+  item,
+  facts,
+  appealCost,
+  now,
+  onFund,
+}: {
+  item: SubgraphItem
+  facts: RequestFacts
+  appealCost?: BigNumber
+  now: number
+  /** Opens the funding dialog on this party (PARTY.REQUESTER or CHALLENGER). */
+  onFund: (party: number) => void
+}) => {
+  const {
+    sharedStakeMultiplier,
+    winnerStakeMultiplier,
+    loserStakeMultiplier,
+    MULTIPLIER_DIVISOR,
+  } = useContext(StandardTCRViewContext) || {}
+  const currency = useNativeCurrency()
+  const fees = {
+    sharedStakeMultiplier,
+    winnerStakeMultiplier,
+    loserStakeMultiplier,
+    item,
+    MULTIPLIER_DIVISOR,
+    appealCost,
+  }
+  const requester = useRequiredFees({ side: PARTY.REQUESTER, ...fees })
+  const challenger = useRequiredFees({ side: PARTY.CHALLENGER, ...fees })
+
+  const round = item?.requests?.[0]?.rounds?.[0]
+  if (
+    !facts.appealable ||
+    !round ||
+    !requester.requiredForSide ||
+    !requester.potentialReward ||
+    !challenger.requiredForSide ||
+    !challenger.potentialReward
+  )
+    return null
+
+  return (
+    <AppealFundingBand
+      sides={fundingSides({
+        round,
+        requesterName: facts.requesterName,
+        requester: {
+          required: requester.requiredForSide,
+          reward: requester.potentialReward,
+        },
+        challenger: {
+          required: challenger.requiredForSide,
+          reward: challenger.potentialReward,
+        },
+        now,
+      })}
+      format={{
+        figure: (value) => groupThousands(formatEther(value)),
+        amount: (value) => formatAmount(value, currency),
+      }}
+      now={now}
+      onFund={onFund}
     />
   )
 }

@@ -8,7 +8,9 @@ import styled, { css, keyframes } from 'styled-components'
  * lane (pages/launch-list/deposit-fate.tsx), where a Standard bar stops part
  * of the way across and a Stake bar runs the full width, and the jury's vote
  * tally (components/curate/dispute-jury.tsx), where each side's votes are a
- * run of their own. Every round before this one reinvented the bar (a pastel,
+ * run of their own; each side's appeal funding (appeal-funding-band.tsx)
+ * draws on it too, the fee still to raise as a dashed run. Every round
+ * before this one reinvented the bar (a pastel,
  * a lit groove, a glowing band, a hairline) and each read worse than the
  * base, so the look is fixed here and nowhere else: a 10px row of lit
  * segments with round ends, in a flat hue with a soft glow of its own, and
@@ -86,6 +88,13 @@ export type LaneRun = {
   weight: number
   /** A CSS colour, normally a token: var(--status-window), var(--viz-1). */
   hue: string
+  /**
+   * A stretch that comes only if someone acts, such as the part of a side's
+   * appeal fee still to be raised: the launch page's dashed capsule (a soft
+   * fill of the hue inside a 1.25px dashed outline of it), never lit and
+   * never cut into units.
+   */
+  dashed?: boolean
 }
 
 export type LaneBarProps = {
@@ -183,6 +192,15 @@ const Run = styled.span`
     background: none;
     box-shadow: none;
   }
+
+  /* Still to come, only if someone acts: the launch page's removal band
+     (deposit-fate.tsx), drawn inside the run's own box so the mask that
+     reveals the bar never clips its outline. */
+  &[data-dashed] {
+    box-sizing: border-box;
+    border: 1.25px dashed var(--hue);
+    background: color-mix(in srgb, var(--hue) 10%, transparent);
+  }
 `
 
 /* One unit of a run (small whole counts): a lit pill. */
@@ -203,7 +221,7 @@ const led = css`
     );
   }
 
-  ${Run}:not([data-units]):not([data-empty]) {
+  ${Run}:not([data-units]):not([data-empty]):not([data-dashed]) {
     background: repeating-linear-gradient(
       90deg,
       var(--hue) 0 7px,
@@ -337,6 +355,13 @@ const Root = styled.span`
       background: transparent;
     }
 
+    /* A dashed stretch keeps its outline and no fill, so what is still to
+       come never reads as ink. */
+    ${Run}[data-dashed] {
+      border-color: CanvasText;
+      background: transparent;
+    }
+
     ${HeadClip} {
       display: none;
     }
@@ -401,11 +426,13 @@ export const LaneBar = ({
         <Runs>
           {shown.map((run) => {
             const empty = run.hue === 'transparent'
-            const drawUnits = units && !empty
+            const dashed = !empty && !!run.dashed
+            const drawUnits = units && !empty && !dashed
             return (
               <Run
                 key={run.key}
                 data-empty={empty ? '' : undefined}
+                data-dashed={dashed ? '' : undefined}
                 data-units={drawUnits ? '' : undefined}
                 style={
                   {

@@ -457,6 +457,13 @@ const VIZ = [
 
 const hueOf = (choice: number): string => VIZ[choice] ?? VIZ[VIZ.length - 1]
 
+/**
+ * A side's hue wherever the page draws that side: choice 1 is the
+ * requester's (the submitter's), 2 the challenger's, the parties
+ * fundAppeal takes too (appeal-funding-band.tsx).
+ */
+export const sideHue = hueOf
+
 /* The seats with no vote revealed: their share of the lane, left empty. */
 const EMPTY = 'transparent'
 

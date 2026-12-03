@@ -455,7 +455,11 @@ at row size included.
   back), so the optional bloom head that rides the leading cap can never leave it. Nothing paints
   before it is armed; reduced motion and print show the final state; forced colours draw it in
   `CanvasText` (a run drawn transparent, an empty stretch of lane, stays empty). It is used for the
-  launch page's Open to challenge lane, the jury's tally and the Stake card's challenger share, and nowhere is a bar reinvented. The factory Previews' money
+  launch page's Open to challenge lane, the jury's tally, the Stake card's challenger share and each
+  side's appeal funding, and nowhere is a bar reinvented. A run can be `dashed`: what comes only if
+  someone acts, such as the part of an appeal fee still to raise, drawn as the launch page's capsule
+  (a 10% fill of the run's hue inside a 1.25px dashed outline of it), never lit and never cut into
+  units; forced colours keep its outline in `CanvasText` with no fill. The factory Previews' money
   bars, Marino's, keep their hatch for the arbitration part but use the flat accent, never the
   aurora (which read pastel on Light and purple on Kleros). The bar is an LED row (round 7: the
   owner picked it from the four looks round 6 put on trial): lit 7px segments 3px apart with a
@@ -838,6 +842,26 @@ way (dashboard, Browse, registry pages, the profile, the landing page).
   the reader's to do, it names the button that does it rather than adding a second one; contested
   tone then, neutral while the reader only waits. It is gone for everyone else and once both
   sides are funded.
+- **Appeal funding is a band of the live case panel** (`components/curate/appeal-funding-band.tsx`,
+  both kinds; the appeal funding review's option B, greenlit 2026-12-03), between the periods and
+  the jury, while an appeal can be funded. It was a rail card beside the history, about 670px below
+  the hero's button at 1440 and after the whole history on phones. Its head is the faint "Appeal
+  funding" label and one sentence: "A new round starts only if both sides are fully funded. If only
+  one is, it wins; if neither is, the ruling stands." Then the two sides, the requester's (submitter's)
+  left and the challenger's right as the tally reads, side by side above 900px and stacked at 900px
+  and below like the period band. Each side is named (the parties' story), with a "winning" or
+  "losing" chip under a decisive ruling, its share as a 26px figure (rounded down, 100% only once
+  the contract counts it funded, "<1%" for a sliver), a `LaneBar` in its own hue (`viz-1`, `viz-2`)
+  with the fee raised lit and the rest dashed, one muted line ("64.8 of 151.2 xDAI raised · funds by
+  26 Nov 2026, 14:30 UTC · 5h 5m left", or "Fully funded · 151.2 xDAI"), and, while it can still
+  be funded, what its backers can win and a small secondary "Fund the challenger" button. The
+  losing side's deadline is the half of the period (the contracts' integer division), the other
+  side's the end; with no decisive ruling both run to the end. A side's button opens the funding
+  dialog on exactly that party, taken as the reader's pick: the dialog never asks again nor moves
+  to the other side by itself. The hero's own button still opens it with no side: it asks while
+  both sides can fund and goes to the one that still can. The band starts below the fold at
+  1440x900, so the hero's button stays the first thing to do. Stake's dialog draws the same bar for
+  the side it funds.
 - **The hero is two independent columns.** Left, one flow: eyebrow, title and status, the facts
   strip, then Full details directly under it. Right, 360px: the one clock (never boxed), the action
   under it (amount, sentence, button), drawn bare as part of the featured panel, not as a card in
@@ -883,8 +907,8 @@ way (dashboard, Browse, registry pages, the profile, the landing page).
   native-coin amount below 0.00001 (what five decimals show as 0) is left out of the button, the
   phone bar and the sentence; the dialog that signs states it exactly. A removal request's sentence opens from the defender's side. Jurors are
   named only where the arbitrator is Kleros; otherwise the copy says "the arbitrator".
-- **The history spans the page.** A rail sits beside it only while it holds a panel (appeal
-  funding; Stake's withdrawal); an empty rail takes no room. On Stake, the court record and the
+- **The history spans the page.** A rail sits beside it only while it holds a panel (Stake's
+  withdrawal; the appeal funding is a band of the case panel); an empty rail takes no room. On Stake, the court record and the
   rail's first panel end level when their resting heights are within 64px; further apart (the jury
   open) each keeps its own height.
 - **Evidence text** (`components/curate/evidence-text.tsx`, both histories): text that can pass six
