@@ -19,6 +19,8 @@ interface ItemActionModalProps {
   onClose: () => void
   item: SubgraphItem
   metaEvidence?: MetaEvidence
+  /** The side a funding band's button chose: the appeal dialog opens on it. */
+  fundingSide?: number
   appealCost?: BigNumber | undefined
   appealCostFailed?: boolean
   onRetryAppealCost?: () => void
@@ -37,6 +39,7 @@ const ItemActionModal = ({
   onClose,
   item,
   metaEvidence,
+  fundingSide,
   appealCost,
   appealCostFailed,
   onRetryAppealCost,
@@ -84,6 +87,7 @@ const ItemActionModal = ({
           statusCode={statusCode}
           item={item}
           fileURI={policyURI}
+          startSide={fundingSide}
           appealCost={appealCost}
           appealCostFailed={appealCostFailed}
           onRetryAppealCost={onRetryAppealCost}

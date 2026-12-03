@@ -37,7 +37,6 @@ import { scrollToEvidenceComposer } from 'components/permanent-request-timelines
 import { useResubmit } from 'pages/submit-item/resubmit'
 import ItemActionModal from './item-action-modal'
 import WithdrawModal from './modals/withdraw'
-import AppealFundingCard from './crowdfunding-card'
 import { WithdrawalStepper } from './withdrawal-stepper'
 import {
   GateHelper,
@@ -66,8 +65,9 @@ export { rulingSentence } from './facts'
  * The status card of the Stake item page, which draws itself in two places:
  * its action in the hero, under the clock, as part of that panel rather
  * than a panel inside it (round 5: in the rail under the hero it had fallen
- * below the fold at 1440x900), and the withdrawal and the appeal funding in
- * the rail beside the history. While the entry can be challenged the card
+ * below the fold at 1440x900), and the withdrawal in the rail beside the
+ * history (the appeal funding is a band of the live case panel, drawn by
+ * the page: appeal-funding.tsx). While the entry can be challenged the card
  * leads with the bounty — the stake a correct challenger takes — as one
  * line, "Earn 9 sDAI", the verb as big as the amount, the same lead as the
  * Standard card's (rounds 4 and 5 of the design review; round 4 had only
@@ -292,6 +292,11 @@ interface ItemStatusCardProps {
   metaEvidence?: MetaEvidence
   modalOpen: boolean
   setModalOpen: (open: boolean) => void
+  /**
+   * The side the case panel's funding band opened the appeal dialog on;
+   * none when the card's own button opened it, so the dialog asks.
+   */
+  fundingSide?: number
   appealCost?: BigNumber
   /** The appeal cost could not be read, even after retrying. */
   appealCostFailed?: boolean
@@ -317,7 +322,7 @@ interface ItemStatusCardProps {
    * panel. The phone bar and the dialogs always render where it is mounted.
    */
   heroSlot?: HTMLElement | null
-  /** The same, for the withdrawal and the appeal funding panels. */
+  /** The same, for the withdrawal panel. */
   railSlot?: HTMLElement | null
 }
 
@@ -334,6 +339,7 @@ const ItemStatusCard = ({
   metaEvidence,
   modalOpen,
   setModalOpen,
+  fundingSide,
   appealCost,
   appealCostFailed,
   onRetryAppealCost,
@@ -810,15 +816,6 @@ const ItemStatusCard = ({
       {placeIn(
         railSlot,
         <>
-          {appealable && (
-            <AppealFundingCard
-              item={item}
-              registry={registry}
-              timestamp={timestamp}
-              appealCost={appealCost}
-            />
-          )}
-
           {showWithdrawal && (
             <Card
               $padding="standard"
@@ -892,6 +889,7 @@ const ItemStatusCard = ({
           metaEvidence={metaEvidence}
           isOpen={modalOpen}
           onClose={() => setModalOpen(false)}
+          fundingSide={fundingSide}
           appealCost={appealCost}
           appealCostFailed={appealCostFailed}
           onRetryAppealCost={onRetryAppealCost}

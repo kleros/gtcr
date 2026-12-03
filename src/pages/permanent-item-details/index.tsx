@@ -65,6 +65,7 @@ import {
   missingEntryPollMs,
 } from '../error-page/copy'
 import ItemStatusCard from './item-status-card'
+import { StakeAppealFunding } from './appeal-funding'
 import { StakeWindowPanel } from './item-window'
 import { ItemSubmissionPanel } from 'components/curate/item-submission-panel'
 import { HeroFacts } from 'components/curate/item-hero-facts'
@@ -116,9 +117,10 @@ import {
  * left column runs on beside it (otherwise the picture opens the full
  * details, so neither column ends far above the other). While a case is
  * live, one full-width panel holds it: where it stands, its periods, its
- * jury and its actions. Then the history, with a rail beside it for the
- * withdrawal stepper and the appeal funding while either has something to
- * show. At 1000px and below the fixed bottom bar carries the action. A
+ * appeal funding while an appeal is open, its jury and its actions. Then
+ * the history, with a rail beside it for the withdrawal stepper while it
+ * has something to show. At 1000px and below the fixed bottom bar carries
+ * the action. A
  * case the court has already decided is not live: it sits quietly at the
  * top of the history column as a record of what the jurors did, and an
  * entry challenged more than once keeps one record box with a tab per
@@ -377,10 +379,12 @@ const CaseRegion = styled.div`
 
 /* The history across the page, with a right-hand rail only while it holds
    something: the withdrawal stepper while the entry is listed (or once it
-   is withdrawn) and the appeal funding while an appeal is open. The action
-   card is in the hero now, so a rail kept in every state would stand empty
-   beside the history for an entry off the list. A flex row, so an empty
-   rail (:empty, display none) takes no room and the history widens. */
+   is withdrawn). The appeal funding was a rail panel too; it is a band of
+   the live case panel now (the appeal funding review's option B). The
+   action card is in the hero now, so a rail kept in every state would
+   stand empty beside the history for an entry off the list. A flex row,
+   so an empty rail (:empty, display none) takes no room and the history
+   widens. */
 const Columns = styled.div`
   display: flex;
   align-items: flex-start;
@@ -475,8 +479,8 @@ const ROW_STACKED = '(max-width: 1000px)'
 const LEVEL_MAX = 64
 
 /**
- * The court record and the rail's first panel (the withdrawal, or the
- * appeal funding) open the row under the hero side by side, from the same
+ * The court record and the rail's first panel (the withdrawal) open the
+ * row under the hero side by side, from the same
  * top. Their heights come from different content, so they ended a few
  * pixels apart (the audit measured 206 against 216). This stretches the
  * shorter of the two to the taller's resting height when the two nearly
@@ -516,7 +520,7 @@ const useLevelRow = (
       else row.style.setProperty('--level-rail', `${recordHeight}px`)
     }
     // Either box changes height as its content arrives or opens, and the
-    // rail's first panel can change (the appeal funding comes and goes).
+    // rail's panel can come and go (the withdrawal, once off the list).
     const observer = new ResizeObserver(measure)
     observer.observe(record)
     observer.observe(rail)
@@ -575,13 +579,26 @@ const ItemDetails = ({ itemID, search }: ItemDetailsProps) => {
   const [ipfsError, setIpfsError] = useState(false)
   const timestamp = useContext(WalletContext)?.timestamp
   // The two places the status card draws itself: its action under the
-  // hero's clock, its withdrawal and appeal funding in the rail.
+  // hero's clock, its withdrawal in the rail.
   const [actionSlot, setActionSlot] = useState<HTMLDivElement | null>(null)
   const [railSlot, setRailSlot] = useState<HTMLElement | null>(null)
   const railSlotRef = useCallback((element: HTMLElement | null) => {
     setRailSlot(element)
   }, [])
   const [modalOpen, setModalOpen] = useState(false)
+  // The side the case panel's funding band opened the appeal dialog on (a
+  // button per side); none when the hero's button opened it, which lets the
+  // dialog pick or ask. It goes with the dialog, so every opening after a
+  // close starts afresh.
+  const [fundingSide, setFundingSide] = useState<number>()
+  const setDialogOpen = useCallback((open: boolean) => {
+    setModalOpen(open)
+    if (!open) setFundingSide(undefined)
+  }, [])
+  const fundSide = useCallback((party: number) => {
+    setFundingSide(party)
+    setModalOpen(true)
+  }, [])
   const { graphqlBatcher } = useGraphqlBatcher()
   const now = useNow()
   const openAttachment = useAttachment()
@@ -997,7 +1014,7 @@ const ItemDetails = ({ itemID, search }: ItemDetailsProps) => {
    * The cases the court has already decided, newest first as the history
    * numbers them. An entry here can be challenged again and again, so
    * several are literally possible. An appeal being funded is not over —
-   * money is being raised and the rail's funding card is live — so only a
+   * money is being raised in the case panel's funding band — so only a
    * challenge whose ruling already stands, or one long settled, is a
    * record.
    *
@@ -1308,6 +1325,19 @@ const ItemDetails = ({ itemID, search }: ItemDetailsProps) => {
               }
               canAddEvidence={canAddEvidence}
               holdsPageActions={!!facts.inCourt}
+              funding={
+                facts.appealable && registry && item ? (
+                  <StakeAppealFunding
+                    item={decodedItem ?? item}
+                    registry={registry}
+                    facts={facts}
+                    appealCost={appealCostQuery.data}
+                    now={now}
+                    chainTime={timestamp ? timestamp.toNumber() : now}
+                    onFund={fundSide}
+                  />
+                ) : undefined
+              }
               now={now}
             />
           </CaseRegion>
@@ -1355,9 +1385,9 @@ const ItemDetails = ({ itemID, search }: ItemDetailsProps) => {
           />
         </Main>
 
-        {/* The status card draws the withdrawal and the appeal funding in
-            here; with neither, the rail takes no room. */}
-        <Rail ref={railSlotRef} aria-label="Withdrawal and appeal funding" />
+        {/* The status card draws the withdrawal in here; without it, the
+            rail takes no room. */}
+        <Rail ref={railSlotRef} aria-label="Withdrawal" />
       </Columns>
       {/* The status card draws its action in the hero, under the clock, and
           its other panels in the rail (portals into both); mounted here it
@@ -1368,7 +1398,8 @@ const ItemDetails = ({ itemID, search }: ItemDetailsProps) => {
         timestamp={timestamp}
         modalOpen={modalOpen}
         metaEvidence={metaEvidence}
-        setModalOpen={setModalOpen}
+        setModalOpen={setDialogOpen}
+        fundingSide={fundingSide}
         appealCost={appealCostQuery.data}
         appealCostFailed={appealCostFailed}
         onRetryAppealCost={() => void appealCostQuery.refetch()}

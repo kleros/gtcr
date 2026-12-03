@@ -35,6 +35,50 @@ describe('LaneBar', () => {
     expect(parts(bar).length).toBeGreaterThan(0)
     for (const part of parts(bar)) expect(part).toBeVisible()
   })
+
+  it('draws a stretch still to come dashed, never lit or cut into units', () => {
+    // Whole counts small enough for units: only the lit run is cut.
+    const { container } = render(
+      <LaneBar
+        armed
+        runs={[
+          { key: 'raised', weight: 2, hue: 'var(--viz-1)' },
+          { key: 'needed', weight: 3, hue: 'var(--viz-1)', dashed: true },
+        ]}
+      />,
+    )
+    const runs = [
+      ...container.querySelectorAll('[data-armed] span span > span'),
+    ]
+    expect(runs).toHaveLength(2)
+    const [raised, needed] = runs
+    expect(raised).not.toHaveAttribute('data-dashed')
+    expect(raised).toHaveAttribute('data-units')
+    expect(needed).toHaveAttribute('data-dashed')
+    expect(needed).not.toHaveAttribute('data-units')
+    expect(needed.children).toHaveLength(0)
+  })
+
+  it('glows only from lit runs: a bar all still to come has no glow', () => {
+    const glowOf = (runs: LaneRun[]) => {
+      const { container, unmount } = render(<LaneBar armed runs={runs} />)
+      const glow = (container.firstElementChild as HTMLElement).style
+        .getPropertyValue('--glow')
+        .trim()
+      unmount()
+      return glow
+    }
+    const hue = 'var(--viz-2)'
+    expect(glowOf([{ key: 'needed', weight: 1, hue, dashed: true }])).toBe(
+      'transparent',
+    )
+    expect(
+      glowOf([
+        { key: 'raised', weight: 0.3, hue },
+        { key: 'needed', weight: 0.7, hue, dashed: true },
+      ]),
+    ).toBe(hue)
+  })
 })
 
 describe('laneDuration', () => {
