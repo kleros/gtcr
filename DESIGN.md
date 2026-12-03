@@ -459,7 +459,8 @@ at row size included.
   side's appeal funding, and nowhere is a bar reinvented. A run can be `dashed`: what comes only if
   someone acts, such as the part of an appeal fee still to raise, drawn as the launch page's capsule
   (a 10% fill of the run's hue inside a 1.25px dashed outline of it), never lit and never cut into
-  units; forced colours keep its outline in `CanvasText` with no fill. The factory Previews' money
+  units; the glow comes from lit runs only, so a bar with nothing lit has none, and forced colours
+  keep the dashed outline in `CanvasText` with no fill. The factory Previews' money
   bars, Marino's, keep their hatch for the arbitration part but use the flat accent, never the
   aurora (which read pastel on Light and purple on Kleros). The bar is an LED row (round 7: the
   owner picked it from the four looks round 6 put on trial): lit 7px segments 3px apart with a

@@ -91,8 +91,8 @@ export type LaneRun = {
   /**
    * A stretch that comes only if someone acts, such as the part of a side's
    * appeal fee still to be raised: the launch page's dashed capsule (a soft
-   * fill of the hue inside a 1.25px dashed outline of it), never lit and
-   * never cut into units.
+   * fill of the hue inside a 1.25px dashed outline of it), never lit, never
+   * cut into units, and no source of the bar's glow.
    */
   dashed?: boolean
 }
@@ -389,16 +389,22 @@ export const LaneBar = ({
     shown.length * LANE_BAR + Math.max(0, shown.length - 1) * LANE_GAP,
   )
   // The glow takes the bar's hue where it has one; a bar of several hues (a
-  // jury's two sides) glows in a neutral light rather than one side's.
+  // jury's two sides) glows in a neutral light rather than one side's. Only
+  // lit runs give it: a dashed run is not lit, so a bar that is all still to
+  // come (an appeal fee with nothing raised) does not glow.
   const hues = [
     ...new Set(
-      shown.filter((run) => run.hue !== 'transparent').map((run) => run.hue),
+      shown
+        .filter((run) => run.hue !== 'transparent' && !run.dashed)
+        .map((run) => run.hue),
     ),
   ]
   const glow =
-    hues.length === 1
-      ? hues[0]
-      : 'color-mix(in srgb, var(--color-text) 45%, transparent)'
+    hues.length === 0
+      ? 'transparent'
+      : hues.length === 1
+        ? hues[0]
+        : 'color-mix(in srgb, var(--color-text) 45%, transparent)'
   // One pill per unit where the runs are small whole counts (a jury's
   // votes); a bar that is one span of time (the launch lanes) is an LED row.
   const total = shown.reduce((sum, run) => sum + run.weight, 0)

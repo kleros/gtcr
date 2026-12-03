@@ -16,7 +16,7 @@ import useRequiredFees from 'hooks/required-fees'
 import useNativeCurrency from 'hooks/native-currency'
 import useNow from 'hooks/use-now'
 import { formatAbsolute, formatDuration } from 'utils/time'
-import { wrapWithToast, errorToast } from 'utils/wrap-with-toast'
+import { wrapWithToast, errorToast, infoToast } from 'utils/wrap-with-toast'
 import { parseWagmiError } from 'utils/parse-wagmi-error'
 import { wagmiConfig } from 'config/wagmi'
 import { CurateIcon } from 'components/curate/icons'
@@ -257,6 +257,20 @@ const CrowdfundModal = ({
   const isRegistration = item.status === CONTRACT_STATUS.REGISTRATION_REQUESTED
   const requesterLabel = isRegistration ? 'submitter' : 'requester'
   const sideName = side === PARTY.REQUESTER ? requesterLabel : 'challenger'
+
+  // The dialog belongs to its side. Once that side is fully funded while it
+  // is open (another backer finished it, read when the page refreshes after
+  // a transaction), nothing is left to send there: it closes and says so,
+  // as it does when the status moves on, rather than move to the other side
+  // with the amount typed for this one.
+  const sideFunded =
+    (side === PARTY.REQUESTER && !!hasPaidRequester) ||
+    (side === PARTY.CHALLENGER && !!hasPaidChallenger)
+  useEffect(() => {
+    if (!visible || isSubmitting || !sideFunded) return
+    onCancel()
+    infoToast(`The ${sideName}'s side is fully funded now.`)
+  }, [visible, isSubmitting, sideFunded, onCancel, sideName])
 
   const crowdfundSide = async () => {
     if (

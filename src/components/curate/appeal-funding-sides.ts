@@ -55,7 +55,10 @@ export interface FundingSide {
   reward: BigNumber
   /** Unix seconds: the side can be funded until then. */
   deadline: number
-  /** It can still be funded now: not fully funded, before its deadline. */
+  /**
+   * It can still be funded: not fully funded, and its deadline not passed
+   * by the chain's clock, which the contracts and the page's statuses go by.
+   */
   open: boolean
 }
 
@@ -88,15 +91,20 @@ export const fundingSides = ({
   requesterName,
   requester,
   challenger,
-  now,
+  chainTime,
 }: {
   round: FundingRound
   /** "submitter" for a submission, "requester" for a removal. */
   requesterName: string
   requester: SideFees
   challenger: SideFees
-  /** Unix seconds. */
-  now: number
+  /**
+   * Unix seconds by the chain's clock (WalletContext's timestamp, from which
+   * the page's statuses are read too), not the device's: a device clock
+   * minutes off would offer a side the contract already refuses, or hide
+   * one it still takes.
+   */
+  chainTime: number
 }): [FundingSide, FundingSide] => {
   const start = seconds(round.appealPeriodStart)
   const end = seconds(round.appealPeriodEnd)
@@ -127,7 +135,7 @@ export const fundingSides = ({
       required: fees.required,
       reward: fees.reward,
       deadline,
-      open: !funded && now < deadline,
+      open: !funded && chainTime < deadline,
     }
   }
 

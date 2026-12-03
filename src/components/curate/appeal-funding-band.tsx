@@ -118,10 +118,15 @@ const SideColumn = ({
     { key: 'raised', weight: side.share, hue },
     { key: 'needed', weight: 1 - side.share, hue, dashed: true },
   ]
-  const left =
-    side.deadline > now
+  // Whether the side can still be funded follows the chain's clock (open);
+  // the countdown is the device's, in step with every countdown on the page.
+  // The two can be seconds apart, so a side still open shows no countdown
+  // once the device's has run out, and one the chain has closed says so.
+  const left = !side.open
+    ? 'time is up'
+    : side.deadline > now
       ? `${formatDuration(side.deadline - now)} left`
-      : 'time is up'
+      : undefined
   return (
     <Stack
       $gap={8}
@@ -139,7 +144,7 @@ const SideColumn = ({
       <Small $muted>
         {side.funded
           ? `Fully funded · ${format.amount(side.required)}`
-          : `${format.figure(side.paid)} of ${format.amount(side.required)} raised · funds by ${formatAbsolute(side.deadline)} · ${left}`}
+          : `${format.figure(side.paid)} of ${format.amount(side.required)} raised · funds by ${formatAbsolute(side.deadline)}${left ? ` · ${left}` : ''}`}
       </Small>
       {side.open && (
         <Foot>
@@ -172,7 +177,7 @@ export const AppealFundingBand = ({
 }: {
   sides: FundingSide[]
   format: FundingFormat
-  /** Unix seconds. */
+  /** Unix seconds by the device's clock, for the countdowns. */
   now: number
   onFund: (party: number) => void
 }) => (

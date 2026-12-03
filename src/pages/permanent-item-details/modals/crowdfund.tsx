@@ -15,7 +15,7 @@ import {
   STATUS_CODE,
   SUBGRAPH_RULING,
 } from 'utils/permanent-item-status'
-import { wrapWithToast, errorToast } from 'utils/wrap-with-toast'
+import { wrapWithToast, errorToast, infoToast } from 'utils/wrap-with-toast'
 import { parseWagmiError } from 'utils/parse-wagmi-error'
 import { normalizeDecimalInput } from 'utils/decimal-input'
 import { wagmiConfig } from 'config/wagmi'
@@ -237,10 +237,26 @@ const CrowdfundModal = ({
   }, [ruling, hasPaidRequester, hasPaidChallenger, statusCode, winner])
 
   const side = userSelectedSide ?? startSide ?? autoSelectedSide
+  // A side's button in the case panel's funding band is the reader's pick:
+  // the dialog goes straight to it, as on Standard, and asks no more.
   const canPickSide =
+    startSide === undefined &&
     (ruling === SUBGRAPH_RULING.NONE ||
       statusCode === STATUS_CODE.CROWDFUNDING) &&
     autoSelectedSide === PARTY.NONE
+
+  // The dialog belongs to its side. Once that side is fully funded while it
+  // is open (another backer finished it, read when the page refreshes after
+  // a transaction), nothing is left to send there: it closes and says so,
+  // rather than move to the other side with the amount typed for this one.
+  const sideFunded =
+    (side === PARTY.REQUESTER && hasPaidRequester) ||
+    (side === PARTY.CHALLENGER && hasPaidChallenger)
+  useEffect(() => {
+    if (!visible || isSubmitting || !sideFunded) return
+    onCancel()
+    infoToast(`The ${sideName(side)}'s side is fully funded now.`)
+  }, [visible, isSubmitting, sideFunded, onCancel, side])
 
   const { requiredForSide, amountStillRequired, potentialReward } =
     useRequiredFees({
@@ -424,11 +440,15 @@ const CrowdfundModal = ({
         amountPaid.mul(MULTIPLIER_DIVISOR).div(requiredForSide).toNumber() /
           MULTIPLIER_DIVISOR,
       )
-  // The figure the case panel's band prints for this side, so the two agree.
+  // The figure and the bar the case panel's band draws for this side, so
+  // the two agree: a side the contract counts funded is drawn full.
+  const sidePaidFull =
+    side === PARTY.REQUESTER ? hasPaidRequester : hasPaidChallenger
   const fundedPercent = sharePercent({
-    funded: side === PARTY.REQUESTER ? hasPaidRequester : hasPaidChallenger,
+    funded: sidePaidFull,
     share: fundedShare,
   })
+  const barShare = sidePaidFull ? 1 : fundedShare
 
   return (
     <ModalShell
@@ -453,10 +473,10 @@ const CrowdfundModal = ({
                 its hue, the fee raised lit, the rest still to raise dashed. */}
             <LaneBar
               runs={[
-                { key: 'raised', weight: fundedShare, hue: sideHue(side) },
+                { key: 'raised', weight: barShare, hue: sideHue(side) },
                 {
                   key: 'needed',
-                  weight: 1 - fundedShare,
+                  weight: 1 - barShare,
                   hue: sideHue(side),
                   dashed: true,
                 },

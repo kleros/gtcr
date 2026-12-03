@@ -1138,6 +1138,7 @@ const ItemDetails = ({ itemID, search }: ItemDetailsProps) => {
                     facts={facts}
                     appealCost={appealCost}
                     now={now}
+                    chainTime={timestamp ? timestamp.toNumber() : now}
                     onFund={fundSide}
                   />
                 ) : undefined

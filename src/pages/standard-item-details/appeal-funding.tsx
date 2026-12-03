@@ -100,12 +100,16 @@ export const StandardAppealFunding = ({
   facts,
   appealCost,
   now,
+  chainTime,
   onFund,
 }: {
   item: SubgraphItem
   facts: RequestFacts
   appealCost?: BigNumber
+  /** Unix seconds by the device's clock: the countdowns. */
   now: number
+  /** Unix seconds by the chain's clock: which side can still be funded. */
+  chainTime: number
   /** Opens the funding dialog on this party (PARTY.REQUESTER or CHALLENGER). */
   onFund: (party: number) => void
 }) => {
@@ -151,7 +155,7 @@ export const StandardAppealFunding = ({
           required: challenger.requiredForSide,
           reward: challenger.potentialReward,
         },
-        now,
+        chainTime,
       })}
       format={{
         figure: (value) => groupThousands(formatEther(value)),

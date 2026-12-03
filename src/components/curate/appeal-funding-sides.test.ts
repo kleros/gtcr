@@ -38,9 +38,9 @@ const round = (overrides: Partial<FundingRound> = {}): FundingRound => ({
 
 const sides = (
   r: FundingRound,
-  now = START + 10,
+  chainTime = START + 10,
   requesterName = 'submitter',
-) => fundingSides({ round: r, requesterName, ...FEES, now })
+) => fundingSides({ round: r, requesterName, ...FEES, chainTime })
 
 describe('fundingSides', () => {
   it('lists the requester, then the challenger, each with the party fundAppeal takes', () => {

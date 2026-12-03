@@ -58,6 +58,27 @@ describe('LaneBar', () => {
     expect(needed).not.toHaveAttribute('data-units')
     expect(needed.children).toHaveLength(0)
   })
+
+  it('glows only from lit runs: a bar all still to come has no glow', () => {
+    const glowOf = (runs: LaneRun[]) => {
+      const { container, unmount } = render(<LaneBar armed runs={runs} />)
+      const glow = (container.firstElementChild as HTMLElement).style
+        .getPropertyValue('--glow')
+        .trim()
+      unmount()
+      return glow
+    }
+    const hue = 'var(--viz-2)'
+    expect(glowOf([{ key: 'needed', weight: 1, hue, dashed: true }])).toBe(
+      'transparent',
+    )
+    expect(
+      glowOf([
+        { key: 'raised', weight: 0.3, hue },
+        { key: 'needed', weight: 0.7, hue, dashed: true },
+      ]),
+    ).toBe(hue)
+  })
 })
 
 describe('laneDuration', () => {

@@ -33,6 +33,9 @@ const FORMAT = {
 const band = (
   overrides: Partial<FundingRound> = {},
   requesterName = 'submitter',
+  // The chain's clock, which decides what can be funded; the device's (NOW)
+  // only counts down.
+  chainTime = NOW,
 ) => {
   const onFund = vi.fn()
   const sides = fundingSides({
@@ -48,7 +51,7 @@ const band = (
     },
     requesterName,
     ...FEES,
-    now: NOW,
+    chainTime,
   })
   renderWithProviders(
     <AppealFundingBand
@@ -110,6 +113,20 @@ describe('AppealFundingBand', () => {
     expect(screen.queryByText('winning')).toBeNull()
     expect(
       screen.getByRole('button', { name: 'Fund the requester' }),
+    ).toBeInTheDocument()
+  })
+
+  it('offers a side by the chain clock, the countdown by the device clock', () => {
+    // The device is past the losing side's half; the chain, a few seconds
+    // behind it, is not, and the contract goes by the chain: the button
+    // stays, with no countdown under it.
+    const half = START + 500
+    band({ appealPeriodEnd: String(START + 1_000) }, 'submitter', half - 5)
+    const submitter = screen.getByRole('group', { name: /^Submitter/ })
+    expect(submitter).not.toHaveTextContent('left')
+    expect(submitter).not.toHaveTextContent('time is up')
+    expect(
+      within(submitter).getByRole('button', { name: 'Fund the submitter' }),
     ).toBeInTheDocument()
   })
 

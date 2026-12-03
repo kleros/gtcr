@@ -30,13 +30,17 @@ export const StakeAppealFunding = ({
   facts,
   appealCost,
   now,
+  chainTime,
   onFund,
 }: {
   item: SubgraphItem
   registry: SubgraphRegistry
   facts: StakeFacts
   appealCost?: BigNumber
+  /** Unix seconds by the device's clock: the countdowns. */
   now: number
+  /** Unix seconds by the chain's clock: which side can still be funded. */
+  chainTime: number
   /** Opens the funding dialog on this party (PARTY.REQUESTER or CHALLENGER). */
   onFund: (party: number) => void
 }) => {
@@ -77,7 +81,7 @@ export const StakeAppealFunding = ({
           required: challenger.requiredForSide,
           reward: challenger.potentialReward,
         },
-        now,
+        chainTime,
       })}
       format={{
         figure: (value) => exactAmount(value),
