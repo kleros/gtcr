@@ -9,6 +9,8 @@ import useDocumentHead from 'hooks/use-document-head'
 import ListingCriteriaLink from 'components/listing-criteria-link'
 import { getArticleFor } from 'utils/string'
 import { parseIpfs } from 'utils/ipfs-parse'
+import { toGatewayUrl } from 'utils/image-guard'
+import { useCheckedImage } from 'hooks/use-checked-image'
 import { parseRichAddress } from 'utils/rich-address'
 import { reveal } from 'components/curate/motion/reveal'
 import { tableColumns } from 'components/curate/entry-list'
@@ -707,9 +709,13 @@ const EntryPreview = ({
   const imageValue = imageColumn ? values[imageColumn.label] : undefined
   const file = imageValue instanceof File ? imageValue : undefined
   const objectUrl = useObjectUrl(file)
-  const image =
-    objectUrl ||
-    (typeof imageValue === 'string' && imageValue ? parseIpfs(imageValue) : '')
+  // A stored value is size-checked; the user's own picked file is shown as is.
+  const stored = useCheckedImage(
+    !file && typeof imageValue === 'string' && imageValue
+      ? toGatewayUrl(parseIpfs(imageValue))
+      : null,
+  )
+  const image = objectUrl || (stored.status === 'ready' ? stored.src : '')
   const titleText = title ? rowText(title, values[title.label]) : undefined
 
   return (
@@ -719,7 +725,7 @@ const EntryPreview = ({
         aria-label={`Preview of your ${itemName} as a row in the list`}
       >
         {imageColumn && (
-          <PreviewThumb aria-hidden>
+          <PreviewThumb aria-hidden ref={stored.ref}>
             {image && <img src={image} alt="" />}
           </PreviewThumb>
         )}

@@ -2,7 +2,8 @@ import React from 'react'
 import styled, { css } from 'styled-components'
 import useUrlChainId from 'hooks/use-url-chain-id'
 import { useAttachment } from 'hooks/use-attachment'
-import { parseIpfs } from 'utils/ipfs-parse'
+import { storedFileUrl } from 'utils/ipfs-parse'
+import UnverifiedLink from 'components/unverified-link'
 import { CurateIcon } from './icons'
 import {
   Body,
@@ -231,6 +232,7 @@ export const ItemSubmissionPanel = ({
 
   const { file: linkedFile, error: linkedError } = linkedRegistry || {}
   const { metadata: linkedMetadata, fileURI } = linkedFile || {}
+  const policyUrl = storedFileUrl(fileURI)
   const { tcrTitle, tcrDescription } = linkedMetadata || {}
   const linkedErrorMessage =
     linkedError instanceof Error ? linkedError.message : String(linkedError)
@@ -356,13 +358,16 @@ export const ItemSubmissionPanel = ({
               {tcrDescription && <Body $muted>{tcrDescription}</Body>}
               {(fileURI || linkedHref) && (
                 <Row $gap={8} $wrap>
-                  {fileURI && (
+                  {fileURI && !policyUrl && (
+                    <UnverifiedLink value={fileURI}>Its policy</UnverifiedLink>
+                  )}
+                  {policyUrl && (
                     <Button
                       type="button"
                       $variant="ghost"
                       $size="sm"
                       aria-label={`${tcrTitle || 'Linked list'} listing policy`}
-                      onClick={() => openAttachment(parseIpfs(fileURI), true)}
+                      onClick={() => openAttachment(policyUrl, true)}
                     >
                       <CurateIcon name="policy" size={14} />
                       Its policy

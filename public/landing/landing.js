@@ -313,22 +313,35 @@
   // Resize watchers of the current draw (a new draw replaces them).
   let stripObserver
 
-  /**
-   * A list logo's URL: https as it is, an IPFS path through the app's
-   * gateway (src/landing/boot.ts provides the resolver); none without it.
-   */
-  // Every logo goes through the app's resolver (src/landing/boot.ts), which
-  // keeps it on the IPFS gateway: a web address a list names is not loaded,
-  // or every visitor's browser would call that host.
-  const mediaUrl = (uri) => {
-    if (typeof uri !== 'string' || !uri.trim()) return null
-    const resolve = globalThis.CURATE_LANDING_MEDIA
-    if (typeof resolve !== 'function') return null
+  // Every logo goes through the app's resolver (src/landing/boot.ts): on the
+  // IPFS gateway only, and only once its size check passes. Null otherwise.
+  const checkedMediaUrl = (uri) => {
+    if (typeof uri !== 'string' || !uri.trim()) return Promise.resolve(null)
+    const check = globalThis.CURATE_LANDING_CHECKED_MEDIA
+    if (typeof check !== 'function') return Promise.resolve(null)
     try {
-      return resolve(uri)
+      return Promise.resolve(check(uri)).catch(() => null)
     } catch {
-      return null
+      return Promise.resolve(null)
     }
+  }
+
+  /** Runs once when the element is within 200px of the viewport. */
+  const whenNear = (element, callback) => {
+    if (!('IntersectionObserver' in globalThis)) {
+      callback()
+      return
+    }
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((entry) => entry.isIntersecting)) {
+          observer.disconnect()
+          callback()
+        }
+      },
+      { rootMargin: '200px' },
+    )
+    observer.observe(element)
   }
 
   const boot = (data) => {
@@ -612,19 +625,24 @@
         logo.className = 'vtile-logo'
         const face = doc.createElement('span')
         face.className = 'vtile-face'
-        const src = mediaUrl(list.logo)
-        if (src) {
-          const image = doc.createElement('img')
-          image.alt = ''
-          image.loading = 'lazy'
-          image.decoding = 'async'
-          image.referrerPolicy = 'no-referrer'
-          image.addEventListener('error', () => image.replaceWith(glyph()), {
-            once: true,
-          })
-          image.src = src
-          face.append(image)
-        } else face.append(glyph())
+        face.append(glyph())
+        if (list.logo)
+          whenNear(face, () =>
+            checkedMediaUrl(list.logo).then((src) => {
+              if (!src) return
+              const image = doc.createElement('img')
+              image.alt = ''
+              image.decoding = 'async'
+              image.referrerPolicy = 'no-referrer'
+              image.addEventListener(
+                'error',
+                () => image.replaceWith(glyph()),
+                { once: true },
+              )
+              image.src = src
+              face.replaceChildren(image)
+            }),
+          )
         logo.append(face)
         if (seal) {
           // The seal on the logo's corner; it reads the pill's gradients.

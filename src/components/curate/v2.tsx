@@ -5,6 +5,8 @@ import { ItemTypes } from '@kleros/gtcr-encoder'
 import DisplaySelector from 'components/display-selector'
 import ETHAddress from 'components/eth-address'
 import { parseIpfs } from 'utils/ipfs-parse'
+import { toGatewayUrl } from 'utils/image-guard'
+import { useCheckedImage } from 'hooks/use-checked-image'
 import useTcrMetaEvidence from 'hooks/use-tcr-meta-evidence'
 import useCheckPermanentList from 'hooks/use-check-permanent-list'
 import useUrlChainId from 'hooks/use-url-chain-id'
@@ -110,22 +112,26 @@ const Thumb = ({
   large?: boolean
 }) => {
   const [state, setState] = useState<'loading' | 'ready' | 'broken'>('loading')
+  const image = useCheckedImage(toGatewayUrl(src))
+  const broken = state === 'broken' || image.status === 'failed'
   return (
-    <ThumbFrame $large={large}>
-      {state === 'loading' && <SkeletonBlock data-skeleton />}
-      {state === 'broken' ? (
+    <ThumbFrame $large={large} ref={image.ref}>
+      {state === 'loading' && !broken && <SkeletonBlock data-skeleton />}
+      {broken ? (
         <ThumbFallback title="Image could not be loaded">
           <CurateIcon name="grid" size={large ? 22 : 14} />
         </ThumbFallback>
       ) : (
-        <img
-          src={src}
-          alt={alt}
-          loading="lazy"
-          data-loaded={state === 'ready'}
-          onLoad={() => setState('ready')}
-          onError={() => setState('broken')}
-        />
+        image.status === 'ready' && (
+          <img
+            src={image.src}
+            alt={alt}
+            loading="lazy"
+            data-loaded={state === 'ready'}
+            onLoad={() => setState('ready')}
+            onError={() => setState('broken')}
+          />
+        )
       )}
     </ThumbFrame>
   )
@@ -306,19 +312,25 @@ const V2ListReferenceField = ({
   )
   const metadata = metaEvidence?.metadata
   const logoURI = metadata?.logoURI
+  const logo = useCheckedImage(toGatewayUrl(logoURI && parseIpfs(logoURI)))
   const title = metadata?.tcrTitle || metadata?.title
   const listHref = linked && chainId ? `/tcr/${chainId}/${address}` : undefined
 
   return (
     <ListReference $detailed={detailed}>
-      {logoURI ? (
+      {logo.status === 'ready' ? (
         <ListReferenceLogo
+          ref={logo.ref}
           $detailed={detailed}
-          src={parseIpfs(logoURI)}
+          src={logo.src}
           alt=""
         />
       ) : (
-        <ListReferenceFallbackLogo $detailed={detailed} aria-hidden="true">
+        <ListReferenceFallbackLogo
+          ref={logo.ref}
+          $detailed={detailed}
+          aria-hidden="true"
+        >
           <CurateIcon name="registry" size={detailed ? 22 : 16} />
         </ListReferenceFallbackLogo>
       )}

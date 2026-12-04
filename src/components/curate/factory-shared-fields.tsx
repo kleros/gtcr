@@ -10,6 +10,8 @@ import { appKitModal } from 'config/wagmi'
 import { NETWORKS_INFO } from 'config/networks'
 import useUrlChainId from 'hooks/use-url-chain-id'
 import { parseIpfs } from 'utils/ipfs-parse'
+import { toGatewayUrl } from 'utils/image-guard'
+import { useCheckedImage } from 'hooks/use-checked-image'
 import { normalizeDecimalInput } from 'utils/decimal-input'
 import { reportSwitchFailure, signInWithToast } from 'utils/wrap-with-toast'
 import { CurateIcon } from 'components/curate/icons'
@@ -480,9 +482,18 @@ const HiddenInput = styled.input`
   white-space: nowrap;
 `
 
+const ImageSlot = styled.span`
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+`
+
 /**
  * An image from IPFS or a list's meta-evidence, rendered as <img> (never
- * interpolated into CSS); if it fails to load, the fallback shows instead.
+ * interpolated into CSS) once it passes the size check; until then, or if
+ * it fails, the fallback shows instead.
  */
 export const SafeImage = ({
   src,
@@ -494,8 +505,17 @@ export const SafeImage = ({
   fallback: React.ReactNode
 }) => {
   const [failed, setFailed] = useState<string>()
-  if (!src || failed === src) return <>{fallback}</>
-  return <img src={src} alt={alt} onError={() => setFailed(src)} />
+  const image = useCheckedImage(toGatewayUrl(src))
+  const checked = image.status === 'ready' ? image.src : undefined
+  return (
+    <ImageSlot ref={image.ref}>
+      {!checked || failed === checked ? (
+        fallback
+      ) : (
+        <img src={checked} alt={alt} onError={() => setFailed(checked)} />
+      )}
+    </ImageSlot>
+  )
 }
 
 /** Text for screen readers only (a dash's meaning, an icon's name). */

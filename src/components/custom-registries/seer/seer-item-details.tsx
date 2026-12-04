@@ -2,6 +2,8 @@ import React, { useState, useEffect } from 'react'
 import styled, { css } from 'styled-components'
 import { smallScreenStyle } from 'styles/small-screen-style'
 import { parseIpfs } from 'utils/ipfs-parse'
+import { toGatewayUrl } from 'utils/image-guard'
+import { useCheckedImage } from 'hooks/use-checked-image'
 
 interface ISeerExtraDetails {
   chainId: string | number
@@ -73,7 +75,24 @@ const MarketHeader = styled.div`
   )}
 `
 
-const MarketImage = styled.img`
+/** Holds its box until the picture passes the size check; nothing if it fails. */
+const CheckedImg = ({
+  src,
+  alt,
+  className,
+}: {
+  src: string
+  alt: string
+  className?: string
+}) => {
+  const image = useCheckedImage(toGatewayUrl(src))
+  if (image.status === 'failed') return null
+  if (image.status === 'loading')
+    return <span ref={image.ref} className={className} aria-hidden />
+  return <img src={image.src} alt={alt} className={className} />
+}
+
+const MarketImage = styled(CheckedImg)`
   width: 64px;
   height: 64px;
   border-radius: 4px;
@@ -100,7 +119,7 @@ const OutcomeItem = styled.div`
   border-radius: 4px;
 `
 
-const OutcomeImage = styled.img`
+const OutcomeImage = styled(CheckedImg)`
   max-width: 40px;
   height: auto;
   margin-right: 12px;

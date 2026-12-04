@@ -8,7 +8,8 @@ import {
   PolicyHistoryEntry,
   type PolicyListKind,
 } from 'utils/fetch-policy-history'
-import { parseIpfs } from 'utils/ipfs-parse'
+import { parseIpfs, storedFileUrl } from 'utils/ipfs-parse'
+import UnverifiedLink from 'components/unverified-link'
 import { formatPolicyDate } from 'utils/format-updated-ago'
 import { buttonReset } from 'styles/button-reset'
 import { getTxPage } from 'utils/network-utils'
@@ -205,8 +206,7 @@ const PolicyHistoryModal: React.FC<PolicyHistoryModalProps> = ({
     return [...historyData].reverse()
   }, [historyData])
 
-  const handleViewPolicy = (entry: PolicyHistoryEntry) => {
-    const url = parseIpfs(entry.policyURI)
+  const handleViewPolicy = (entry: PolicyHistoryEntry, url: string) => {
     setSearchParams(
       (prev) => {
         const newParams = new URLSearchParams(prev)
@@ -249,6 +249,7 @@ const PolicyHistoryModal: React.FC<PolicyHistoryModalProps> = ({
         ) : null}
         {history.map((entry) => {
           const { endDate } = entry
+          const policyUrl = storedFileUrl(entry.policyURI)
           const isCurrent = endDate === null
           const isViewing = currentPolicyTx
             ? entry.txHash === currentPolicyTx
@@ -271,18 +272,28 @@ const PolicyHistoryModal: React.FC<PolicyHistoryModalProps> = ({
                 </BadgesContainer>
               </ItemHeader>
               <ItemLinks>
-                <ViewButton onClick={() => handleViewPolicy(entry)}>
-                  View Policy
-                </ViewButton>
-                <Separator>|</Separator>
-                <ExternalLink
-                  href={parseIpfs(entry.policyURI)}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                >
-                  Open in new tab
-                  <StyledNewTabIcon />
-                </ExternalLink>
+                {policyUrl ? (
+                  <>
+                    <ViewButton
+                      onClick={() => handleViewPolicy(entry, policyUrl)}
+                    >
+                      View Policy
+                    </ViewButton>
+                    <Separator>|</Separator>
+                    <ExternalLink
+                      href={policyUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                    >
+                      Open in new tab
+                      <StyledNewTabIcon />
+                    </ExternalLink>
+                  </>
+                ) : (
+                  <UnverifiedLink value={entry.policyURI}>
+                    Policy
+                  </UnverifiedLink>
+                )}
                 {chainId ? (
                   <>
                     <Separator>|</Separator>

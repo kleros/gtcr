@@ -2,6 +2,8 @@ import React, { useEffect, useId, useRef, useState } from 'react'
 import styled, { css, keyframes } from 'styled-components'
 import { ItemTypes } from '@kleros/gtcr-encoder'
 import { parseIpfs } from 'utils/ipfs-parse'
+import { toGatewayUrl } from 'utils/image-guard'
+import { useCheckedImage } from 'hooks/use-checked-image'
 import { addPeriod } from 'utils/string'
 import { normalizeDecimalInput } from 'utils/decimal-input'
 import {
@@ -28,6 +30,7 @@ import {
 } from './form'
 import { Roles, useAtlasProvider } from '@kleros/kleros-app'
 import { atlasUploadProblem } from 'utils/upload-restrictions'
+import { toPng } from 'utils/image-to-png'
 
 /*
  * One field per registry column. A state mark in the left gutter (a faint
@@ -569,6 +572,10 @@ const rejectImage = (file: File): string => {
   return ''
 }
 
+/** An SVG item image is stored as PNG, as list logos are; other types stay as picked. */
+const prepareItemImage = (file: File): Promise<File> =>
+  file.type === 'image/svg+xml' ? toPng(file) : Promise.resolve(file)
+
 const rejectFile = (file: File, allowed: string[]): string => {
   const typeProblem = fileTypeProblem(file, allowed)
   if (typeProblem) return typeProblem
@@ -619,22 +626,40 @@ const UploadField = ({
       ? `${extensionList(allowed)}, up to ${FILE_MAX_MB} MB`
       : `Up to ${FILE_MAX_MB} MB`
   const hasValue = !!file || !!uri
-  const image = isImage ? previewUrl || uri : ''
+  // A stored value is size-checked; the user's own picked file is shown as is.
+  const stored = useCheckedImage(isImage && !file ? toGatewayUrl(uri) : null)
+  const image = isImage
+    ? previewUrl || (stored.status === 'ready' ? stored.src : '')
+    : ''
 
-  const pick = (picked: File) => {
-    const problem =
-      (isImage ? rejectImage(picked) : rejectFile(picked, allowed)) ||
-      atlasUploadProblem(
-        picked,
-        isImage ? Roles.CurateItemImage : Roles.CurateItemFile,
-        roleRestrictions,
-      )
+  // Only the latest pick commits: an earlier SVG may finish converting after it.
+  const picks = useRef(0)
+  const pick = async (picked: File) => {
+    const current = ++picks.current
+    let problem = isImage ? rejectImage(picked) : rejectFile(picked, allowed)
+    let prepared = picked
+    if (!problem && isImage)
+      try {
+        prepared = await prepareItemImage(picked)
+      } catch (err) {
+        problem =
+          err instanceof Error
+            ? err.message
+            : 'This image could not be converted.'
+      }
+    if (current !== picks.current) return
+    problem ||= atlasUploadProblem(
+      prepared,
+      isImage ? Roles.CurateItemImage : Roles.CurateItemFile,
+      roleRestrictions,
+    )
     setRejection(problem)
     if (problem) onBlur()
-    else onCommit(picked)
+    else onCommit(prepared)
   }
 
   const clear = () => {
+    picks.current += 1
     setRejection('')
     onCommit('')
     if (inputRef.current) inputRef.current.value = ''
@@ -650,7 +675,7 @@ const UploadField = ({
       : disabled
         ? 'This column cannot be changed here.'
         : '',
-    onFile: pick,
+    onFile: (dropped) => void pick(dropped),
     onRefuse: (problem) => {
       setRejection(problem)
       onBlur()
@@ -666,7 +691,7 @@ const UploadField = ({
         $disabled={disabled}
         {...drop.handlers}
       >
-        <Thumb>
+        <Thumb ref={stored.ref}>
           {image ? (
             <img src={image} alt={`${column.label} preview`} />
           ) : (
@@ -742,7 +767,7 @@ const UploadField = ({
           onChange={(event) => {
             const picked = event.target.files?.[0]
             event.target.value = ''
-            if (picked) pick(picked)
+            if (picked) void pick(picked)
           }}
         />
       </FileDropWell>
