@@ -32,7 +32,7 @@ import {
   updateStandardFilter,
 } from 'utils/filters'
 import { DISPUTE_STATUS, STATUS_CODE } from 'utils/item-status'
-import { parseIpfs } from 'utils/ipfs-parse'
+import { parseIpfs, storedFileUrl } from 'utils/ipfs-parse'
 import { sanitizeItemFile } from 'utils/item-file-guard'
 import { formatDurationLong } from 'utils/time'
 import { getAddressPage } from 'utils/network-utils'
@@ -1093,8 +1093,11 @@ const Items = () => {
             navigate(`/tcr/${chainId}/${tcrAddress}/submit`)
         }
       : undefined
+  const policyUrl = storedFileUrl(fileURI)
   const onOpenPolicy = fileURI
-    ? () => openAttachment(parseIpfs(fileURI), true)
+    ? () => {
+        if (policyUrl) openAttachment(policyUrl, true)
+      }
     : undefined
 
   // The status menu (round 6): All, then each status with its dot and its

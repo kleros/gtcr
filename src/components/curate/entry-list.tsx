@@ -12,6 +12,8 @@ import { ItemTypes } from '@kleros/gtcr-encoder'
 import { displayableValue } from 'utils/display-value'
 import DisplaySelector from 'components/display-selector'
 import { parseIpfs } from 'utils/ipfs-parse'
+import { toGatewayUrl } from 'utils/image-guard'
+import { useCheckedImage } from 'hooks/use-checked-image'
 import { isSafeNavigationUrl } from 'utils/url-validation'
 import { edgeTransition, litEdgeBackground } from 'components/ui/kit-styles'
 import {
@@ -1146,6 +1148,21 @@ const Cover = styled.div`
   }
 `
 
+/** A card's cover: empty until its picture passes the size check. */
+const CoverImage = ({ src, alt }: { src: string; alt: string }) => {
+  const image = useCheckedImage(toGatewayUrl(src))
+  return (
+    <Cover data-cover ref={image.ref}>
+      {image.status === 'ready' && (
+        <>
+          <img src={image.src} alt="" aria-hidden loading="lazy" />
+          <img src={image.src} alt={alt} loading="lazy" />
+        </>
+      )}
+    </Cover>
+  )
+}
+
 const CoverEmpty = styled.div`
   height: 156px;
   border-bottom: 1px solid var(--glass-border);
@@ -1307,10 +1324,7 @@ const EntryCards = ({
             ) : (
               listHasImages &&
               (src ? (
-                <Cover data-cover>
-                  <img src={src} alt="" aria-hidden loading="lazy" />
-                  <img src={src} alt={image?.label || ''} loading="lazy" />
-                </Cover>
+                <CoverImage src={src} alt={image?.label || ''} />
               ) : (
                 <CoverEmpty aria-hidden />
               ))

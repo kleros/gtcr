@@ -4,6 +4,8 @@ import { ItemTypes } from '@kleros/gtcr-encoder'
 import FileDisplay from 'components/file-display'
 import { useAttachment } from 'hooks/use-attachment'
 import { ipfsImageUrl } from 'utils/ipfs-parse'
+import { toGatewayUrl } from 'utils/image-guard'
+import { useCheckedImage } from 'hooks/use-checked-image'
 import { buttonReset } from 'styles/button-reset'
 import { Label } from './primitives'
 import { hasValue, isImageField, type EntryField } from './item-standard-fields'
@@ -354,24 +356,28 @@ export const ImagePlate = ({
   const [broken, setBroken] = useState(false)
   const openAttachment = useAttachment()
   const name = image.field.label || 'Picture'
+  const checked = useCheckedImage(toGatewayUrl(image.url))
 
   return (
     <Plate $layout={layout}>
       <Open
+        ref={checked.ref}
         type="button"
         $layout={layout}
         aria-label={`Open ${name} full size`}
         onClick={() => openAttachment(image.url)}
       >
-        {broken ? (
+        {broken || checked.status === 'failed' ? (
           <Missing>Could not be loaded</Missing>
         ) : (
-          <img
-            src={image.url}
-            alt={name}
-            loading="lazy"
-            onError={() => setBroken(true)}
-          />
+          checked.status === 'ready' && (
+            <img
+              src={checked.src}
+              alt={name}
+              loading="lazy"
+              onError={() => setBroken(true)}
+            />
+          )
         )}
       </Open>
       <figcaption>

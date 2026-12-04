@@ -1,5 +1,7 @@
-import React, { useState } from 'react'
+import React, { useEffect, useState } from 'react'
 import styled from 'styled-components'
+import { toGatewayUrl } from 'utils/image-guard'
+import { useCheckedImage } from 'hooks/use-checked-image'
 import { mediaUrl } from './view'
 import {
   inkPlate,
@@ -248,7 +250,7 @@ export const Avatar = ({
   const sources = [
     ...new Set(
       (Array.isArray(uri) ? uri : [uri])
-        .map((value) => mediaUrl(value))
+        .map((value) => toGatewayUrl(mediaUrl(value)))
         .filter((value): value is string => !!value),
     ),
   ]
@@ -256,7 +258,9 @@ export const Avatar = ({
   const [stored, setAttempt] = useState<Attempt>(() => start(key))
   const attempt = stored.key === key ? stored : start(key)
   const src = sources[attempt.index]
-  const loaded = !!src && attempt.status === 'loaded'
+  const image = useCheckedImage(src ?? null)
+  const checked = image.status === 'ready' ? image.src : undefined
+  const loaded = !!checked && attempt.status === 'loaded'
   const { hue, angle } = gemOf(seed)
   const radians = (angle * Math.PI) / 180
 
@@ -268,6 +272,13 @@ export const Avatar = ({
         : { ...attempt, index: attempt.index + 1, cors: true },
     )
 
+  // A source the check refuses is passed over like one that fails to load.
+  const refused = !!src && image.status === 'failed'
+  useEffect(() => {
+    if (refused)
+      setAttempt({ ...attempt, index: attempt.index + 1, cors: true })
+  }, [refused, attempt])
+
   const onLoad = (event: React.SyntheticEvent<HTMLImageElement>) =>
     setAttempt({
       ...attempt,
@@ -277,6 +288,7 @@ export const Avatar = ({
 
   return (
     <Tile
+      ref={image.ref}
       aria-hidden
       className={className}
       $size={size}
@@ -298,10 +310,10 @@ export const Avatar = ({
       }}
     >
       <Gem seed={seed} size={Math.round(size * 0.7)} />
-      {src && (
+      {checked && (
         <img
-          key={`${src}|${attempt.cors}`}
-          src={src}
+          key={`${checked}|${attempt.cors}`}
+          src={checked}
           alt=""
           crossOrigin={attempt.cors ? 'anonymous' : undefined}
           data-loaded={loaded}

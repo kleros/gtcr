@@ -2,6 +2,8 @@ import React, { useState } from 'react'
 import styled from 'styled-components'
 import { ItemTypes } from '@kleros/gtcr-encoder'
 import { parseIpfs } from 'utils/ipfs-parse'
+import { toGatewayUrl } from 'utils/image-guard'
+import { useCheckedImage } from 'hooks/use-checked-image'
 import { isSafeNavigationUrl } from 'utils/url-validation'
 import { useAttachment } from 'hooks/use-attachment'
 import { buttonReset } from 'styles/button-reset'
@@ -211,8 +213,9 @@ const ImageWithLoading = ({ src, alt, linkImage }: ImageWithLoadingProps) => {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(false)
   const openAttachment = useAttachment()
+  const image = useCheckedImage(toGatewayUrl(src))
 
-  if (error)
+  if (error || image.status === 'failed')
     return (
       <ImageFrame title="Image could not be loaded">
         <Broken>
@@ -222,20 +225,22 @@ const ImageWithLoading = ({ src, alt, linkImage }: ImageWithLoadingProps) => {
     )
 
   const content = (
-    <ImageFrame>
+    <ImageFrame ref={image.ref}>
       {loading && (
         <SkeletonBlock data-skeleton $width="100px" $height="100px" />
       )}
-      <img
-        src={src}
-        alt={alt}
-        data-loaded={!loading}
-        onLoad={() => setLoading(false)}
-        onError={() => {
-          setLoading(false)
-          setError(true)
-        }}
-      />
+      {image.status === 'ready' && (
+        <img
+          src={image.src}
+          alt={alt}
+          data-loaded={!loading}
+          onLoad={() => setLoading(false)}
+          onError={() => {
+            setLoading(false)
+            setError(true)
+          }}
+        />
+      )}
       {linkImage && !loading && (
         <Expand aria-hidden>
           <ExpandIcon />

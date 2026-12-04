@@ -1,12 +1,13 @@
 import React, { useEffect, useState } from 'react'
 import styled from 'styled-components'
 import { getExtension, getType } from 'mime'
-import { parseIpfs } from 'utils/ipfs-parse'
+import { parseIpfs, storedFileUrl } from 'utils/ipfs-parse'
 import { allowedExtensions } from 'pages/submit-item/file-types'
 import { useAttachment } from 'hooks/use-attachment'
 import { buttonReset } from 'styles/button-reset'
 import { CurateIcon } from 'components/curate/icons'
 import { Small, StatusDot } from 'components/curate/primitives'
+import UnverifiedLink from 'components/unverified-link'
 
 /*
  * A file field: a chip with the file's type and name that opens it in the
@@ -168,6 +169,9 @@ const FileDisplay = ({ value, allowedFileTypes }: FileDisplayProps) => {
   if (!value) return <Small $faint>No file</Small>
 
   const name = fileName(value)
+  const url = storedFileUrl(value)
+  if (!url)
+    return <UnverifiedLink value={value}>{name ?? 'File'}</UnverifiedLink>
 
   return (
     <Wrap>
@@ -175,7 +179,7 @@ const FileDisplay = ({ value, allowedFileTypes }: FileDisplayProps) => {
         type="button"
         onClick={(event) => {
           event.stopPropagation()
-          openAttachment(parseIpfs(value))
+          openAttachment(url)
         }}
         aria-label={name ? `View file ${name}` : 'View file'}
         title={name ?? undefined}

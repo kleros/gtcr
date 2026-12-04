@@ -1,7 +1,8 @@
 import React from 'react'
 import { useParams } from 'react-router-dom'
 import useUrlChainId from 'hooks/use-url-chain-id'
-import { parseIpfs } from 'utils/ipfs-parse'
+import { storedFileUrl } from 'utils/ipfs-parse'
+import UnverifiedLink from 'components/unverified-link'
 
 interface ListingCriteriaLinkProps {
   fileURI: string | undefined | null
@@ -30,7 +31,8 @@ const ListingCriteriaLink = ({
   const urlChainId = useUrlChainId()
   const list = tcrAddress ?? params.tcrAddress
   const chain = chainId ?? urlChainId
-  const file = parseIpfs(fileURI || '')
+  const file = storedFileUrl(fileURI)
+  if (!file) return <UnverifiedLink value={fileURI}>{children}</UnverifiedLink>
   const href =
     list && chain
       ? `/tcr/${chain}/${list}?attachment=${encodeURIComponent(file)}&isPolicy=true`

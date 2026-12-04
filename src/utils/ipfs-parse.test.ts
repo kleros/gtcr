@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest'
-import { getFormattedPath, ipfsImageUrl, parseIpfs } from './ipfs-parse'
+import {
+  getFormattedPath,
+  ipfsImageUrl,
+  parseIpfs,
+  storedFileUrl,
+} from './ipfs-parse'
 
 const GATEWAY = 'https://cdn.kleros.link'
 const CID = 'QmYwAPJzv5CZsnA625s3Xf2nemtYgPpHdWEz79ojWnPbdG'
@@ -115,5 +120,35 @@ describe('ipfsImageUrl', () => {
     expect(ipfsImageUrl(`IPFS://${CID}/logo.png`)).toBe(
       `${GATEWAY}/ipfs/${CID}/logo.png`,
     )
+  })
+})
+
+describe('storedFileUrl', () => {
+  it.each([
+    [`/ipfs/${CID}/policy.pdf`, `${GATEWAY}/ipfs/${CID}/policy.pdf`],
+    [`ipfs://${CID_V1}`, `${GATEWAY}/ipfs/${CID_V1}`],
+    [CID, `${GATEWAY}/ipfs/${CID}`],
+    [`https://ipfs.io/ipfs/${CID}/a.pdf`, `${GATEWAY}/ipfs/${CID}/a.pdf`],
+  ])('opens %s on the gateway', (value, expected) => {
+    expect(storedFileUrl(value)).toBe(expected)
+  })
+
+  it('keeps the URL parseIpfs gives for a path it reads', () => {
+    const value = `/ipfs/${CID}/policy.pdf`
+    expect(storedFileUrl(value)).toBe(parseIpfs(value))
+  })
+
+  it.each([
+    undefined,
+    null,
+    '',
+    '   ',
+    'https://other.example/policy.pdf',
+    'http://other.example/policy.pdf',
+    'javascript:alert(1)',
+    '/ipfs/not-a-cid/policy.pdf',
+    'policy.pdf',
+  ])('gives null for %j', (value) => {
+    expect(storedFileUrl(value)).toBeNull()
   })
 })
