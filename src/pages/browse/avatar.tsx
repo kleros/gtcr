@@ -2,6 +2,10 @@ import React, { useEffect, useState } from 'react'
 import styled from 'styled-components'
 import { toGatewayUrl } from 'utils/image-guard'
 import { useCheckedImage } from 'hooks/use-checked-image'
+import {
+  ImageNotPreviewedLabel,
+  isKnownImage,
+} from 'components/image-not-previewed'
 import { mediaUrl } from './view'
 import {
   inkPlate,
@@ -261,6 +265,9 @@ export const Avatar = ({
   const image = useCheckedImage(src ?? null)
   const checked = image.status === 'ready' ? image.src : undefined
   const loaded = !!checked && attempt.status === 'loaded'
+  // Every source was refused or failed to decode, and at least one was given.
+  const notPreviewed =
+    !src && (Array.isArray(uri) ? uri : [uri]).some(isKnownImage)
   const { hue, angle } = gemOf(seed)
   const radians = (angle * Math.PI) / 180
 
@@ -289,7 +296,7 @@ export const Avatar = ({
   return (
     <Tile
       ref={image.ref}
-      aria-hidden
+      aria-hidden={!notPreviewed || undefined}
       className={className}
       $size={size}
       $radius={radius ?? (size >= 40 ? 12 : size >= 30 ? 9 : 7)}
@@ -299,17 +306,22 @@ export const Avatar = ({
       style={{
         // The gem's glow pools on the side its light comes from; a loaded
         // image sits on the plain tile (or its plate).
-        backgroundImage: loaded
-          ? 'none'
-          : `radial-gradient(110% 110% at ${Math.round(
-              50 + 50 * Math.sin(radians),
-            )}% ${Math.round(
-              50 - 50 * Math.cos(radians),
-            )}%, color-mix(in srgb, var(${hue}) 28%, transparent), transparent 64%)`,
+        backgroundImage:
+          loaded || notPreviewed
+            ? 'none'
+            : `radial-gradient(110% 110% at ${Math.round(
+                50 + 50 * Math.sin(radians),
+              )}% ${Math.round(
+                50 - 50 * Math.cos(radians),
+              )}%, color-mix(in srgb, var(${hue}) 28%, transparent), transparent 64%)`,
         ...style,
       }}
     >
-      <Gem seed={seed} size={Math.round(size * 0.7)} />
+      {notPreviewed ? (
+        <ImageNotPreviewedLabel side={size} />
+      ) : (
+        <Gem seed={seed} size={Math.round(size * 0.7)} />
+      )}
       {checked && (
         <img
           key={`${checked}|${attempt.cors}`}

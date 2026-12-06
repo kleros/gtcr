@@ -14,6 +14,7 @@ import DisplaySelector from 'components/display-selector'
 import { parseIpfs } from 'utils/ipfs-parse'
 import { toGatewayUrl } from 'utils/image-guard'
 import { useCheckedImage } from 'hooks/use-checked-image'
+import { ImageNotPreviewedLabel } from 'components/image-not-previewed'
 import { isSafeNavigationUrl } from 'utils/url-validation'
 import { edgeTransition, litEdgeBackground } from 'components/ui/kit-styles'
 import {
@@ -240,7 +241,11 @@ const ThumbSlot = styled.span<{ $size?: number }>`
 const TypedValue = ({ field }: { field: V2Field }) => {
   if (isImage(field))
     return (
-      <Thumb src={parseIpfs(String(field.value))} alt={field.label || ''} />
+      <Thumb
+        src={parseIpfs(String(field.value))}
+        alt={field.label || ''}
+        side={32}
+      />
     )
   if (isGtcrAddress(field))
     return <V2FieldDisplay field={field} showStakeBadge={false} />
@@ -951,7 +956,12 @@ const EntryTable = ({
       <td>
         <WithThumb>
           {image ? (
-            <Thumb src={parseIpfs(String(image.value))} alt="" loading="lazy" />
+            <Thumb
+              src={parseIpfs(String(image.value))}
+              alt=""
+              loading="lazy"
+              side={32}
+            />
           ) : (
             <ThumbSlot $size={32} aria-hidden />
           )}
@@ -1148,16 +1158,32 @@ const Cover = styled.div`
   }
 `
 
-/** A card's cover: empty until its picture passes the size check. */
+/**
+ * A card's cover: empty while its picture's size check runs, a "not
+ * previewed" label if the check or the decode fails.
+ */
 const CoverImage = ({ src, alt }: { src: string; alt: string }) => {
   const image = useCheckedImage(toGatewayUrl(src))
+  const [broken, setBroken] = useState<string>()
+  const failed =
+    image.status === 'failed' ||
+    (image.status === 'ready' && broken === image.src)
   return (
     <Cover data-cover ref={image.ref}>
-      {image.status === 'ready' && (
-        <>
-          <img src={image.src} alt="" aria-hidden loading="lazy" />
-          <img src={image.src} alt={alt} loading="lazy" />
-        </>
+      {failed ? (
+        <ImageNotPreviewedLabel />
+      ) : (
+        image.status === 'ready' && (
+          <>
+            <img src={image.src} alt="" aria-hidden loading="lazy" />
+            <img
+              src={image.src}
+              alt={alt}
+              loading="lazy"
+              onError={() => setBroken(image.src)}
+            />
+          </>
+        )
       )}
     </Cover>
   )

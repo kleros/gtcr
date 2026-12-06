@@ -4,6 +4,10 @@ import { parseIpfs, storedFileUrl } from 'utils/ipfs-parse'
 import { toGatewayUrl } from 'utils/image-guard'
 import { useCheckedImage } from 'hooks/use-checked-image'
 import UnverifiedLink from 'components/unverified-link'
+import {
+  ImageNotPreviewedCard,
+  isKnownImage,
+} from 'components/image-not-previewed'
 import PolicyUpdatedBadge from 'components/policy-updated-badge'
 import { inkPlate, useLogoInk } from 'components/curate/logo-ink'
 import { getAddressPage } from 'utils/network-utils'
@@ -112,10 +116,20 @@ const Logo = styled.span`
   }
 `
 
-const LogoMark = ({ src }: { src?: string | null }) => {
-  const image = useCheckedImage(toGatewayUrl(src))
+const LogoCard = styled(ImageNotPreviewedCard)`
+  flex: 0 0 auto;
+  width: 150px;
+  min-height: 60px;
+`
+
+const LogoMark = ({ value }: { value?: string | null }) => {
+  const image = useCheckedImage(
+    toGatewayUrl(isKnownImage(value) ? parseIpfs(value) : null),
+  )
   const checked = image.status === 'ready' ? image.src : null
   const ink = useLogoInk(checked)
+  if (isKnownImage(value) && (image.status === 'failed' || ink.failed))
+    return <LogoCard value={value} />
   return (
     <Logo
       aria-hidden
@@ -891,10 +905,7 @@ export const RegistryHeader = ({
     >
       <Top>
         <Identity>
-          <LogoMark
-            key={logoURI ?? 'none'}
-            src={logoURI ? parseIpfs(logoURI) : null}
-          />
+          <LogoMark key={logoURI ?? 'none'} value={logoURI} />
           <IdText>
             <Title>{title ?? (loading ? 'Loading list…' : 'List')}</Title>
             <Chips>

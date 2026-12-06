@@ -1,11 +1,12 @@
 import React, { useEffect, useState } from 'react'
-import styled from 'styled-components'
+import styled, { css } from 'styled-components'
 import { ItemTypes } from '@kleros/gtcr-encoder'
 import FileDisplay from 'components/file-display'
 import { useAttachment } from 'hooks/use-attachment'
 import { ipfsImageUrl } from 'utils/ipfs-parse'
 import { toGatewayUrl } from 'utils/image-guard'
 import { useCheckedImage } from 'hooks/use-checked-image'
+import { ImageNotPreviewedCard } from 'components/image-not-previewed'
 import { buttonReset } from 'styles/button-reset'
 import { Label } from './primitives'
 import { hasValue, isImageField, type EntryField } from './item-standard-fields'
@@ -154,11 +155,7 @@ const Plate = styled.figure<{ $layout: PlateLayout }>`
   }
 `
 
-const Open = styled.button<{ $layout: PlateLayout }>`
-  ${buttonReset}
-  position: relative;
-  display: block;
-  width: 100%;
+const plateHeight = css<{ $layout: PlateLayout }>`
   height: ${({ $layout }) =>
     $layout === 'one'
       ? 'clamp(180px, 26vw, 300px)'
@@ -175,6 +172,14 @@ const Open = styled.button<{ $layout: PlateLayout }>`
       height: clamp(168px, 28vw, 240px);
     }
   `}
+`
+
+const Open = styled.button<{ $layout: PlateLayout }>`
+  ${buttonReset}
+  position: relative;
+  display: block;
+  width: 100%;
+  ${plateHeight}
   overflow: hidden;
   border: 1px solid var(--glass-border);
   border-radius: var(--radius);
@@ -209,14 +214,10 @@ const Open = styled.button<{ $layout: PlateLayout }>`
   }
 `
 
-const Missing = styled.span`
-  display: grid;
-  place-items: center;
+const PlateCard = styled(ImageNotPreviewedCard)<{ $layout: PlateLayout }>`
+  display: flex;
   width: 100%;
-  height: 100%;
-  color: var(--color-faint);
-  font-size: var(--fs-small);
-  line-height: var(--lh-small);
+  ${plateHeight}
 `
 
 const Files = styled.ul`
@@ -358,6 +359,16 @@ export const ImagePlate = ({
   const name = image.field.label || 'Picture'
   const checked = useCheckedImage(toGatewayUrl(image.url))
 
+  if (broken || checked.status === 'failed')
+    return (
+      <Plate $layout={layout}>
+        <PlateCard $layout={layout} value={String(image.field.value)} />
+        <figcaption>
+          <Label $tone="faint">{name}</Label>
+        </figcaption>
+      </Plate>
+    )
+
   return (
     <Plate $layout={layout}>
       <Open
@@ -367,17 +378,13 @@ export const ImagePlate = ({
         aria-label={`Open ${name} full size`}
         onClick={() => openAttachment(image.url)}
       >
-        {broken || checked.status === 'failed' ? (
-          <Missing>Could not be loaded</Missing>
-        ) : (
-          checked.status === 'ready' && (
-            <img
-              src={checked.src}
-              alt={name}
-              loading="lazy"
-              onError={() => setBroken(true)}
-            />
-          )
+        {checked.status === 'ready' && (
+          <img
+            src={checked.src}
+            alt={name}
+            loading="lazy"
+            onError={() => setBroken(true)}
+          />
         )}
       </Open>
       <figcaption>

@@ -601,6 +601,27 @@
         )
         return icon
       }
+      // A logo the check refused or the browser could not decode: said, not hidden.
+      const NOT_PREVIEWED = 'Image not previewed, open the item to view it'
+      const notPreviewed = () => {
+        const mark = doc.createElement('span')
+        mark.setAttribute('role', 'img')
+        mark.setAttribute('aria-label', NOT_PREVIEWED)
+        mark.title = NOT_PREVIEWED
+        const icon = svgEl('svg', {
+          viewBox: '0 0 24 24',
+          width: 18,
+          height: 18,
+          'aria-hidden': 'true',
+          focusable: 'false',
+        })
+        icon.append(
+          svgEl('rect', { x: 3, y: 4, width: 18, height: 16, rx: 2 }),
+          svgEl('path', { d: 'm21 16-5-5-8 8M3 3l18 18' }),
+        )
+        mark.append(icon)
+        return mark
+      }
       const tiles = verifiedLists.slice(0, STRIP_MAX).map((list, index) => {
         const entries = isCount(list.entries) ? list.entries : undefined
         const open = isCount(list.open) ? list.open : 0
@@ -626,17 +647,25 @@
         const face = doc.createElement('span')
         face.className = 'vtile-face'
         face.append(glyph())
-        if (list.logo)
+        // Without the resolver (boot.ts not run yet) the glyph stays: nothing was checked.
+        if (
+          typeof list.logo === 'string' &&
+          list.logo.trim() &&
+          typeof globalThis.CURATE_LANDING_CHECKED_MEDIA === 'function'
+        )
           whenNear(face, () =>
             checkedMediaUrl(list.logo).then((src) => {
-              if (!src) return
+              if (!src) {
+                face.replaceChildren(notPreviewed())
+                return
+              }
               const image = doc.createElement('img')
               image.alt = ''
               image.decoding = 'async'
               image.referrerPolicy = 'no-referrer'
               image.addEventListener(
                 'error',
-                () => image.replaceWith(glyph()),
+                () => image.replaceWith(notPreviewed()),
                 { once: true },
               )
               image.src = src

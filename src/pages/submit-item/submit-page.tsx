@@ -11,6 +11,7 @@ import { getArticleFor } from 'utils/string'
 import { parseIpfs } from 'utils/ipfs-parse'
 import { toGatewayUrl } from 'utils/image-guard'
 import { useCheckedImage } from 'hooks/use-checked-image'
+import { ImageNotPreviewedLabel } from 'components/image-not-previewed'
 import { parseRichAddress } from 'utils/rich-address'
 import { reveal } from 'components/curate/motion/reveal'
 import { tableColumns } from 'components/curate/entry-list'
@@ -716,6 +717,7 @@ const EntryPreview = ({
       : null,
   )
   const image = objectUrl || (stored.status === 'ready' ? stored.src : '')
+  const notPreviewed = !file && !!imageValue && stored.status === 'failed'
   const titleText = title ? rowText(title, values[title.label]) : undefined
 
   return (
@@ -725,8 +727,12 @@ const EntryPreview = ({
         aria-label={`Preview of your ${itemName} as a row in the list`}
       >
         {imageColumn && (
-          <PreviewThumb aria-hidden ref={stored.ref}>
-            {image && <img src={image} alt="" />}
+          <PreviewThumb aria-hidden={!notPreviewed} ref={stored.ref}>
+            {notPreviewed ? (
+              <ImageNotPreviewedLabel side={44} />
+            ) : (
+              image && <img src={image} alt="" />
+            )}
           </PreviewThumb>
         )}
         <PreviewText>

@@ -4,6 +4,7 @@ import { ItemTypes } from '@kleros/gtcr-encoder'
 import { parseIpfs } from 'utils/ipfs-parse'
 import { toGatewayUrl } from 'utils/image-guard'
 import { useCheckedImage } from 'hooks/use-checked-image'
+import { ImageNotPreviewedLabel } from 'components/image-not-previewed'
 import { addPeriod } from 'utils/string'
 import { normalizeDecimalInput } from 'utils/decimal-input'
 import {
@@ -692,7 +693,9 @@ const UploadField = ({
         {...drop.handlers}
       >
         <Thumb ref={stored.ref}>
-          {image ? (
+          {isImage && !file && uri && stored.status === 'failed' ? (
+            <ImageNotPreviewedLabel side={56} />
+          ) : image ? (
             <img src={image} alt={`${column.label} preview`} />
           ) : (
             <UploadGlyph />

@@ -7,6 +7,11 @@ import ETHAddress from 'components/eth-address'
 import { parseIpfs } from 'utils/ipfs-parse'
 import { toGatewayUrl } from 'utils/image-guard'
 import { useCheckedImage } from 'hooks/use-checked-image'
+import {
+  ImageNotPreviewedCard,
+  ImageNotPreviewedLabel,
+  isKnownImage,
+} from 'components/image-not-previewed'
 import useTcrMetaEvidence from 'hooks/use-tcr-meta-evidence'
 import useCheckPermanentList from 'hooks/use-check-permanent-list'
 import useUrlChainId from 'hooks/use-url-chain-id'
@@ -94,33 +99,27 @@ const ThumbFrame = styled.span<{ $large?: boolean }>`
   }
 `
 
-const ThumbFallback = styled.span`
-  position: absolute;
-  inset: 0;
-  display: grid;
-  place-items: center;
-  color: var(--color-faint);
-`
-
 const Thumb = ({
   src,
   alt,
+  value,
   large,
 }: {
   src: string
+  /** The value as stored, opened from the not-previewed card. */
+  value: string
   alt: string
   large?: boolean
 }) => {
   const [state, setState] = useState<'loading' | 'ready' | 'broken'>('loading')
   const image = useCheckedImage(toGatewayUrl(src))
   const broken = state === 'broken' || image.status === 'failed'
+  if (broken && large) return <LargeThumbCard value={value} />
   return (
     <ThumbFrame $large={large} ref={image.ref}>
       {state === 'loading' && !broken && <SkeletonBlock data-skeleton />}
       {broken ? (
-        <ThumbFallback title="Image could not be loaded">
-          <CurateIcon name="grid" size={large ? 22 : 14} />
-        </ThumbFallback>
+        <ImageNotPreviewedLabel side={40} />
       ) : (
         image.status === 'ready' && (
           <img
@@ -139,10 +138,16 @@ const Thumb = ({
 
 /* ---------- List reference ---------- */
 
-const ListReference = styled.div<{ $detailed?: boolean }>`
+const LargeThumbCard = styled(ImageNotPreviewedCard)`
+  flex: 0 0 auto;
+  width: 125px;
+  min-height: 125px;
+`
+
+const ListReference = styled.div<{ $detailed?: boolean; $wide?: boolean }>`
   display: inline-grid;
-  grid-template-columns: ${({ $detailed }) =>
-      $detailed ? '56px' : '36px'} minmax(0, 1fr);
+  grid-template-columns: ${({ $detailed, $wide }) =>
+      $wide ? 'auto' : $detailed ? '56px' : '36px'} minmax(0, 1fr);
   gap: ${({ $detailed }) => ($detailed ? '14px' : '10px')};
   align-items: center;
   min-width: 0;
@@ -313,17 +318,29 @@ const V2ListReferenceField = ({
   const metadata = metaEvidence?.metadata
   const logoURI = metadata?.logoURI
   const logo = useCheckedImage(toGatewayUrl(logoURI && parseIpfs(logoURI)))
+  const [brokenLogo, setBrokenLogo] = useState<string>()
+  const logoFailed =
+    isKnownImage(logoURI) &&
+    (logo.status === 'failed' ||
+      (logo.status === 'ready' && brokenLogo === logo.src))
   const title = metadata?.tcrTitle || metadata?.title
   const listHref = linked && chainId ? `/tcr/${chainId}/${address}` : undefined
 
   return (
-    <ListReference $detailed={detailed}>
-      {logo.status === 'ready' ? (
+    <ListReference $detailed={detailed} $wide={logoFailed && detailed}>
+      {logoFailed && detailed ? (
+        <ImageNotPreviewedCard value={logoURI} style={{ minHeight: 56 }} />
+      ) : logoFailed ? (
+        <ListReferenceFallbackLogo $detailed={detailed}>
+          <ImageNotPreviewedLabel side={36} />
+        </ListReferenceFallbackLogo>
+      ) : logo.status === 'ready' ? (
         <ListReferenceLogo
           ref={logo.ref}
           $detailed={detailed}
           src={logo.src}
           alt=""
+          onError={() => setBrokenLogo(logo.src)}
         />
       ) : (
         <ListReferenceFallbackLogo
@@ -404,6 +421,7 @@ export const V2FieldDisplay = ({
         <Thumb
           large={detailed}
           src={parseIpfs(String(value))}
+          value={String(value)}
           alt={field.label || 'Entry image'}
         />
       </FieldWrap>

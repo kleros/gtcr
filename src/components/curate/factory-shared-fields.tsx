@@ -12,6 +12,7 @@ import useUrlChainId from 'hooks/use-url-chain-id'
 import { parseIpfs } from 'utils/ipfs-parse'
 import { toGatewayUrl } from 'utils/image-guard'
 import { useCheckedImage } from 'hooks/use-checked-image'
+import { ImageNotPreviewedLabel } from 'components/image-not-previewed'
 import { normalizeDecimalInput } from 'utils/decimal-input'
 import { reportSwitchFailure, signInWithToast } from 'utils/wrap-with-toast'
 import { CurateIcon } from 'components/curate/icons'
@@ -492,8 +493,9 @@ const ImageSlot = styled.span`
 
 /**
  * An image from IPFS or a list's meta-evidence, rendered as <img> (never
- * interpolated into CSS) once it passes the size check; until then, or if
- * it fails, the fallback shows instead.
+ * interpolated into CSS) once it passes the size check. The fallback shows
+ * while there is none or the check runs; a refused or undecodable image
+ * shows the not-previewed icon (its slots are 24 to 56px).
  */
 export const SafeImage = ({
   src,
@@ -507,9 +509,13 @@ export const SafeImage = ({
   const [failed, setFailed] = useState<string>()
   const image = useCheckedImage(toGatewayUrl(src))
   const checked = image.status === 'ready' ? image.src : undefined
+  const notPreviewed =
+    !!src && (image.status === 'failed' || (!!checked && failed === checked))
   return (
     <ImageSlot ref={image.ref}>
-      {!checked || failed === checked ? (
+      {notPreviewed ? (
+        <ImageNotPreviewedLabel side={40} />
+      ) : !checked ? (
         fallback
       ) : (
         <img src={checked} alt={alt} onError={() => setFailed(checked)} />

@@ -4,6 +4,7 @@ import { smallScreenStyle } from 'styles/small-screen-style'
 import { parseIpfs } from 'utils/ipfs-parse'
 import { toGatewayUrl } from 'utils/image-guard'
 import { useCheckedImage } from 'hooks/use-checked-image'
+import { ImageNotPreviewedCard } from 'components/image-not-previewed'
 
 interface ISeerExtraDetails {
   chainId: string | number
@@ -75,7 +76,10 @@ const MarketHeader = styled.div`
   )}
 `
 
-/** Holds its box until the picture passes the size check; nothing if it fails. */
+/**
+ * Holds its box while the picture's size check runs; a "not previewed" card
+ * with a link to it if the check or the decode fails.
+ */
 const CheckedImg = ({
   src,
   alt,
@@ -86,10 +90,22 @@ const CheckedImg = ({
   className?: string
 }) => {
   const image = useCheckedImage(toGatewayUrl(src))
-  if (image.status === 'failed') return null
+  const [broken, setBroken] = useState<string>()
+  if (
+    image.status === 'failed' ||
+    (image.status === 'ready' && broken === image.src)
+  )
+    return <ImageNotPreviewedCard value={src} />
   if (image.status === 'loading')
     return <span ref={image.ref} className={className} aria-hidden />
-  return <img src={image.src} alt={alt} className={className} />
+  return (
+    <img
+      src={image.src}
+      alt={alt}
+      className={className}
+      onError={() => setBroken(image.src)}
+    />
+  )
 }
 
 const MarketImage = styled(CheckedImg)`

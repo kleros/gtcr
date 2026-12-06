@@ -4,6 +4,10 @@ import { ItemTypes } from '@kleros/gtcr-encoder'
 import { parseIpfs } from 'utils/ipfs-parse'
 import { toGatewayUrl } from 'utils/image-guard'
 import { useCheckedImage } from 'hooks/use-checked-image'
+import {
+  ImageNotPreviewedCard,
+  ImageNotPreviewedLabel,
+} from 'components/image-not-previewed'
 import { isSafeNavigationUrl } from 'utils/url-validation'
 import { useAttachment } from 'hooks/use-attachment'
 import { buttonReset } from 'styles/button-reset'
@@ -165,14 +169,6 @@ const ImageLinkButton = styled.button`
   }
 `
 
-const Broken = styled.span`
-  position: absolute;
-  inset: 0;
-  display: grid;
-  place-items: center;
-  color: var(--color-faint);
-`
-
 const ExpandIcon = () => (
   <svg
     width="12"
@@ -187,41 +183,42 @@ const ExpandIcon = () => (
   </svg>
 )
 
-const ImageIcon = () => (
-  <svg
-    width="20"
-    height="20"
-    viewBox="0 0 24 24"
-    fill="none"
-    stroke="currentColor"
-    strokeWidth="1.5"
-    aria-hidden="true"
-  >
-    <rect x="3" y="4" width="18" height="16" rx="2" />
-    <circle cx="9" cy="10" r="1.5" />
-    <path d="m21 16-5-5-8 8" />
-  </svg>
-)
-
 interface ImageWithLoadingProps {
   src: string
+  /** The value as stored, opened from the not-previewed card. */
+  value: string
   alt: string
   linkImage?: boolean | null
+  /** In a list row that is itself a link: a label, never a second link. */
+  compact?: boolean
 }
 
-const ImageWithLoading = ({ src, alt, linkImage }: ImageWithLoadingProps) => {
+const NotPreviewedCard = styled(ImageNotPreviewedCard)`
+  width: 100px;
+  min-height: 100px;
+  padding: 6px;
+  vertical-align: middle;
+`
+
+const ImageWithLoading = ({
+  src,
+  value,
+  alt,
+  linkImage,
+  compact,
+}: ImageWithLoadingProps) => {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(false)
   const openAttachment = useAttachment()
   const image = useCheckedImage(toGatewayUrl(src))
 
   if (error || image.status === 'failed')
-    return (
-      <ImageFrame title="Image could not be loaded">
-        <Broken>
-          <ImageIcon />
-        </Broken>
+    return compact ? (
+      <ImageFrame>
+        <ImageNotPreviewedLabel side={100} />
       </ImageFrame>
+    ) : (
+      <NotPreviewedCard value={value} />
     )
 
   const content = (
@@ -392,8 +389,10 @@ const DisplaySelector = ({
       return value ? (
         <ImageWithLoading
           src={parseIpfs(String(value))}
+          value={String(value)}
           alt=""
           linkImage={linkImage}
+          compact={truncateLinks}
         />
       ) : (
         <Small $faint>No image</Small>
