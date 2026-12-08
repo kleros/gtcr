@@ -20,14 +20,15 @@ export interface ImageInfo {
 }
 
 const GATEWAY_ORIGIN = new URL(IPFS_GATEWAY).origin
-const CID = /^(Qm[1-9A-HJ-NP-Za-km-z]{44}|b[a-z2-7]{50,})$/
+// A CIDv0, or a CIDv1 in any common multibase (base32, base36, base58btc, base16, either case). Letters and digits
+// only: the gateway resolves the CID itself, and the segment check in toGatewayUrl keeps the path under it.
+const CID = /^(Qm[1-9A-HJ-NP-Za-km-z]{44}|[bBfFkKzZ][0-9A-Za-z]{40,})$/
 
 /** Returns `<gateway>/ipfs/<cid>[/path]` for IPFS references, or null for anything else. */
 export const toGatewayUrl = (value: unknown): string | null => {
   if (typeof value !== 'string' || value.length === 0) return null
   let path = value.trim()
-  if (path.startsWith('ipfs://'))
-    path = `/ipfs/${path.slice(7).replace(/[?#].*$/, '')}`
+  if (path.startsWith('ipfs://')) path = `/ipfs/${path.slice(7)}`
   else if (path.startsWith('ipfs/')) path = `/${path}`
   else if (/^https:\/\//i.test(path))
     try {
@@ -35,6 +36,8 @@ export const toGatewayUrl = (value: unknown): string | null => {
     } catch {
       return null
     }
+  // A query or fragment never names another file on the gateway (`?filename=` only names the download).
+  path = path.replace(/[?#].*$/, '')
   // The legacy double prefix that older NFT collections use.
   if (path.startsWith('/ipfs/ipfs/')) path = path.slice(5)
   // An encoded slash or backslash could be decoded by a server into a different path.
@@ -88,40 +91,55 @@ const png = (b: Uint8Array): ImageInfo | null => {
 const isJpegFrameHeader = (m: number) =>
   m >= 0xc0 && m <= 0xcf && m !== 0xc4 && m !== 0xc8 && m !== 0xcc
 
+const MALFORMED = -1
+// Another walk already went through this byte, so the rest of this walk would repeat it.
+const MERGED = -2
+
 /**
- * Walks JPEG markers the way libjpeg does: bytes up to the next 0xFF that starts a marker are skipped (stray bytes,
- * 0xFF fill, 0xFF00), SOI, TEM and RSTn stand alone, and EOI ends the walk. `visit` returns false to stop. Returns
- * false for a segment length below 2, which decoders reject. Both the size reader and the structure check use it, so
- * they always see the same segments.
+ * Walks JPEG markers the way libjpeg does, from `start` (just past an SOI): bytes up to the next 0xFF that starts a
+ * marker are skipped (stray bytes, 0xFF fill, 0xFF00), SOI, TEM and RSTn stand alone, and EOI ends the walk. `visit`
+ * returns false to stop. Returns the index just past EOI (or the length, if the bytes end first), the index of the
+ * marker `visit` stopped at, or MALFORMED for a segment length below 2 or a reserved marker, which decoders reject.
+ * With `seen`, every byte the walk reads is marked, and it returns MERGED on a byte already marked. The size reader and
+ * the structure check both use it, so they always see the same segments.
  */
 const walkJpeg = (
   b: Uint8Array,
   visit: (marker: number, at: number) => boolean,
-): boolean => {
-  for (let i = 2; i + 3 < b.length; ) {
+  start = 2,
+  seen?: Uint8Array,
+): number => {
+  for (let i = start; i + 1 < b.length; ) {
+    if (seen) {
+      if (seen[i]) return MERGED
+      seen[i] = 1
+    }
     if (b[i] !== 0xff || b[i + 1] === 0x00 || b[i + 1] === 0xff) {
       i++
       continue
     }
     const m = b[i + 1]
-    if (m === 0xd9 || !visit(m, i)) return true
+    if (m === 0xd9) return i + 2
+    if (!visit(m, i)) return i
     // Reserved markers: inside a restart interval, decoders resync past them without reading a length.
-    if (m >= 0x02 && m <= 0xbf) return false
+    if (m >= 0x02 && m <= 0xbf) return MALFORMED
     if (m === 0xd8 || m === 0x01 || (m >= 0xd0 && m <= 0xd7)) {
       i += 2
       continue
     }
+    // The bytes end inside the segment's length.
+    if (i + 3 >= b.length) return b.length
     const length = (b[i + 2] << 8) | b[i + 3]
-    if (length < 2) return false
+    if (length < 2) return MALFORMED
     i += 2 + length
   }
-  return true
+  return b.length
 }
 
 const jpeg = (b: Uint8Array): ImageInfo | null => {
   if (b.length < 4 || b[0] !== 0xff || b[1] !== 0xd8) return null
   let info: ImageInfo | null = null
-  const wellFormed = walkJpeg(b, (m, i) => {
+  const end = walkJpeg(b, (m, i) => {
     if (!isJpegFrameHeader(m)) return true
     if (i + 9 <= b.length)
       info = {
@@ -132,7 +150,7 @@ const jpeg = (b: Uint8Array): ImageInfo | null => {
       }
     return false
   })
-  return wellFormed ? info : null
+  return end >= 0 ? info : null
 }
 
 // Counts image descriptors by walking GIF blocks; a byte scan miscounts because 0x2C occurs inside LZW data.
@@ -330,18 +348,261 @@ const readCapped = async (
 const MAX_JPEG_SCANS = 32
 
 /**
- * True when a JPEG has exactly one frame header and at most MAX_JPEG_SCANS scans. Decoders differ on which of several
- * frame headers they use, and each progressive scan is another full pass over the image.
+ * Where the image whose SOI ends at `start` ends (just past its EOI), or MALFORMED unless it has exactly one frame
+ * header and at most MAX_JPEG_SCANS scans. Decoders differ on which of several frame headers they use, and each
+ * progressive scan is another full pass over the image.
  */
-const isPlainJpeg = (b: Uint8Array): boolean => {
+const plainJpegEnd = (b: Uint8Array, start = 2): number => {
   let frames = 0
   let scans = 0
-  const wellFormed = walkJpeg(b, (m) => {
-    if (isJpegFrameHeader(m)) frames++
+  const end = walkJpeg(
+    b,
+    (m) => {
+      if (isJpegFrameHeader(m)) frames++
+      if (m === 0xda) scans++
+      return frames <= 1 && scans <= MAX_JPEG_SCANS
+    },
+    start,
+  )
+  return end >= 0 && frames === 1 && scans <= MAX_JPEG_SCANS ? end : MALFORMED
+}
+
+/** A frame header libjpeg accepts is 8 bytes plus 3 per component, for 1 to 4 components. */
+const frameAt = (b: Uint8Array, i: number): ImageInfo | null => {
+  if (i + 10 > b.length) return null
+  const length = (b[i + 2] << 8) | b[i + 3]
+  const components = b[i + 9]
+  if (components < 1 || components > 4 || length !== 8 + 3 * components)
+    return null
+  return {
+    format: 'jpeg',
+    height: (b[i + 5] << 8) | b[i + 6],
+    width: (b[i + 7] << 8) | b[i + 8],
+    frames: 1,
+  }
+}
+
+/**
+ * The image a decoder would read from `b` (which starts at an SOI): its first frame header, where that header is, and
+ * whether the image keeps to the first image's structure rules. No frame when libjpeg would refuse to decode it.
+ */
+const storedJpeg = (b: Uint8Array) => {
+  let frame: ImageInfo | null = null
+  let at = -1
+  let frames = 0
+  let scans = 0
+  const end = walkJpeg(b, (m, i) => {
+    if (isJpegFrameHeader(m) && ++frames === 1) {
+      frame = frameAt(b, i)
+      at = i
+      if (!frame) return false
+    }
     if (m === 0xda) scans++
     return frames <= 1 && scans <= MAX_JPEG_SCANS
   })
-  return wellFormed && frames === 1 && scans <= MAX_JPEG_SCANS
+  const plain = end >= 0 && frames === 1 && scans <= MAX_JPEG_SCANS
+  return { frame: frame as ImageInfo | null, at, plain }
+}
+
+// Cameras store a gain map or a second view; more than this is not a photo.
+const MAX_STORED_JPEGS = 4
+// A camera writes one MPF segment.
+const MAX_MPF_SEGMENTS = 4
+
+// An APP2 segment whose data starts with the signature "MPF\0".
+const isMpfSegment = (b: Uint8Array, i: number) =>
+  b[i] === 0xff &&
+  b[i + 1] === 0xe2 &&
+  b[i + 4] === 0x4d &&
+  b[i + 5] === 0x50 &&
+  b[i + 6] === 0x46 &&
+  b[i + 7] === 0
+
+/**
+ * The [data offset, size] of every image but the first in the MPF segment at `i` (CIPA DC-007: a TIFF header after
+ * "MPF\0", an index IFD whose 0xB001 tag gives the number of images and whose 0xB002 tag points to 16-byte entries).
+ * Offsets count from that TIFF header. Read loosely: anything that does not fit gives no entries.
+ */
+const mpfEntries = (b: Uint8Array, i: number): Array<[number, number]> => {
+  const h = i + 8
+  if (h + 8 > b.length) return []
+  const little = b[h] === 0x49 && b[h + 1] === 0x49
+  const u16 = (k: number) =>
+    little ? b[k] | (b[k + 1] << 8) : (b[k] << 8) | b[k + 1]
+  const u32x = (k: number) => (little ? u32le(b, k) : u32(b, k))
+  const ifd = h + u32x(h + 4)
+  if (ifd + 2 > b.length) return []
+  let images = 0
+  let entries = -1
+  for (let n = 0, count = u16(ifd); n < count; n++) {
+    const e = ifd + 2 + 12 * n
+    if (e + 12 > b.length) return []
+    const tag = u16(e)
+    if (tag === 0xb001) images = u32x(e + 8)
+    if (tag === 0xb002) entries = h + u32x(e + 8)
+  }
+  const found: Array<[number, number]> = []
+  for (let n = 1; n < images && entries >= 0; n++) {
+    const e = entries + 16 * n
+    if (e + 12 > b.length) break
+    found.push([u32x(e + 8), u32x(e + 4)])
+    if (found.length > MAX_STORED_JPEGS) break
+  }
+  return found
+}
+
+/**
+ * Where Skia's segment scan of the whole file stops: just past the EOI it ends on, or -1 when it stops on an error or
+ * never reaches an EOI. A port of SkJpegSegmentScanner (src/codec/SkJpegSegmentScan.cpp), whose segment list Chrome
+ * uses to place gain maps. It is stricter than libjpeg: the byte after SOI must start a marker, and fill bytes may not
+ * be followed by 0x00.
+ */
+const skiaScanEnd = (b: Uint8Array): number => {
+  if (b.length < 2 || b[0] !== 0xff || b[1] !== 0xd8) return -1
+  // second0: a marker's 0xFF is due; second1: its code; data: entropy-coded or other bytes, scanned for 0xFF;
+  // sentinel: just after an 0xFF there; fill: after 0xFF 0xFF.
+  let state: 'second0' | 'second1' | 'data' | 'sentinel' | 'fill' = 'second0'
+  for (let i = 2; i < b.length; ) {
+    const byte = b[i]
+    if (state === 'data') {
+      i = b.indexOf(0xff, i)
+      if (i < 0) return -1
+      i++
+      state = 'sentinel'
+      continue
+    }
+    if (state === 'second0') {
+      if (byte !== 0xff) return -1
+      state = 'second1'
+      i++
+      continue
+    }
+    if (state === 'second1' && (byte === 0xff || byte === 0)) return -1
+    if (state === 'sentinel' && byte === 0) {
+      state = 'data'
+      i++
+      continue
+    }
+    if ((state === 'sentinel' || state === 'fill') && byte === 0xff) {
+      state = 'fill'
+      i++
+      continue
+    }
+    if (state === 'fill' && byte === 0) return -1
+    // A marker code.
+    if (byte === 0xd9) return i + 1
+    if (byte === 0xd8) {
+      state = 'second0'
+      i++
+    } else if (byte === 0x01 || (byte >= 0xd0 && byte <= 0xd7)) {
+      state = 'data'
+      i++
+    } else {
+      if (i + 2 >= b.length) return -1
+      const length = (b[i + 1] << 8) | b[i + 2]
+      if (length < 2) return -1
+      state = 'data'
+      i += 1 + length
+    }
+  }
+  return -1
+}
+
+/** Positions of the APP2 "MPF\0" segments before `end`. */
+const mpfSegments = (b: Uint8Array, end: number): number[] => {
+  const found: number[] = []
+  for (
+    let i = b.indexOf(0xff, 2);
+    i >= 0 && i < end;
+    i = b.indexOf(0xff, i + 1)
+  )
+    if (isMpfSegment(b, i)) found.push(i)
+  return found
+}
+
+/**
+ * Where browsers that apply gain maps read the other images, as Skia does: an MPF entry's image is the `size` bytes at
+ * its offset plus the position of the MPF segment's TIFF header, wherever that lands, inside the first image's
+ * metadata too, or at the start of the file for an offset of 0. Skia pairs libjpeg's MPF segment with its own scan's
+ * by order, so every table is placed against every MPF segment found. Null when a file has more MPF segments or entries
+ * than a camera writes.
+ */
+const mpfTargets = (
+  b: Uint8Array,
+  segments: number[],
+): Array<[number, number]> | null => {
+  if (segments.length > MAX_MPF_SEGMENTS) return null
+  const entries = segments.flatMap((i) => mpfEntries(b, i))
+  const targets = new Map<string, [number, number]>()
+  for (const i of segments)
+    for (const [offset, size] of entries) {
+      const start = offset === 0 ? 0 : i + 8 + offset
+      targets.set(`${start}:${size}`, [start, size])
+    }
+  return targets.size > MAX_STORED_JPEGS ? null : [...targets.values()]
+}
+
+/**
+ * Whether the other images stored in a JPEG fit the limits and `pixelsLeft`: an Ultra HDR gain map or other MPF image,
+ * which Chrome decodes whenever an image has one. Each MPF target is read as libjpeg would read its slice, so one that
+ * runs into the first image's data counts as a second decode of it. Any other JPEG stored after the first image's EOI
+ * counts too (the XMP container's gain map sits there), found by walking each SOI there as libjpeg would, up to its
+ * frame header; one counts when that header has the length libjpeg requires, which random bytes almost never have.
+ * Those walks share `seen`, so together they read each byte once. JPEGs inside the first image's metadata segments
+ * that MPF does not point to, such as an EXIF thumbnail, are not decoded by browsers and are left alone.
+ */
+const storedJpegsFit = (
+  b: Uint8Array,
+  end: number,
+  limits: ImageLimits,
+  pixelsLeft: number,
+): boolean => {
+  const counted = new Set<number>()
+  let left = pixelsLeft
+  const fits = (stored: ReturnType<typeof storedJpeg>, at: number) => {
+    if (!stored.frame || counted.has(at)) return true
+    counted.add(at)
+    left -= stored.frame.width * stored.frame.height
+    return (
+      counted.size <= MAX_STORED_JPEGS &&
+      stored.plain &&
+      isAllowedSize(stored.frame, limits) &&
+      left >= 0
+    )
+  }
+  const segments = mpfSegments(b, end)
+  // With MPF, Chrome looks for a gain map. If Skia's own scan does not end at the first image's EOI, the XMP
+  // container's gain map offset counts from the start of the file and can land anywhere, so such a file is refused.
+  if (segments.length > 0 && skiaScanEnd(b) !== end) return false
+  const targets = mpfTargets(b, segments)
+  if (!targets) return false
+  for (const [start, size] of targets) {
+    if (size < 4 || start + size > b.length) continue
+    const image = b.subarray(start, start + size)
+    if (image[0] !== 0xff || image[1] !== 0xd8) continue
+    const stored = storedJpeg(image)
+    if (!fits(stored, start + stored.at)) return false
+  }
+  let seen: Uint8Array | undefined
+  for (let s = b.indexOf(0xff, end); s >= 0; s = b.indexOf(0xff, s + 1)) {
+    if (b[s + 1] !== 0xd8) continue
+    seen ??= new Uint8Array(b.length)
+    let frameAtIndex = -1
+    walkJpeg(
+      b,
+      (m, i) => {
+        if (m === 0xd8) return false
+        if (isJpegFrameHeader(m) && frameAt(b, i)) frameAtIndex = i
+        return !isJpegFrameHeader(m)
+      },
+      s + 2,
+      seen,
+    )
+    if (frameAtIndex < 0 || counted.has(frameAtIndex)) continue
+    const stored = storedJpeg(b.subarray(s))
+    if (!fits(stored, s + stored.at)) return false
+  }
+  return true
 }
 
 const checkBody = (
@@ -354,55 +615,66 @@ const checkBody = (
     return null
   if (!isAllowedSize(info, limits) || bytes.length > limits.maxBytes)
     return null
-  return info.format !== 'jpeg' || isPlainJpeg(bytes) ? info : null
+  if (info.format !== 'jpeg') return info
+  const end = plainJpegEnd(bytes)
+  if (end < 0) return null
+  // Every image stored in the file shares the pixel budget with the first.
+  const left = limits.maxPixels - info.width * info.height
+  return storedJpegsFit(bytes, end, limits, left) ? info : null
 }
+
+/**
+ * The image a file holds if it passes the same checks as a fetched image, else null. For a file the user picks, so
+ * they learn before uploading that it would not be previewed.
+ */
+export const checkImageBytes = (
+  bytes: Uint8Array,
+  limits: ImageLimits = IMAGE_LIMITS,
+): ImageInfo | null => checkBody({ bytes, headInfo: null }, limits)
 
 const FETCH_TIMEOUT_MS = 30_000
 const MAX_CONCURRENT_CHECKS = 4
 
-let runningChecks = 0
-const waitingChecks: (() => void)[] = []
+/**
+ * Slots cap the checks in flight, since each can hold up to maxBytes. Gateway files and other hosts queue apart, so a
+ * host that someone else chose cannot hold up gateway images. A check keeps its slot until it ends: the gateway speaks
+ * HTTP/1.1, where browsers open at most 6 connections per host, so starting more fetches than that while some stall
+ * would only move the wait into the browser's queue, where their timeouts run.
+ */
+type Pool = { running: number; waiting: (() => void)[] }
+const gatewayPool: Pool = { running: 0, waiting: [] }
+const otherPool: Pool = { running: 0, waiting: [] }
 
-/** Caps parallel checks, since each one can hold up to maxBytes in memory. Resolves false if aborted while waiting. */
-const acquireCheck = (signal?: AbortSignal) =>
+/** Resolves false if aborted while waiting. */
+const acquireSlot = (pool: Pool, signal: AbortSignal) =>
   new Promise<boolean>((resolve) => {
-    if (signal?.aborted) return resolve(false)
-    if (runningChecks < MAX_CONCURRENT_CHECKS) {
-      runningChecks++
+    if (signal.aborted) return resolve(false)
+    if (pool.running < MAX_CONCURRENT_CHECKS) {
+      pool.running++
       return resolve(true)
     }
     const start = () => {
-      signal?.removeEventListener('abort', cancel)
-      runningChecks++
+      signal.removeEventListener('abort', cancel)
+      pool.running++
       resolve(true)
     }
     const cancel = () => {
-      const index = waitingChecks.indexOf(start)
-      if (index >= 0) waitingChecks.splice(index, 1)
+      const index = pool.waiting.indexOf(start)
+      if (index >= 0) pool.waiting.splice(index, 1)
       resolve(false)
     }
-    waitingChecks.push(start)
-    signal?.addEventListener('abort', cancel, { once: true })
+    pool.waiting.push(start)
+    signal.addEventListener('abort', cancel, { once: true })
   })
-const releaseCheck = () => {
-  runningChecks--
-  waitingChecks.shift()?.()
-}
-
-/** Aborts when the caller's signal aborts or after FETCH_TIMEOUT_MS, so a stalled host cannot hold a check open. */
-const withTimeout = (signal?: AbortSignal) => {
-  const controller = new AbortController()
-  const timer = setTimeout(() => controller.abort(), FETCH_TIMEOUT_MS)
-  if (signal?.aborted) controller.abort()
-  else
-    signal?.addEventListener('abort', () => controller.abort(), { once: true })
-  return { signal: controller.signal, clear: () => clearTimeout(timer) }
+const releaseSlot = (pool: Pool) => {
+  pool.running--
+  pool.waiting.shift()?.()
 }
 
 /**
  * Returns an `<img src>` for an https raster image within the limits, or null. One plain GET, since Range is not
  * CORS-safelisted on every host. A gateway URL is returned as is: its content is fixed by the CID. Other hosts get a
- * blob: copy of the checked bytes.
+ * blob: copy of the checked bytes. A check gets 30 s from when it gets its slot.
  */
 export const loadCheckedImage = async (
   url: string | null,
@@ -412,15 +684,23 @@ export const loadCheckedImage = async (
   }: { limits?: ImageLimits; signal?: AbortSignal } = {},
 ): Promise<string | null> => {
   if (typeof url !== 'string' || !/^https:\/\//i.test(url)) return null
+  if (signal?.aborted) return null
   const gateway = isGatewayUrl(url)
+  const pool = gateway ? gatewayPool : otherPool
+  const controller = new AbortController()
+  const abort = () => controller.abort()
+  signal?.addEventListener('abort', abort, { once: true })
+  let holding = false
+  let deadline: ReturnType<typeof setTimeout> | undefined
   let reader: ReadableStreamDefaultReader<Uint8Array> | null = null
-  if (!(await acquireCheck(signal))) return null
-  const timeout = withTimeout(signal)
   try {
+    holding = await acquireSlot(pool, controller.signal)
+    if (!holding) return null
+    deadline = setTimeout(abort, FETCH_TIMEOUT_MS)
     const response = await fetch(url, {
       credentials: 'omit',
       referrerPolicy: 'no-referrer',
-      signal: timeout.signal,
+      signal: controller.signal,
     })
     if (!response.ok || !response.body) {
       response.body?.cancel().catch(() => {})
@@ -443,8 +723,9 @@ export const loadCheckedImage = async (
   } catch {
     return null
   } finally {
-    releaseCheck()
-    timeout.clear()
+    if (deadline !== undefined) clearTimeout(deadline)
+    if (holding) releaseSlot(pool)
+    signal?.removeEventListener('abort', abort)
     reader?.cancel().catch(() => {})
   }
 }
