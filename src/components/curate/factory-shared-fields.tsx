@@ -5,6 +5,7 @@ import { toast } from 'react-toastify'
 import { useAccount, useSwitchChain } from 'wagmi'
 import { Roles, useAtlasProvider } from '@kleros/kleros-app'
 import { toPng } from 'utils/image-to-png'
+import { pickedImageProblem } from 'utils/picked-image'
 import { uploadFailure } from 'utils/upload-restrictions'
 import { appKitModal } from 'config/wagmi'
 import { NETWORKS_INFO } from 'config/networks'
@@ -983,6 +984,13 @@ export const UploadField = ({
       try {
         // Atlas takes logos as PNG only: anything else is redrawn first.
         const prepared = role === Roles.Logo ? await toPng(file) : file
+        // A PNG is kept as picked, so it may still be over the limits viewers check.
+        const previewProblem =
+          kind === 'image' ? await pickedImageProblem(prepared) : ''
+        if (previewProblem) {
+          setRejection(previewProblem)
+          return
+        }
         const fileURI = await uploadFile(prepared, role)
         if (!fileURI) throw new Error('Sign in, then pick the file again.')
         onChange(fileURI)

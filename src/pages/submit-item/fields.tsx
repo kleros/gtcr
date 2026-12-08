@@ -3,6 +3,7 @@ import styled, { css, keyframes } from 'styled-components'
 import { ItemTypes } from '@kleros/gtcr-encoder'
 import { parseIpfs } from 'utils/ipfs-parse'
 import { toGatewayUrl } from 'utils/image-guard'
+import { pickedImageProblem } from 'utils/picked-image'
 import { useCheckedImage } from 'hooks/use-checked-image'
 import { ImageNotPreviewedLabel } from 'components/image-not-previewed'
 import { addPeriod } from 'utils/string'
@@ -648,6 +649,7 @@ const UploadField = ({
             ? err.message
             : 'This image could not be converted.'
       }
+    if (!problem && isImage) problem = await pickedImageProblem(prepared)
     if (current !== picks.current) return
     problem ||= atlasUploadProblem(
       prepared,
