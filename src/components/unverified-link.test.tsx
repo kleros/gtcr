@@ -39,6 +39,14 @@ describe('UnverifiedLink', () => {
     },
   )
 
+  it('cuts a long value to 120 characters', () => {
+    const value = `/ipfs/${'x'.repeat(5000)}`
+    renderLink(value)
+    expect(
+      screen.getByText(`(Link could not be verified: ${value.slice(0, 120)}…)`),
+    ).toBeInTheDocument()
+  })
+
   it.each([undefined, '', '   '])('renders nothing for %j', (value) => {
     const { container } = renderLink(value)
     expect(container).toBeEmptyDOMElement()

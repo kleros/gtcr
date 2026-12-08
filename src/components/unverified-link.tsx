@@ -33,6 +33,11 @@ const UnverifiedText = styled.span`
   user-select: text;
 `
 
+/** Long enough to recognise a value; anyone can store megabytes of text as a link. */
+const SHOWN_CHARS = 120
+const shorten = (text: string) =>
+  text.length > SHOWN_CHARS ? `${text.slice(0, SHOWN_CHARS)}…` : text
+
 interface UnverifiedLinkProps {
   /** A stored reference that `storedFileUrl` did not accept. */
   value?: string | null
@@ -49,7 +54,7 @@ const UnverifiedLink = ({ value, children }: UnverifiedLinkProps) => {
     return (
       <UnverifiedText>
         {children}
-        <span>{`(Link could not be verified: ${raw})`}</span>
+        <span>{`(Link could not be verified: ${shorten(raw)})`}</span>
       </UnverifiedText>
     )
 
@@ -58,7 +63,7 @@ const UnverifiedLink = ({ value, children }: UnverifiedLinkProps) => {
     <>
       <LinkButton
         type="button"
-        title={url}
+        title={shorten(url)}
         onClick={(event) => {
           event.stopPropagation()
           setWarningVisible(true)
