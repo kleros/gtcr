@@ -359,9 +359,14 @@ const readJpegAt = (b: Uint8Array, start: number): JpegImage | null => {
   const image: JpegImage = { width: 0, height: 0, end: 0, mpf: [] }
   let frames = 0
   let scans = 0
+  let extraMpf = false
   image.end = walkJpeg(
     b,
     (m, i) => {
+      if (m === 0xe2 && isTag(b, i + 4, 'MPF\0') && image.mpf.length > 0) {
+        extraMpf = true
+        return false
+      }
       if (isJpegFrameHeader(m) && ++frames === 1 && i + 9 <= b.length) {
         image.height = (b[i + 5] << 8) | b[i + 6]
         image.width = (b[i + 7] << 8) | b[i + 8]
@@ -376,7 +381,7 @@ const readJpegAt = (b: Uint8Array, start: number): JpegImage | null => {
     },
     start + 2,
   )
-  return image.end >= 0 && frames === 1 && scans <= MAX_JPEG_SCANS
+  return !extraMpf && image.end >= 0 && frames === 1 && scans <= MAX_JPEG_SCANS
     ? image
     : null
 }
