@@ -35,35 +35,59 @@ const UnverifiedText = styled.span`
 
 /** Long enough to recognise a value; anyone can store megabytes of text as a link. */
 const SHOWN_CHARS = 120
-const shorten = (text: string) =>
-  text.length > SHOWN_CHARS ? `${text.slice(0, SHOWN_CHARS)}…` : text
+const EXPANDED_CHARS = 10_000
+const clip = (text: string, max: number) =>
+  text.length > max ? `${text.slice(0, max)}…` : text
 
 interface UnverifiedLinkProps {
   /** A stored reference that `storedFileUrl` did not accept. */
-  value?: string | null
-  children: React.ReactNode
+  value?: unknown
+  children?: React.ReactNode
 }
 
 /** A stored link not on the IPFS gateway: https opens through the external-link warning, anything else is text. */
 const UnverifiedLink = ({ value, children }: UnverifiedLinkProps) => {
   const [warningVisible, setWarningVisible] = useState(false)
-  const raw = value?.trim()
-  if (!raw) return null
+  const [expandedValue, setExpandedValue] = useState<unknown>(null)
+  if (typeof value !== 'string' || !/\S/.test(value)) return null
 
-  if (!isSafeNavigationUrl(raw))
+  if (!isSafeNavigationUrl(value)) {
+    const expanded = expandedValue === value
     return (
       <UnverifiedText>
         {children}
-        <span>{`(Link could not be verified: ${shorten(raw)})`}</span>
+        <span>{`(Link could not be verified: ${clip(value.trim(), expanded ? EXPANDED_CHARS : SHOWN_CHARS)})`}</span>
+        {!expanded && value.trim().length > SHOWN_CHARS && (
+          <LinkButton
+            type="button"
+            onClick={(event) => {
+              event.stopPropagation()
+              setExpandedValue(value)
+            }}
+          >
+            Show full link
+          </LinkButton>
+        )}
+        <LinkButton
+          type="button"
+          onClick={(event) => {
+            event.stopPropagation()
+            Promise.resolve()
+              .then(() => navigator.clipboard.writeText(value))
+              .catch(() => {})
+          }}
+        >
+          Copy link
+        </LinkButton>
       </UnverifiedText>
     )
+  }
 
-  const url = new URL(raw).href
+  const url = new URL(value.trim()).href
   return (
     <>
       <LinkButton
         type="button"
-        title={shorten(url)}
         onClick={(event) => {
           event.stopPropagation()
           setWarningVisible(true)

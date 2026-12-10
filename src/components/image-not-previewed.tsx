@@ -14,12 +14,6 @@ export const NOT_PREVIEWED = 'Image not previewed'
 export const NOT_PREVIEWED_HINT =
   'Image not previewed, open the item to view it'
 
-/** Longest stored value shown as text: a data: value can be megabytes. */
-const SHOWN_CHARS = 120
-
-const shortened = (text: string) =>
-  text.length > SHOWN_CHARS ? `${text.slice(0, SHOWN_CHARS)}…` : text
-
 /** A stored image value counts as known when it is non-empty text. */
 export const isKnownImage = (value: unknown): value is string =>
   typeof value === 'string' && !!value.trim()
@@ -78,27 +72,22 @@ const Card = styled.span`
   }
 `
 
-const Raw = styled.span`
-  font-family: var(--font-mono);
-  user-select: text;
-`
-
 /**
  * Detail views: an image icon, "Image not previewed here" and a way to open
  * it. Gateway URLs are a plain new-tab link (a separate origin), other https
- * hosts go through the external-link warning, anything else is text.
+ * hosts go through the external-link warning, anything else is unverified link text.
  */
 export const ImageNotPreviewedCard = ({
   value,
   className,
   style,
 }: {
-  value: string
+  value: unknown
   className?: string
   style?: React.CSSProperties
 }) => {
-  const gateway = storedFileUrl(value)
-  const raw = value.trim()
+  const text = typeof value === 'string' ? value : ''
+  const gateway = storedFileUrl(text)
   let open: React.ReactNode
   if (gateway)
     open = (
@@ -106,9 +95,9 @@ export const ImageNotPreviewedCard = ({
         Open in a new tab
       </a>
     )
-  else if (isSafeNavigationUrl(raw))
-    open = <UnverifiedLink value={raw}>Open in a new tab</UnverifiedLink>
-  else open = <Raw>{shortened(raw)}</Raw>
+  else if (isSafeNavigationUrl(text))
+    open = <UnverifiedLink value={text}>Open in a new tab</UnverifiedLink>
+  else open = <UnverifiedLink value={text} />
   return (
     <Card className={className} style={style} data-image-not-previewed>
       <Frame />

@@ -19,6 +19,7 @@ import ETHAddress from './eth-address'
 import LongText from './long-text'
 import FileDisplay from './file-display'
 import TruncatedLink from './truncated-link'
+import UnverifiedLink from './unverified-link'
 import ExternalLinkWarning from './external-link-warning'
 import { displayableValue } from 'utils/display-value'
 
@@ -402,7 +403,8 @@ const DisplaySelector = ({
       const fullUrl = protocolRegex.test(String(value))
         ? String(value)
         : `https://${value}`
-      if (!isSafeNavigationUrl(fullUrl)) return <Plain>{value}</Plain>
+      if (!isSafeNavigationUrl(fullUrl))
+        return <UnverifiedLink value={String(value)} />
       if (truncateLinks) return <TruncatedLink url={fullUrl} />
       return (
         <WarnedLink url={fullUrl}>

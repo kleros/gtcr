@@ -30,7 +30,7 @@ export interface RegistryMetadata {
 }
 
 /** CIDv0 (Qm…, base58) or CIDv1 in base32 (b…). */
-const CID = /^(Qm[1-9A-HJ-NP-Za-km-z]{44}|b[a-z2-7]{50,})$/
+const CID = /^(Qm[1-9A-HJ-NP-Za-km-z]{44}|b[a-z2-7]{50,199})$/
 
 /** Long enough for a cold gateway, short enough not to hold a slot forever. */
 const TIMEOUT_MS = 8_000

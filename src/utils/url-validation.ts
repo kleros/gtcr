@@ -7,9 +7,14 @@ const parseUrl = (url?: string | null): URL | null => {
   }
 }
 
-// Only https is allowed, rejects javascript:, data:, vbscript:, file:, etc.
+const MAX_NAVIGATION_URL_CHARS = 2048
+
+// Only https is allowed, rejects javascript:, data:, vbscript:, file:, etc., and any URL with a username or password.
 export function isSafeNavigationUrl(url?: string | null): boolean {
-  return parseUrl(url)?.protocol === 'https:'
+  if (typeof url !== 'string' || url.length > MAX_NAVIGATION_URL_CHARS)
+    return false
+  const parsed = parseUrl(url)
+  return parsed?.protocol === 'https:' && !parsed.username && !parsed.password
 }
 
 // What a CSS url("…") may carry as written. Anything else (quotes,
@@ -46,6 +51,8 @@ export function getAllowedAttachmentUrl(
   if (!parsed || !gatewayOrigin) return undefined
   if (
     parsed.protocol !== 'https:' ||
+    parsed.username ||
+    parsed.password ||
     parsed.origin !== gatewayOrigin ||
     !parsed.pathname.startsWith('/ipfs/')
   )
