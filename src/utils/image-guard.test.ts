@@ -1087,6 +1087,38 @@ describe('JPEG second images', () => {
     expect(check(mpf(small, [small], { offsets: [20] }))).toBeNull()
   })
 
+  it('refuses an image with two MPF segments', () => {
+    const small = image(16, 16)
+    const single = mpf(small, [small])
+    expect(check(single)).not.toBeNull()
+    const segmentEnd = 4 + ((single[4] << 8) | single[5])
+    const twice = join(
+      single.subarray(0, segmentEnd),
+      single.subarray(2, segmentEnd),
+      single.subarray(segmentEnd),
+    )
+    expect(check(twice)).toBeNull()
+  })
+
+  it('refuses many repeated MPF segments', () => {
+    const segment = [0xff, 0xe2, 0, 6, 0x4d, 0x50, 0x46, 0]
+    const repeated = Uint8Array.from(
+      { length: 8 * 2_000_000 },
+      (_, i) => segment[i % 8],
+    )
+    const started = performance.now()
+    expect(
+      check(
+        join(
+          Uint8Array.from([0xff, 0xd8]),
+          repeated,
+          image(16, 16).subarray(2),
+        ),
+      ),
+    ).toBeNull()
+    expect(performance.now() - started).toBeLessThan(2_000)
+  })
+
   it('refuses a second MPF entry tag', () => {
     const small = image(16, 16)
     expect(check(mpf(small, [small], { tags: 2 }))).toBeNull()
