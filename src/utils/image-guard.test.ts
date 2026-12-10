@@ -1386,7 +1386,7 @@ describe('loadCheckedImage', () => {
   it('keeps other hosts from holding up gateway images', async () => {
     const started: AbortSignal[] = []
     vi.stubGlobal('fetch', (url: string, init: RequestInit) =>
-      String(url).startsWith(OTHER)
+      new URL(String(url)).origin === OTHER
         ? hang(started)(url, init)
         : realFetch(String(url).replace(GATEWAY, base), init),
     )
