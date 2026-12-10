@@ -45,11 +45,29 @@ describe('ImageNotPreviewedCard', () => {
   })
 
   it.each(['http://other.example/logo.png', 'javascript:alert(1)', 'logo.png'])(
-    'shows %s as text, never as a link',
+    'shows %s through the unverified link text, never as a link',
     (value) => {
       const { container } = render(<ImageNotPreviewedCard value={value} />)
-      expect(container.querySelector('a, [href], button')).toBeNull()
-      expect(screen.getByText(value)).toBeInTheDocument()
+      expect(container.querySelector('a, [href]')).toBeNull()
+      expect(
+        screen.queryByRole('button', { name: 'Open in a new tab' }),
+      ).toBeNull()
+      expect(
+        screen.getByText(`(Link could not be verified: ${value})`),
+      ).toBeInTheDocument()
+      expect(screen.getByRole('button', { name: 'Copy link' })).toBeVisible()
+    },
+  )
+
+  it.each([[1], [true], [{}], [[]]])(
+    'renders a non-string value %j as empty, without throwing',
+    (value) => {
+      expect(() =>
+        render(<ImageNotPreviewedCard value={value} />),
+      ).not.toThrow()
+      expect(screen.getByText('Image not previewed here')).toBeInTheDocument()
+      expect(screen.queryByRole('link')).toBeNull()
+      expect(screen.queryByRole('button')).toBeNull()
     },
   )
 })
@@ -58,9 +76,14 @@ describe('ImageNotPreviewedCard with a long value', () => {
   it('shows only the first 120 characters of a 1 MB value, in no attribute', () => {
     const value = `data:image/svg+xml;base64,${'A'.repeat(1_000_000)}`
     const { container } = render(<ImageNotPreviewedCard value={value} />)
-    expect(screen.getByText(`${value.slice(0, 120)}…`)).toBeInTheDocument()
+    expect(
+      screen.getByText(`(Link could not be verified: ${value.slice(0, 120)}…)`),
+    ).toBeInTheDocument()
     expect(container.innerHTML.length).toBeLessThan(2000)
-    expect(container.querySelector('a, [href], button')).toBeNull()
+    expect(container.querySelector('a, [href]')).toBeNull()
+    expect(
+      screen.getByRole('button', { name: 'Show full link' }),
+    ).toBeInTheDocument()
   })
 })
 

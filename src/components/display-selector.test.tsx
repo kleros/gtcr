@@ -41,3 +41,29 @@ describe('DisplaySelector image the check refuses', () => {
     expect(container.querySelector('a')).toBeNull()
   })
 })
+
+describe('DisplaySelector link the check refuses', () => {
+  it.each([['javascript:alert(1)'], ['http://other.example/x']])(
+    'shows %s through the unverified link text, with no href',
+    (value) => {
+      const { container } = renderWithProviders(
+        <DisplaySelector type={ItemTypes.LINK} value={value} />,
+      )
+      expect(container.querySelector('a, [href]')).toBeNull()
+      expect(
+        screen.getByText(`(Link could not be verified: ${value})`),
+      ).toBeInTheDocument()
+    },
+  )
+
+  it('shows only the first 120 characters of a long refused link', () => {
+    const value = `http://other.example/${'x'.repeat(1_000_000)}`
+    const { container } = renderWithProviders(
+      <DisplaySelector type={ItemTypes.LINK} value={value} />,
+    )
+    expect(
+      screen.getByText(`(Link could not be verified: ${value.slice(0, 120)}…)`),
+    ).toBeInTheDocument()
+    expect(container.innerHTML.length).toBeLessThan(2000)
+  })
+})

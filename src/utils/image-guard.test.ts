@@ -19,6 +19,7 @@ import {
   readImageSize,
   toGatewayUrl,
 } from './image-guard'
+import { storedFileUrl } from './ipfs-parse'
 
 const GATEWAY = 'https://cdn.kleros.link'
 const CIDV0 = 'QmT78zSuBmuS4z925WZfrqQ1qHaJ56DQaTfyMUF7F8ff5o'
@@ -164,6 +165,9 @@ describe('toGatewayUrl', () => {
     `/ipfs/${CIDV0}/../../ipns/${CIDV0}`,
     `/ipfs/${CIDV0}/a..%2F..%2Fx`,
     `/ipfs/${CIDV0}@evil.example`,
+    `https://cdn.kleros.link@evil.example/ipfs/${CIDV0}`,
+    `https://user:secret@ipfs.io/ipfs/${CIDV0}/a.png`,
+    `https://:secret@cdn.kleros.link/ipfs/${CIDV0}`,
     `/ipfs/k2k4r8jl0yz8qjgqbmc2cdu5hkqek5rj6flgnlkyywynci20j0iuyfuj/../../x`,
     `/ipfs/zdj7WWeQ43G6JJvLWQWZpyHuAMq6uYWRjkBXFad11vE2LHhQ7.evil/x`,
     '',
@@ -186,6 +190,72 @@ describe('toGatewayUrl', () => {
       `${GATEWAY}/ipfs/${cid}/a.png`,
     )
   })
+})
+
+describe('toGatewayUrl on stored values of any size', () => {
+  const helpers = [
+    ['toGatewayUrl', toGatewayUrl],
+    ['storedFileUrl', storedFileUrl],
+  ] as const
+
+  it.each(helpers)(
+    '%s cuts a query made of many question marks in linear time',
+    (_name, helper) => {
+      const started = performance.now()
+      expect(helper(`ipfs://${'?'.repeat(200_000)}\nx`)).toBeNull()
+      expect(performance.now() - started).toBeLessThan(1000)
+    },
+    30_000,
+  )
+
+  it('toGatewayUrl cuts a long query and still maps the CID', () => {
+    expect(toGatewayUrl(`ipfs://${CIDV0}?${'a'.repeat(200_000)}`)).toBe(
+      `${GATEWAY}/ipfs/${CIDV0}`,
+    )
+    expect(toGatewayUrl(`ipfs://${CIDV0}#${'a'.repeat(200_000)}\nx`)).toBe(
+      `${GATEWAY}/ipfs/${CIDV0}`,
+    )
+  }, 30_000)
+
+  it.each(helpers)(
+    '%s returns null for a 6,000,000 character CID without throwing',
+    (_name, helper) => {
+      expect(() => helper(`ipfs://b${'a'.repeat(6_000_000)}`)).not.toThrow()
+      expect(helper(`ipfs://b${'a'.repeat(6_000_000)}`)).toBeNull()
+    },
+  )
+
+  it.each(helpers)('%s bounds the CID to 200 characters', (_name, helper) => {
+    expect(helper(`ipfs://b${'a'.repeat(199)}`)).not.toBeNull()
+    expect(helper(`ipfs://b${'a'.repeat(200)}`)).toBeNull()
+  })
+
+  it.each(helpers)(
+    '%s returns null when URL throws on a long input',
+    (_name, helper) => {
+      const RealURL = URL
+      vi.stubGlobal(
+        'URL',
+        class extends RealURL {
+          constructor(input: string | URL, base?: string | URL) {
+            if (String(input).length > 1000) throw new TypeError('Invalid URL')
+            super(input, base)
+          }
+        },
+      )
+      try {
+        expect(() =>
+          helper(`ipfs://${CIDV0}/${'a'.repeat(2000)}`),
+        ).not.toThrow()
+        expect(helper(`ipfs://${CIDV0}/${'a'.repeat(2000)}`)).toBeNull()
+        expect(
+          helper(`https://other.example/ipfs/${CIDV0}/${'a'.repeat(2000)}`),
+        ).toBeNull()
+      } finally {
+        vi.stubGlobal('URL', RealURL)
+      }
+    },
+  )
 })
 
 describe('IMAGE_LIMITS', () => {
@@ -696,7 +766,7 @@ describe('JPEG images stored after the first', () => {
     ).toBeNull()
   })
 
-  it('ignores bytes after the image that only look like a JPEG start', () => {
+  it('refuses bytes after the image that start like a JPEG but do not parse', () => {
     // A frame header whose length does not fit its component count, which libjpeg refuses to decode.
     const noise = Uint8Array.from([
       ...[0xff, 0xd8, 0xff, 0xc0, 0x12, 0x34, 8, 0xff, 0xff, 0xff, 0xff],
@@ -704,13 +774,13 @@ describe('JPEG images stored after the first', () => {
     ])
     expect(
       dataJpeg(concatParts([image(64, 64), noise, new Uint8Array(1000)])),
-    ).not.toBeNull()
+    ).toBeNull()
     // A second SOI ends a stored image, as libjpeg stops there.
     const twoStarts = Uint8Array.from([
       ...[0xff, 0xd8, 0xff, 0xd8, 0, 0, 0],
       ...[0xff, 0xc0, 0x12, 0x34, 8, 0xff, 0xff, 0xff, 0xff, 3, 0, 0, 0],
     ])
-    expect(dataJpeg(concatParts([image(64, 64), twoStarts]))).not.toBeNull()
+    expect(dataJpeg(concatParts([image(64, 64), twoStarts]))).toBeNull()
   })
 
   it.each([false, true])(
@@ -738,8 +808,7 @@ describe('JPEG images stored after the first', () => {
       expect(dataJpeg(build([[at - TIFF, gainMap.length]]))).toBeNull()
       // Without an MPF entry for it, browsers never decode it.
       expect(dataJpeg(build([]))).not.toBeNull()
-      // An entry that runs past the end of the file is skipped, as Skia skips it.
-      expect(dataJpeg(build([[at - TIFF, 1 << 30]]))).not.toBeNull()
+      expect(dataJpeg(build([[at - TIFF, 1 << 30]]))).toBeNull()
     },
   )
 
@@ -765,41 +834,6 @@ describe('JPEG images stored after the first', () => {
     ).not.toBeNull()
   })
 
-  it('reads an MPF entry with offset 0 as the start of the file, as Skia does', () => {
-    // Chrome then decodes the first image again as its gain map.
-    const build = (w: number, h: number, targets: Array<[number, number]>) =>
-      Uint8Array.from([
-        ...[0xff, 0xd8],
-        ...mpf(targets),
-        ...frame(w, h),
-        ...sos,
-        ...[0xff, 0xd9],
-      ])
-    const size = (w: number, h: number) => build(w, h, [[0, 0]]).length
-    expect(dataJpeg(build(6000, 5000, [[0, size(6000, 5000)]]))).toBeNull()
-    expect(dataJpeg(build(4000, 3000, [[0, size(4000, 3000)]]))).not.toBeNull()
-  })
-
-  it.each([
-    ['a byte that is not a marker after SOI', [0x00]],
-    ['a fill byte right after SOI', [0xff]],
-  ])("refuses an MPF file Skia's scan stops on: %s", (_, afterSoi) => {
-    const body = [...mpf([]), ...frame(64, 64), ...sos, ...[0xff, 0xd9]]
-    // libjpeg skips these bytes, so the file decodes, but Chrome would place an XMP-container gain map from the
-    // start of the file, where this check does not look.
-    expect(
-      dataJpeg(Uint8Array.from([0xff, 0xd8, ...afterSoi, ...body])),
-    ).toBeNull()
-    expect(dataJpeg(Uint8Array.from([0xff, 0xd8, ...body]))).not.toBeNull()
-    // Without MPF, Chrome looks for no gain map, and the file is shown.
-    const plain = [...frame(64, 64), ...sos, ...[0xff, 0xd9]]
-    expect(
-      dataJpeg(
-        Uint8Array.from([0xff, 0xd8, 0xff, 0xe0, 0, 2, ...afterSoi, ...plain]),
-      ),
-    ).not.toBeNull()
-  })
-
   it('accepts an MPF file with 0 to 3 bytes after its EOI', () => {
     const file = [
       ...[0xff, 0xd8],
@@ -812,28 +846,6 @@ describe('JPEG images stored after the first', () => {
       expect(
         dataJpeg(Uint8Array.from([...file, ...new Array(extra).fill(0)])),
       ).not.toBeNull()
-  })
-
-  it("refuses an MPF file whose fill bytes Skia's scan stops on, or that has no EOI", () => {
-    const fillThenZero = Uint8Array.from([
-      ...[0xff, 0xd8],
-      ...mpf([]),
-      ...[0xff, 0xff, 0x00],
-      ...frame(64, 64),
-      ...sos,
-      ...[0xff, 0xd9],
-    ])
-    expect(dataJpeg(fillThenZero)).toBeNull()
-    const noEoi = Uint8Array.from([
-      ...[0xff, 0xd8],
-      ...mpf([]),
-      ...frame(64, 64),
-      ...sos,
-    ])
-    expect(dataJpeg(noEoi)).toBeNull()
-    expect(
-      dataJpeg(Uint8Array.from([0xff, 0xd8, ...frame(64, 64), ...sos])),
-    ).not.toBeNull()
   })
 
   it('leaves a thumbnail without its EOI alone, as browsers never decode it', () => {
@@ -867,9 +879,9 @@ describe('JPEG images stored after the first', () => {
   })
 
   it('refuses a file that stores more than 4 images', () => {
-    const many = Array.from({ length: 5 }, () => image(8, 8))
+    const many = Array.from({ length: 4 }, () => image(8, 8))
     expect(
-      dataJpeg(concatParts([image(64, 64), ...many.slice(0, 4)])),
+      dataJpeg(concatParts([image(64, 64), ...many.slice(0, 3)])),
     ).not.toBeNull()
     expect(dataJpeg(concatParts([image(64, 64), ...many]))).toBeNull()
   })
@@ -906,7 +918,7 @@ describe('JPEG images stored after the first', () => {
     expect(dataJpeg(file)).not.toBeNull()
   })
 
-  it('walks overlapping JPEG starts after the image in linear time', () => {
+  it('refuses overlapping JPEG starts after the image, in linear time', () => {
     // Each segment holds another SOI whose walk leads back into the same chain of segments.
     const segment = [0xff, 0xe1, 0, 6, 0xff, 0xd8, 0, 0]
     const chain = Uint8Array.from(
@@ -919,8 +931,170 @@ describe('JPEG images stored after the first', () => {
       Uint8Array.from([0xff, 0xd8]),
       chain,
     ])
-    expect(dataJpeg(file)).not.toBeNull()
+    expect(dataJpeg(file)).toBeNull()
     expect(performance.now() - started).toBeLessThan(2_000)
+  })
+})
+
+describe('JPEG second images', () => {
+  const check = (bytes: Uint8Array) => checkImageBytes(bytes)
+  const image = (w: number, h: number, scans = 1) =>
+    jpegFile([sof(w, h), ...new Array(scans).fill(sos)])
+  const join = (...parts: Uint8Array[]) =>
+    Uint8Array.from(parts.flatMap((p) => [...p]))
+
+  const mpf = (
+    first: Uint8Array,
+    extras: Uint8Array[],
+    {
+      offsets,
+      tags = 1,
+      count = extras.length + 1,
+    }: { offsets?: number[]; tags?: number; count?: number } = {},
+  ) => {
+    const entryBytes = 16 * count
+    const ifdSize = 2 + 12 * (1 + tags) + 4
+    const length = 2 + 4 + 8 + ifdSize + entryBytes
+    const base = 10
+    const positions: number[] = []
+    let at = first.length + 2 + length
+    for (const e of extras) {
+      positions.push(at)
+      at += e.length
+    }
+    const out: number[] = [
+      ...[0xff, 0xe2, length >> 8, length & 255, 0x4d, 0x50, 0x46, 0],
+      ...[0x4d, 0x4d, 0, 0x2a, 0, 0, 0, 8],
+    ]
+    const w16 = (v: number) => out.push(v >> 8, v & 255)
+    const w32 = (v: number) =>
+      out.push((v >>> 24) & 255, (v >>> 16) & 255, (v >>> 8) & 255, v & 255)
+    w16(1 + tags)
+    w16(0xb001)
+    w16(4)
+    w32(1)
+    w32(count)
+    const entriesAt = 8 + 2 + 12 * (1 + tags) + 4
+    for (let t = 0; t < tags; t++) {
+      w16(0xb002)
+      w16(7)
+      w32(entryBytes)
+      w32(entriesAt)
+    }
+    w32(0)
+    for (let k = 0; k < count; k++) {
+      w32(0x20000)
+      w32(0)
+      const own =
+        k === 0 ? 0 : (offsets?.[k - 1] ?? (positions[k - 1] ?? 0) - base)
+      w32(own)
+      w16(0)
+      w16(0)
+    }
+    return join(
+      first.subarray(0, 2),
+      Uint8Array.from(out),
+      first.subarray(2),
+      ...extras,
+    )
+  }
+
+  it('refuses a 16x16 JPEG followed by a 30000x30000 JPEG', () => {
+    expect(check(join(image(16, 16), image(30000, 30000)))).toBeNull()
+  })
+
+  it('accepts a 4000x3000 photo with a 1000x750 gain map, appended or listed in an MPF index', () => {
+    const photo = image(4000, 3000)
+    const gain = image(1000, 750)
+    expect(check(join(photo, gain))).not.toBeNull()
+    expect(check(mpf(photo, [gain]))).not.toBeNull()
+  })
+
+  it('refuses when the images together exceed the pixel budget', () => {
+    expect(check(join(image(7000, 6000), image(3000, 3000)))).toBeNull()
+    expect(check(mpf(image(7000, 6000), [image(3000, 3000)]))).toBeNull()
+  })
+
+  it('refuses an MPF index with 5 entries and more than 4 stored images', () => {
+    const small = image(16, 16)
+    expect(check(mpf(small, [small, small, small, small]))).toBeNull()
+    expect(check(mpf(small, [small, small, small]))).not.toBeNull()
+    expect(check(join(small, small, small, small, small))).toBeNull()
+    expect(check(join(small, small, small, small))).not.toBeNull()
+  })
+
+  it('counts an appended image whose SOI is followed by bytes before its first marker', () => {
+    const withJunk = Uint8Array.from([
+      ...[0xff, 0xd8, 0x00, 0x12],
+      ...image(30000, 30000).subarray(2),
+    ])
+    expect(check(join(image(16, 16), withJunk))).toBeNull()
+    const smallWithJunk = Uint8Array.from([
+      ...[0xff, 0xd8, 0x00, 0x12],
+      ...image(16, 16).subarray(2),
+    ])
+    expect(check(join(image(16, 16), smallWithJunk))).not.toBeNull()
+  })
+
+  it('refuses an extra image that does not parse, instead of skipping it', () => {
+    expect(
+      check(
+        join(
+          image(16, 16),
+          Uint8Array.from([0xff, 0xd8, 0xff, 0xe0, 0, 1, 0, 0]),
+        ),
+      ),
+    ).toBeNull()
+    expect(
+      check(join(image(16, 16), Uint8Array.from([0xff, 0xd8, 0xff, 0xd9]))),
+    ).toBeNull()
+  })
+
+  it('applies the plain-JPEG and side checks to extra images', () => {
+    const extraTwoFrames = jpegFile([sof(8, 8), sos, sof(60000, 60000), sos])
+    expect(check(join(image(16, 16), extraTwoFrames))).toBeNull()
+    expect(check(join(image(16, 16), image(16, 16, 33)))).toBeNull()
+    expect(check(join(image(16, 16), image(9000, 10)))).toBeNull()
+    expect(check(join(image(16, 16), image(0, 10)))).toBeNull()
+  })
+
+  it('counts an image an MPF entry points to inside the first image', () => {
+    const big = image(30000, 30000)
+    const payload = [...big]
+    const first = jpegFile([
+      [
+        ...[0xff, 0xfe, (payload.length + 2) >> 8, (payload.length + 2) & 255],
+        ...payload,
+      ],
+      sof(16, 16),
+      sos,
+    ])
+    expect(check(first)).not.toBeNull()
+    const probe = mpf(first, [], { count: 2, offsets: [1] })
+    const embedded = probe.findIndex(
+      (_, i) => i > 2 && big.every((v, k) => probe[i + k] === v),
+    )
+    expect(embedded).toBeGreaterThan(0)
+    expect(
+      check(mpf(first, [], { count: 2, offsets: [embedded - 10] })),
+    ).toBeNull()
+  })
+
+  it('refuses an MPF entry with a zero or out-of-range offset', () => {
+    const small = image(16, 16)
+    expect(check(mpf(small, [small], { offsets: [0] }))).toBeNull()
+    expect(check(mpf(small, [small], { offsets: [5_000_000] }))).toBeNull()
+    expect(check(mpf(small, [small], { offsets: [20] }))).toBeNull()
+  })
+
+  it('refuses a second MPF entry tag', () => {
+    const small = image(16, 16)
+    expect(check(mpf(small, [small], { tags: 2 }))).toBeNull()
+  })
+
+  it('counts an MPF image that is also found after the first EOI once', () => {
+    const small = image(16, 16)
+    expect(check(mpf(small, [small, small, small]))).not.toBeNull()
   })
 })
 

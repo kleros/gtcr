@@ -19,17 +19,17 @@ describe('FileDisplay', () => {
       <FileDisplay value="https://other.example/terms.pdf" />,
     )
     expect(container.querySelector('a, [href]')).toBeNull()
-    expect(screen.getByRole('button', { name: 'terms.pdf' })).toHaveAttribute(
-      'title',
-      'https://other.example/terms.pdf',
-    )
+    expect(
+      screen.getByRole('button', { name: 'terms.pdf' }),
+    ).not.toHaveAttribute('title')
   })
 
   it('shows any other value as text with the file name', () => {
     const { container } = renderWithProviders(
       <FileDisplay value="/ipfs/not-a-cid/terms.pdf" />,
     )
-    expect(container.querySelector('a, [href], button')).toBeNull()
+    expect(container.querySelector('a, [href]')).toBeNull()
+    expect(screen.queryByRole('button', { name: 'terms.pdf' })).toBeNull()
     expect(container).toHaveTextContent(
       'terms.pdf(Link could not be verified: /ipfs/not-a-cid/terms.pdf)',
     )
