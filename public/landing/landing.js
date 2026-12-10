@@ -313,22 +313,35 @@
   // Resize watchers of the current draw (a new draw replaces them).
   let stripObserver
 
-  /**
-   * A list logo's URL: https as it is, an IPFS path through the app's
-   * gateway (src/landing/boot.ts provides the resolver); none without it.
-   */
-  // Every logo goes through the app's resolver (src/landing/boot.ts), which
-  // keeps it on the IPFS gateway: a web address a list names is not loaded,
-  // or every visitor's browser would call that host.
-  const mediaUrl = (uri) => {
-    if (typeof uri !== 'string' || !uri.trim()) return null
-    const resolve = globalThis.CURATE_LANDING_MEDIA
-    if (typeof resolve !== 'function') return null
+  // Every logo goes through the app's resolver (src/landing/boot.ts): on the
+  // IPFS gateway only, and only once its size check passes. Null otherwise.
+  const checkedMediaUrl = (uri) => {
+    if (typeof uri !== 'string' || !uri.trim()) return Promise.resolve(null)
+    const check = globalThis.CURATE_LANDING_CHECKED_MEDIA
+    if (typeof check !== 'function') return Promise.resolve(null)
     try {
-      return resolve(uri)
+      return Promise.resolve(check(uri)).catch(() => null)
     } catch {
-      return null
+      return Promise.resolve(null)
     }
+  }
+
+  /** Runs once when the element is within 200px of the viewport. */
+  const whenNear = (element, callback) => {
+    if (!('IntersectionObserver' in globalThis)) {
+      callback()
+      return
+    }
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((entry) => entry.isIntersecting)) {
+          observer.disconnect()
+          callback()
+        }
+      },
+      { rootMargin: '200px' },
+    )
+    observer.observe(element)
   }
 
   const boot = (data) => {
@@ -588,6 +601,27 @@
         )
         return icon
       }
+      // A logo the check refused or the browser could not decode: said, not hidden.
+      const NOT_PREVIEWED = 'Image not previewed, open the item to view it'
+      const notPreviewed = () => {
+        const mark = doc.createElement('span')
+        mark.setAttribute('role', 'img')
+        mark.setAttribute('aria-label', NOT_PREVIEWED)
+        mark.title = NOT_PREVIEWED
+        const icon = svgEl('svg', {
+          viewBox: '0 0 24 24',
+          width: 18,
+          height: 18,
+          'aria-hidden': 'true',
+          focusable: 'false',
+        })
+        icon.append(
+          svgEl('rect', { x: 3, y: 4, width: 18, height: 16, rx: 2 }),
+          svgEl('path', { d: 'm21 16-5-5-8 8M3 3l18 18' }),
+        )
+        mark.append(icon)
+        return mark
+      }
       const tiles = verifiedLists.slice(0, STRIP_MAX).map((list, index) => {
         const entries = isCount(list.entries) ? list.entries : undefined
         const open = isCount(list.open) ? list.open : 0
@@ -612,19 +646,32 @@
         logo.className = 'vtile-logo'
         const face = doc.createElement('span')
         face.className = 'vtile-face'
-        const src = mediaUrl(list.logo)
-        if (src) {
-          const image = doc.createElement('img')
-          image.alt = ''
-          image.loading = 'lazy'
-          image.decoding = 'async'
-          image.referrerPolicy = 'no-referrer'
-          image.addEventListener('error', () => image.replaceWith(glyph()), {
-            once: true,
-          })
-          image.src = src
-          face.append(image)
-        } else face.append(glyph())
+        face.append(glyph())
+        // Without the resolver (boot.ts not run yet) the glyph stays: nothing was checked.
+        if (
+          typeof list.logo === 'string' &&
+          list.logo.trim() &&
+          typeof globalThis.CURATE_LANDING_CHECKED_MEDIA === 'function'
+        )
+          whenNear(face, () =>
+            checkedMediaUrl(list.logo).then((src) => {
+              if (!src) {
+                face.replaceChildren(notPreviewed())
+                return
+              }
+              const image = doc.createElement('img')
+              image.alt = ''
+              image.decoding = 'async'
+              image.referrerPolicy = 'no-referrer'
+              image.addEventListener(
+                'error',
+                () => image.replaceWith(notPreviewed()),
+                { once: true },
+              )
+              image.src = src
+              face.replaceChildren(image)
+            }),
+          )
         logo.append(face)
         if (seal) {
           // The seal on the logo's corner; it reads the pill's gradients.

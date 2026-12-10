@@ -39,7 +39,8 @@ import {
 } from 'utils/item-status'
 import { STALE_TIME } from 'consts'
 import { isKlerosArbitrator } from 'config/tcr-addresses'
-import { parseIpfs } from 'utils/ipfs-parse'
+import { parseIpfs, storedFileUrl } from 'utils/ipfs-parse'
+import UnverifiedLink from 'components/unverified-link'
 import { type ItemFile, sanitizeItemFile } from 'utils/item-file-guard'
 import { truncateAtWord } from 'utils/truncate-at-word'
 import { CurateIcon } from 'components/curate/icons'
@@ -469,9 +470,12 @@ const PolicyButton = styled.button`
   }
 `
 
-export const PolicyLink: React.FC<{ href: string }> = ({ href }) => {
+export const PolicyLink: React.FC<{ fileURI: string }> = ({ fileURI }) => {
   const openAttachment = useAttachment()
   const { tcrAddress } = useParams<{ tcrAddress: string }>()
+  const href = storedFileUrl(fileURI)
+  if (!href)
+    return <UnverifiedLink value={fileURI}>Listing policy</UnverifiedLink>
   return (
     <PolicyButton type="button" onClick={() => openAttachment(href, true)}>
       <CurateIcon name="policy" size={14} />
@@ -981,9 +985,7 @@ const ItemDetails = ({ itemID, search }: ItemDetailsProps) => {
         </Crumbs>
         {/* Outside the breadcrumb: the policy is what the entry is judged
             by, not a place on the way to it. */}
-        {metaEvidence?.fileURI && (
-          <PolicyLink href={parseIpfs(metaEvidence.fileURI)} />
-        )}
+        {metaEvidence?.fileURI && <PolicyLink fileURI={metaEvidence.fileURI} />}
       </TopRow>
 
       <Hero

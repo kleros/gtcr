@@ -1,6 +1,13 @@
 import React, { useLayoutEffect, useRef, useState } from 'react'
 import styled, { css, keyframes } from 'styled-components'
-import { parseIpfs } from 'utils/ipfs-parse'
+import { parseIpfs, storedFileUrl } from 'utils/ipfs-parse'
+import { toGatewayUrl } from 'utils/image-guard'
+import { useCheckedImage } from 'hooks/use-checked-image'
+import UnverifiedLink from 'components/unverified-link'
+import {
+  ImageNotPreviewedCard,
+  isKnownImage,
+} from 'components/image-not-previewed'
 import PolicyUpdatedBadge from 'components/policy-updated-badge'
 import { inkPlate, useLogoInk } from 'components/curate/logo-ink'
 import { getAddressPage } from 'utils/network-utils'
@@ -109,12 +116,28 @@ const Logo = styled.span`
   }
 `
 
-const LogoMark = ({ src }: { src?: string | null }) => {
-  const ink = useLogoInk(src)
+const LogoCard = styled(ImageNotPreviewedCard)`
+  flex: 0 0 auto;
+  width: 150px;
+  min-height: 60px;
+`
+
+const LogoMark = ({ value }: { value?: string | null }) => {
+  const image = useCheckedImage(
+    toGatewayUrl(isKnownImage(value) ? parseIpfs(value) : null),
+  )
+  const checked = image.status === 'ready' ? image.src : null
+  const ink = useLogoInk(checked)
+  if (isKnownImage(value) && (image.status === 'failed' || ink.failed))
+    return <LogoCard value={value} />
   return (
-    <Logo aria-hidden {...(src && !ink.failed ? ink.plate : {})}>
-      {src && !ink.failed ? (
-        <img key={ink.key} src={src} alt="" {...ink.img} />
+    <Logo
+      aria-hidden
+      ref={image.ref}
+      {...(checked && !ink.failed ? ink.plate : {})}
+    >
+      {checked && !ink.failed ? (
+        <img key={ink.key} src={checked} alt="" {...ink.img} />
       ) : (
         <CurateIcon name="registry" size={24} />
       )}
@@ -815,6 +838,7 @@ export const RegistryHeader = ({
 }) => {
   const [paramsOpen, setParamsOpen] = useState(false)
   const [figuresRef, gaugesWrapped] = useGaugesWrapped()
+  const policyStored = !!storedFileUrl(policyURI)
   const explorer = chainId
     ? getAddressPage({ networkId: chainId, address })
     : null
@@ -881,10 +905,7 @@ export const RegistryHeader = ({
     >
       <Top>
         <Identity>
-          <LogoMark
-            key={logoURI ?? 'none'}
-            src={logoURI ? parseIpfs(logoURI) : null}
-          />
+          <LogoMark key={logoURI ?? 'none'} value={logoURI} />
           <IdText>
             <Title>{title ?? (loading ? 'Loading list…' : 'List')}</Title>
             <Chips>
@@ -1052,7 +1073,10 @@ export const RegistryHeader = ({
           Parameters
           <CurateIcon name="chevron-down" size={14} />
         </ParamsToggle>
-        {policyURI && onOpenPolicy && (
+        {policyURI && onOpenPolicy && !policyStored && (
+          <UnverifiedLink value={policyURI}>Listing policy</UnverifiedLink>
+        )}
+        {policyURI && onOpenPolicy && policyStored && (
           <QuietButton type="button" onClick={onOpenPolicy}>
             <CurateIcon name="policy" size={14} />
             Listing policy
@@ -1068,7 +1092,11 @@ export const RegistryHeader = ({
           heading={explainerHeading}
           steps={explainerSteps}
           footer={
-            policyURI && onOpenPolicy ? (
+            policyURI && onOpenPolicy && !policyStored ? (
+              <UnverifiedLink value={policyURI}>
+                Read the listing policy
+              </UnverifiedLink>
+            ) : policyURI && onOpenPolicy ? (
               <ButtonAnchor
                 as="button"
                 type="button"

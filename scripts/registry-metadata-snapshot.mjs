@@ -14,7 +14,7 @@ import { dirname, resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 
 /** CIDv0 (Qm…, base58) or CIDv1 in base32 (b…), as in the app. */
-const CID = /^(Qm[1-9A-HJ-NP-Za-km-z]{44}|b[a-z2-7]{50,})$/
+const CID = /^(Qm[1-9A-HJ-NP-Za-km-z]{44}|b[a-z2-7]{50,199})$/
 
 /**
  * The IPFS path ("<cid>/file.json") a MetaEvidence URI points at, or null:

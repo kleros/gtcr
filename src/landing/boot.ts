@@ -11,6 +11,7 @@ import {
 import { readRegistryMetadata } from 'utils/registry-metadata'
 import { landingMoney, readTransit, type LandingMoney } from './money'
 import { ipfsImageUrl } from 'utils/ipfs-parse'
+import { loadCheckedImage, toGatewayUrl } from 'utils/image-guard'
 import {
   countsAsCommunityList,
   countsAsVerifiedList,
@@ -273,20 +274,31 @@ const readLive = async (): Promise<LandingData | null> => {
   }
 }
 
-/** A list logo's URL, on the app's IPFS gateway only (ipfsImageUrl). */
-const mediaUrl = (uri?: unknown): string | null => ipfsImageUrl(uri) ?? null
+const checkedMedia = new Map<string, Promise<string | null>>()
+
+/** A list logo's URL on the app's IPFS gateway once it passes the size check, else null. */
+const checkedMediaUrl = (uri?: unknown): Promise<string | null> => {
+  const url = toGatewayUrl(ipfsImageUrl(uri))
+  if (!url) return Promise.resolve(null)
+  let check = checkedMedia.get(url)
+  if (!check) {
+    check = loadCheckedImage(url)
+    checkedMedia.set(url, check)
+  }
+  return check
+}
 
 declare global {
   interface Window {
     CURATE_LANDING_LIVE?: Promise<LandingData | null>
     /** The dated snapshot (public/landing/data.js); only its money is read. */
     CURATE_LANDING_DATA?: { money?: Partial<LandingMoney> }
-    /** Resolves a logo path for the page (the snapshot's logos too). */
-    CURATE_LANDING_MEDIA?: (uri?: unknown) => string | null
+    /** Resolves a logo path for the page once its size check passes. */
+    CURATE_LANDING_CHECKED_MEDIA?: (uri?: unknown) => Promise<string | null>
   }
 }
 
-window.CURATE_LANDING_MEDIA = mediaUrl
+window.CURATE_LANDING_CHECKED_MEDIA = checkedMediaUrl
 window.CURATE_LANDING_LIVE = Promise.race([
   readLive().catch(() => null),
   new Promise<null>((resolve) =>

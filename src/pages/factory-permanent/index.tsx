@@ -483,7 +483,7 @@ const DeploymentRow = ({
       to={`/tcr/${chainId}/${address}`}
       style={{ ['--i' as string]: Math.min(index, 8) }}
     >
-      <DeploymentLogo aria-hidden>
+      <DeploymentLogo>
         <SafeImage
           src={logo}
           alt=""

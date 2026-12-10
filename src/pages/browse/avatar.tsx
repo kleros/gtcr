@@ -1,5 +1,11 @@
-import React, { useState } from 'react'
+import React, { useEffect, useState } from 'react'
 import styled from 'styled-components'
+import { toGatewayUrl } from 'utils/image-guard'
+import { useCheckedImage } from 'hooks/use-checked-image'
+import {
+  ImageNotPreviewedLabel,
+  isKnownImage,
+} from 'components/image-not-previewed'
 import { mediaUrl } from './view'
 import {
   inkPlate,
@@ -248,7 +254,7 @@ export const Avatar = ({
   const sources = [
     ...new Set(
       (Array.isArray(uri) ? uri : [uri])
-        .map((value) => mediaUrl(value))
+        .map((value) => toGatewayUrl(mediaUrl(value)))
         .filter((value): value is string => !!value),
     ),
   ]
@@ -256,7 +262,12 @@ export const Avatar = ({
   const [stored, setAttempt] = useState<Attempt>(() => start(key))
   const attempt = stored.key === key ? stored : start(key)
   const src = sources[attempt.index]
-  const loaded = !!src && attempt.status === 'loaded'
+  const image = useCheckedImage(src ?? null)
+  const checked = image.status === 'ready' ? image.src : undefined
+  const loaded = !!checked && attempt.status === 'loaded'
+  // Every source was refused or failed to decode, and at least one was given.
+  const notPreviewed =
+    !src && (Array.isArray(uri) ? uri : [uri]).some(isKnownImage)
   const { hue, angle } = gemOf(seed)
   const radians = (angle * Math.PI) / 180
 
@@ -268,6 +279,13 @@ export const Avatar = ({
         : { ...attempt, index: attempt.index + 1, cors: true },
     )
 
+  // A source the check refuses is passed over like one that fails to load.
+  const refused = !!src && image.status === 'failed'
+  useEffect(() => {
+    if (refused)
+      setAttempt({ ...attempt, index: attempt.index + 1, cors: true })
+  }, [refused, attempt])
+
   const onLoad = (event: React.SyntheticEvent<HTMLImageElement>) =>
     setAttempt({
       ...attempt,
@@ -277,7 +295,8 @@ export const Avatar = ({
 
   return (
     <Tile
-      aria-hidden
+      ref={image.ref}
+      aria-hidden={!notPreviewed || undefined}
       className={className}
       $size={size}
       $radius={radius ?? (size >= 40 ? 12 : size >= 30 ? 9 : 7)}
@@ -287,21 +306,26 @@ export const Avatar = ({
       style={{
         // The gem's glow pools on the side its light comes from; a loaded
         // image sits on the plain tile (or its plate).
-        backgroundImage: loaded
-          ? 'none'
-          : `radial-gradient(110% 110% at ${Math.round(
-              50 + 50 * Math.sin(radians),
-            )}% ${Math.round(
-              50 - 50 * Math.cos(radians),
-            )}%, color-mix(in srgb, var(${hue}) 28%, transparent), transparent 64%)`,
+        backgroundImage:
+          loaded || notPreviewed
+            ? 'none'
+            : `radial-gradient(110% 110% at ${Math.round(
+                50 + 50 * Math.sin(radians),
+              )}% ${Math.round(
+                50 - 50 * Math.cos(radians),
+              )}%, color-mix(in srgb, var(${hue}) 28%, transparent), transparent 64%)`,
         ...style,
       }}
     >
-      <Gem seed={seed} size={Math.round(size * 0.7)} />
-      {src && (
+      {notPreviewed ? (
+        <ImageNotPreviewedLabel side={size} />
+      ) : (
+        <Gem seed={seed} size={Math.round(size * 0.7)} />
+      )}
+      {checked && (
         <img
-          key={`${src}|${attempt.cors}`}
-          src={src}
+          key={`${checked}|${attempt.cors}`}
+          src={checked}
           alt=""
           crossOrigin={attempt.cors ? 'anonymous' : undefined}
           data-loaded={loaded}

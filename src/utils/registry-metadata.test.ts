@@ -72,6 +72,13 @@ describe('ipfsPath', () => {
   ])('is null for %s', (_, uri) => {
     expect(ipfsPath(uri)).toBeNull()
   })
+
+  it('is null for a 6,000,000 character CID, in the app and the snapshot script', () => {
+    const uri = `/ipfs/b${'a'.repeat(6_000_000)}`
+    expect(() => ipfsPath(uri)).not.toThrow()
+    expect(ipfsPath(uri)).toBeNull()
+    expect(scriptIpfsPath(uri)).toBeNull()
+  })
 })
 
 describe('readRegistryMetadata', () => {

@@ -23,7 +23,7 @@ import {
   selectStatusFilter,
   updateStandardFilter,
 } from 'utils/filters'
-import { parseIpfs } from 'utils/ipfs-parse'
+import { parseIpfs, storedFileUrl } from 'utils/ipfs-parse'
 import { sanitizeMetaEvidence } from 'utils/meta-evidence-guard'
 import {
   capitalizeFirstLetter,
@@ -663,7 +663,8 @@ const StakeRegistry = () => {
   }, [chainId, tcrAddress, navigate])
 
   const openPolicy = useCallback(() => {
-    if (policyURI) openAttachment(parseIpfs(policyURI), true)
+    const policyUrl = storedFileUrl(policyURI)
+    if (policyUrl) openAttachment(policyUrl, true)
   }, [policyURI, openAttachment])
 
   const reveal = useCallback((itemID: string) => {
