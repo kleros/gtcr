@@ -404,7 +404,7 @@ const DisplaySelector = ({
         ? String(value)
         : `https://${value}`
       if (!isSafeNavigationUrl(fullUrl))
-        return <UnverifiedLink value={String(value)} />
+        return <UnverifiedLink value={fullUrl} />
       if (truncateLinks) return <TruncatedLink url={fullUrl} />
       return (
         <WarnedLink url={fullUrl}>

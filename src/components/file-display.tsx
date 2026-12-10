@@ -171,7 +171,11 @@ const FileDisplay = ({ value, allowedFileTypes }: FileDisplayProps) => {
   const name = fileName(value)
   const url = storedFileUrl(value)
   if (!url)
-    return <UnverifiedLink value={value}>{name ?? 'File'}</UnverifiedLink>
+    return (
+      <UnverifiedLink value={value}>
+        {name && name.length <= 120 ? name : 'File'}
+      </UnverifiedLink>
+    )
 
   return (
     <Wrap>
