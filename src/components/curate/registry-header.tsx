@@ -40,7 +40,9 @@ import { CountUpText, isPlainCount } from './registry-shared-count'
  * happens to it (a deposit on Standard, a locked stake on Stake), and under
  * it the slot for a control only the list's governor sees (`governance`):
  * the page passes it, and it draws nothing for anyone else. Parameters
- * slide open as a drawer; the per-list explainer waits in a pill.
+ * slide open as a drawer; beside them the listing policy and "Export CSV"
+ * (every entry the toolbar's filters and search match, as a file); the
+ * per-list explainer waits in a pill.
  */
 
 const integer = new Intl.NumberFormat('en-US')
@@ -578,6 +580,12 @@ const quiet = css`
 
 const QuietButton = styled.button`
   ${quiet}
+
+  /* Busy, not disabled: a disabled button would drop keyboard focus. */
+  &[aria-disabled='true'] {
+    color: var(--color-faint);
+    cursor: progress;
+  }
 `
 
 const ParamsToggle = styled.button`
@@ -738,6 +746,8 @@ export const RegistryHeader = ({
   registeredLabel = 'Registered now',
   challenges,
   governance,
+  onExport,
+  exporting = false,
 }: {
   title?: string
   description?: string
@@ -812,6 +822,14 @@ export const RegistryHeader = ({
    * else, so the column keeps its height for everyone who is not.
    */
   governance?: React.ReactNode
+  /**
+   * "Export CSV" among the quiet actions: every entry the toolbar's filters
+   * and search match, as a file (components/curate/use-registry-export.tsx).
+   * None: no action.
+   */
+  onExport?: () => void
+  /** An export is running: the action waits, and says so. */
+  exporting?: boolean
 }) => {
   const [paramsOpen, setParamsOpen] = useState(false)
   const [figuresRef, gaugesWrapped] = useGaugesWrapped()
@@ -1059,6 +1077,18 @@ export const RegistryHeader = ({
             {policyUpdated && (
               <PolicyUpdatedBadge registryAddress={address} kind={kind} />
             )}
+          </QuietButton>
+        )}
+        {onExport && (
+          <QuietButton
+            type="button"
+            // A press while it runs does nothing (the export runs once).
+            onClick={exporting ? undefined : onExport}
+            aria-disabled={exporting}
+            aria-busy={exporting}
+          >
+            <CurateIcon name="download" size={14} />
+            {exporting ? 'Exporting…' : 'Export CSV'}
           </QuietButton>
         )}
         <Explainer

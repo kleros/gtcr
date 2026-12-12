@@ -51,3 +51,31 @@ describe('RegistryHeader: the main action', () => {
     expect(screen.getByText('Badges are retired.')).toBeInTheDocument()
   })
 })
+
+describe('RegistryHeader: Export CSV', () => {
+  it('shows no export where the page offers none', () => {
+    header({})
+    expect(screen.queryByRole('button', { name: /Export/ })).toBeNull()
+  })
+
+  it('offers the export among the quiet actions', async () => {
+    const onExport = vi.fn()
+    header({ onExport })
+    screen.getByRole('button', { name: 'Export CSV' }).click()
+    expect(onExport).toHaveBeenCalledTimes(1)
+  })
+
+  it('waits, and says so, while an export runs, keeping focus', () => {
+    const onExport = vi.fn()
+    header({ onExport, exporting: true })
+    const button = screen.getByRole('button', { name: 'Exporting…' })
+    button.focus()
+    button.click()
+    expect(onExport).not.toHaveBeenCalled()
+    expect(button).toHaveAttribute('aria-disabled', 'true')
+    expect(button).toHaveAttribute('aria-busy', 'true')
+    // Not disabled: a disabled button would drop the keyboard's focus.
+    expect(button).not.toBeDisabled()
+    expect(button).toHaveFocus()
+  })
+})

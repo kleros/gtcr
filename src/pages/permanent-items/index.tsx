@@ -78,6 +78,7 @@ import {
 import { CurateIcon } from 'components/curate/icons'
 import { CuratorAddress } from 'components/curate/chrome-address'
 import { ListGovernance } from 'components/curate/list-governance'
+import { useRegistryExport } from 'components/curate/use-registry-export'
 import {
   SUMMARY_CAP,
   useStakeSummary,
@@ -661,6 +662,24 @@ const StakeRegistry = () => {
 
   const metadata = arbitrationSetting?.metadata
   const title = metadata?.title
+
+  // "Export CSV": every entry the toolbar's filters and search match, on
+  // every page. The search filters the page on screen in the browser, so it
+  // filters every entry read the same way.
+  const { exporting, exportList } = useRegistryExport()
+  const onExport = () => {
+    if (!chainId || !tcrAddress) return
+    void exportList({
+      kind: 'permanent',
+      chainId,
+      registry: tcrAddress,
+      title,
+      columns,
+      where: itemsWhere,
+      oldestFirst: !!oldestFirst,
+      term: itemSearch.trim(),
+    })
+  }
   const itemName = metadata?.itemName || 'entry'
   const itemNamePlural = metadata?.itemNamePlural || `${itemName}s`
   const policyURI = metadata?.policyURI
@@ -1159,6 +1178,8 @@ const StakeRegistry = () => {
         // The policy history reads Standard events only; on a
         // Stake list it would shimmer and then show nothing.
         policyUpdated={false}
+        onExport={registry && chainId ? onExport : undefined}
+        exporting={exporting}
         stats={stats}
         // The same figure the "Listed" stat above carries, as the list's
         // first gauge: a Stake entry is listed from the moment it was

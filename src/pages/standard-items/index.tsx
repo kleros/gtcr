@@ -53,6 +53,11 @@ import {
 import { CurateIcon } from 'components/curate/icons'
 import { CuratorAddress } from 'components/curate/chrome-address'
 import { ListGovernance } from 'components/curate/list-governance'
+import {
+  likePattern,
+  standardExportScope,
+} from 'components/curate/registry-export'
+import { useRegistryExport } from 'components/curate/use-registry-export'
 import { reveal } from 'components/curate/motion/reveal'
 import {
   courtPhrase,
@@ -131,10 +136,6 @@ export const ITEMS_PER_PAGE = 40
 const DISPUTED_BEFORE_LIMIT = 1000
 /** Whole-list search results shown at once (the indexer's keyword match). */
 const SEARCH_LIMIT = 100
-
-/** A search term inside an ILIKE pattern, its wildcards taken literally. */
-const likePattern = (term: string) =>
-  `%${term.replace(/[\\%_]/g, (char) => `\\${char}`)}%`
 
 /** Every entry the registry counters know of. */
 const counterTotal = (counters: RegistryCounters) =>
@@ -909,6 +910,29 @@ const Items = () => {
   const { metadata, fileURI } = metaEvidence || {}
   const { isTCRofTCRs, logoURI } = metadata || {}
   const tcrTitle = metadata?.tcrTitle ?? metadata?.title ?? metaEvidence?.title
+
+  // "Export CSV": every entry the toolbar's filters and search match, on
+  // every page (registry-export.ts standardExportScope). The search in the
+  // URL is read at once; the page's own waits for typing to pause.
+  const { exporting, exportList } = useRegistryExport()
+  const onExport = () => {
+    if (!chainId || !tcrAddress) return
+    void exportList({
+      kind: 'standard',
+      chainId,
+      registry: tcrAddress,
+      title: tcrTitle,
+      columns: listColumns,
+      oldestFirst: !!oldestFirst,
+      ...standardExportScope({
+        where: itemsWhere,
+        search: itemSearch,
+        listTotal: knownTotal,
+        filteredCount: disputedBeforeCapped ? undefined : itemCount,
+        pageSize: ITEMS_PER_PAGE,
+      }),
+    })
+  }
   const tcrDescription =
     metadata?.tcrDescription ??
     metadata?.description ??
@@ -1596,6 +1620,8 @@ const Items = () => {
         depositNote={connectedList ? BADGES_RETIRED : undefined}
         policyURI={fileURI}
         onOpenPolicy={onOpenPolicy}
+        onExport={chainId && tcrAddress ? onExport : undefined}
+        exporting={exporting}
         stats={stats}
         registeredCount={counts?.registered}
         totalCount={counts?.total}

@@ -999,6 +999,26 @@ way (dashboard, Browse, registry pages, the profile, the landing page).
   across it, never hugging the left.
 - Open requests come first, larger and in the window blue, and the block is gone at 0; Entries
   follows.
+- **Export CSV** (the Scout review's export, option A; `registry-export.ts`): the header's quiet
+  actions read Parameters · Listing policy · Export CSV, the explainer pill at the right. It writes
+  every entry the toolbar's filters and search match, on every page: the same statuses, networks,
+  previously-disputed choice, sort and search. A long Standard list's search runs on the indexer,
+  as the page's does, and the file holds every match (the page shows the first 100); a search the
+  page runs in the browser runs over every entry read. The columns are the list's own fields in
+  its order, then Status (Standard: the filter words, singular, "Challenged submission"; Stake:
+  Listed, Disputed, Off the list), the time the list sorts by in UTC, named as the entry page
+  names it ("Last request" on Standard, "Submitted or reincluded" on Stake), Entry ID and Entry
+  page; images and files as gateway links. An entry the indexer kept no fields for is read from
+  its own file, as the page reads it (4 of Kleros Tokens' 7,346). A value starting with =, +, -,
+  @, a tab or a line break gets a leading apostrophe, so a spreadsheet never runs it. Standard
+  lists are read from Envio in pages of 1,000, six to a request, in the background lane, the first
+  request sized from the filters' count (Kleros Tokens, 7,346 entries, is two requests); Stake
+  lists from their subgraph a page at a time. A page that fails is asked once more; a walk that
+  still fails writes no file and says so. The app's toast says "Exporting {list}…", then
+  "Exported 7,346 entries." with the file's name under it (`kleros-tokens-2026-12-12.csv`, the
+  local day). While it runs the action reads "Exporting…" and is busy, not disabled, so keyboard
+  focus stays on it. One logic for every list; no line by the pager (option B), to keep the
+  list's foot quiet.
 - **Status** is one dropdown on the toolbar's first line (round 6), "Status · All", one choice at
   a time: each status led by its dot, its count at the right; under a hairline, "Previously
   disputed", every entry that has been to court whatever its status now (Standard: any request
