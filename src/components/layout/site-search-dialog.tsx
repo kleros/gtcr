@@ -53,8 +53,12 @@ import {
  * The site search dialog (site-search-data.ts says what it finds and what
  * it costs). Loaded only when first opened. One field; under it the lists
  * whose name matches, the entries grouped by list with each list's network,
- * and the profile of an address. Arrow keys move through the results and
- * Enter opens one; Enter in the field opens the first.
+ * and last the profile of an address. Arrow keys move through the results
+ * and Enter opens one. Enter in the field opens the first list, else the
+ * first entry, else the profile: that row is lit while the field has focus.
+ * An Enter pressed before the results are in waits for them (typing, the
+ * arrows or leaving the field drop it), so a pasted address opens its
+ * entry, not the profile that answers first.
  */
 
 /** Typing pauses this long before entries are asked for. */
@@ -114,6 +118,11 @@ const Row = styled(Link)`
 
   &:focus-visible {
     box-shadow: inset 0 0 0 2px var(--color-primary-soft);
+  }
+
+  /* The row Enter in the field opens, lit while the field has focus. */
+  [data-field-focus] &[data-enter] {
+    background: var(--hover-fill);
   }
 `
 
@@ -233,6 +242,9 @@ const SiteSearchDialog = ({
 }) => {
   const [term, setTerm] = useState('')
   const [settled, setSettled] = useState('')
+  const [fieldFocus, setFieldFocus] = useState(false)
+  // Enter was pressed in the field before the results were in.
+  const [enterPending, setEnterPending] = useState(false)
   const inputRef = useRef<HTMLInputElement>(null)
   const resultsRef = useRef<HTMLDivElement>(null)
   const { graphqlBatcher } = useGraphqlBatcher()
@@ -378,31 +390,6 @@ const SiteSearchDialog = ({
     [lists, groups],
   )
 
-  // Arrow keys move through the results; from the field, down enters them.
-  const results = () => [
-    ...(resultsRef.current?.querySelectorAll<HTMLElement>('[data-result]') ??
-      []),
-  ]
-  const onKeyDown = (event: React.KeyboardEvent) => {
-    const items = results()
-    if (items.length === 0) return
-    const index = items.indexOf(document.activeElement as HTMLElement)
-    if (event.key === 'ArrowDown') {
-      event.preventDefault()
-      items[Math.min(index + 1, items.length - 1)]?.focus()
-    } else if (event.key === 'ArrowUp') {
-      event.preventDefault()
-      if (index <= 0) inputRef.current?.focus()
-      else items[index - 1]?.focus()
-    } else if (
-      event.key === 'Enter' &&
-      document.activeElement === inputRef.current
-    ) {
-      event.preventDefault()
-      items[0]?.click()
-    }
-  }
-
   // Lists are matched from the loads above: until they are in, "nothing
   // matches" would not be known; a load that failed is said.
   const loads = testnet ? [dashboard, testnetDashboard] : [dashboard]
@@ -415,15 +402,90 @@ const SiteSearchDialog = ({
   const entriesShown = groups.length > 0
   const capped = !!entries.data?.capped
 
+  /*
+   * The row Enter in the field opens. A list first: names match as the
+   * term is typed, so once they are in, a list opens without waiting for
+   * the entries. Else, once the entries are read, the first entry (not its
+   * list's row); else the profile, and that only when every read answered,
+   * so a failed read never sends a pasted address to an empty profile.
+   */
+  const firstHit = groups[0]?.hits[0]
+  const entriesRead = !entryTerm || entries.isSuccess
+  const everyEntryRead = entriesRead && !entries.data?.stakeFailed
+  const enterRow =
+    !listsPending && lists[0]
+      ? `list:${lists[0].id}`
+      : waiting || !entriesRead
+        ? undefined
+        : firstHit
+          ? `hit:${firstHit.key}`
+          : address && everyEntryRead
+            ? 'profile'
+            : undefined
+  const enterMark = (key: string) =>
+    enterRow === key ? { 'data-enter': '' } : {}
+
+  const openEnterRow = () =>
+    resultsRef.current?.querySelector<HTMLElement>('[data-enter]')?.click()
+
+  // An Enter that came early opens its row once there is one, and is
+  // dropped once the results are in with nothing to open.
+  useEffect(() => {
+    if (!enterPending) return
+    if (enterRow) {
+      setEnterPending(false)
+      openEnterRow()
+    } else if (!waiting) setEnterPending(false)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [enterPending, enterRow, waiting])
+  useEffect(() => {
+    if (!open) setEnterPending(false)
+  }, [open])
+
+  // Arrow keys move through the results; from the field, down enters them.
+  // Moving off the field drops an early Enter: the reader is choosing.
+  const results = () => [
+    ...(resultsRef.current?.querySelectorAll<HTMLElement>('[data-result]') ??
+      []),
+  ]
+  const onKeyDown = (event: React.KeyboardEvent) => {
+    if (event.key === 'Enter' && document.activeElement === inputRef.current) {
+      // An Enter that ends an input method's composition only commits it.
+      if (event.nativeEvent.isComposing || event.keyCode === 229) return
+      event.preventDefault()
+      if (!trimmed) return
+      if (enterRow) openEnterRow()
+      else if (waiting) {
+        // Search now rather than after the pause, and open what it finds.
+        setSettled(trimmed)
+        setEnterPending(true)
+      }
+      return
+    }
+    const items = results()
+    if (items.length === 0) return
+    const index = items.indexOf(document.activeElement as HTMLElement)
+    if (event.key === 'ArrowDown') {
+      event.preventDefault()
+      setEnterPending(false)
+      items[Math.min(index + 1, items.length - 1)]?.focus()
+    } else if (event.key === 'ArrowUp') {
+      event.preventDefault()
+      setEnterPending(false)
+      if (index <= 0) inputRef.current?.focus()
+      else items[index - 1]?.focus()
+    }
+  }
+
   // What a screen reader hears as results settle: a count, not every row.
   const shownEntries = groups.reduce((sum, group) => sum + group.hits.length, 0)
   const announcement = (() => {
     if (!trimmed) return ''
     if (waiting) return 'Searching'
     const found = [
-      address ? 'a profile' : '',
       lists.length > 0 ? plural(lists.length, 'list', 'lists') : '',
       shownEntries > 0 ? plural(shownEntries, 'entry', 'entries') : '',
+      address ? 'a profile' : '',
     ].filter(Boolean)
     return found.length > 0 ? `Found ${found.join(', ')}` : 'No results'
   })()
@@ -492,6 +554,7 @@ const SiteSearchDialog = ({
             to={hit.href}
             onClick={onClose}
             data-result=""
+            {...enterMark(`hit:${hit.key}`)}
           >
             <EntryLine hit={hit} />
           </EntryRow>
@@ -524,30 +587,30 @@ const SiteSearchDialog = ({
             aria-label="Search lists, entries and addresses"
             placeholder="Search lists, entries and addresses"
             value={term}
-            onChange={(event) => setTerm(event.currentTarget.value)}
+            onChange={(event) => {
+              setTerm(event.currentTarget.value)
+              setEnterPending(false)
+            }}
+            onFocus={() => setFieldFocus(true)}
+            onBlur={() => {
+              setFieldFocus(false)
+              setEnterPending(false)
+            }}
             spellCheck={false}
             autoComplete="off"
           />
         </Field>
 
         <VisuallyHidden role="status">{announcement}</VisuallyHidden>
-        <Results ref={resultsRef}>
+        <Results
+          ref={resultsRef}
+          data-field-focus={fieldFocus ? '' : undefined}
+        >
           {!trimmed && (
             <Note>
               Find a list by its name, or an entry on any list by a word or an
               address.
             </Note>
-          )}
-
-          {address && (
-            <Group aria-label="Profile">
-              <Label $tone="faint">Profile</Label>
-              <Row to={`/address/${address}`} onClick={onClose} data-result="">
-                <CurateIcon name="user" size={16} />
-                <RowText $mono>{truncateMiddle(address)}</RowText>
-                <End>Its submissions, challenges and badges</End>
-              </Row>
-            </Group>
           )}
 
           {!!trimmed && lists.length === 0 && listsFailed && (
@@ -563,6 +626,7 @@ const SiteSearchDialog = ({
                   to={`/tcr/${list.chainId}/${list.address}`}
                   onClick={onClose}
                   data-result=""
+                  {...enterMark(`list:${list.id}`)}
                 >
                   <ListLogo
                     uri={list.logoURI}
@@ -599,6 +663,22 @@ const SiteSearchDialog = ({
                 : ''}
               Type {MIN_ENTRY_TERM} characters or more to search entries.
             </Note>
+          )}
+
+          {address && (
+            <Group aria-label="Profile">
+              <Label $tone="faint">Profile</Label>
+              <Row
+                to={`/address/${address}`}
+                onClick={onClose}
+                data-result=""
+                {...enterMark('profile')}
+              >
+                <CurateIcon name="user" size={16} />
+                <RowText $mono>{truncateMiddle(address)}</RowText>
+                <End>Its submissions, challenges and badges</End>
+              </Row>
+            </Group>
           )}
         </Results>
       </Body>

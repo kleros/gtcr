@@ -170,10 +170,12 @@ others are named by their label and icon (`THEME_MODES` in `contexts/theme-conte
   floats, insets or turns into a pill. Content keeps `--page-max-width` (1344px) and
   `--horizontal-padding` (min(4.69vw, 56px); 16px on phones), so widths match the old frame at 1440.
 - **Search** (`components/layout/site-search*.ts(x)`, the Scout review's lookup): a 38px magnifier
-  first in the bar's right group, and ⌘K on a Mac (Ctrl K elsewhere) anywhere, open a 640px
-  dialog with one field. Under it, in this order: the profile of a pasted address; lists whose
+  beside the logo (Fortunato, 11 Dec: by the logo, not by the wallet; where option A put its
+  field), on every width, and ⌘K on a Mac (Ctrl K elsewhere) anywhere, open a 640px
+  dialog with one field. Under it, in this order: lists whose
   name holds the term (matched in the browser from the dashboard load, the busiest first); entries
-  on every list, grouped by list with the list's network chip. A list is drawn with its logo, as
+  on every list, grouped by list with the list's network chip; last, the profile of a pasted
+  address. A list is drawn with its logo, as
   the board's list chips draw it (24px, round), and its entries start under its name. A Standard
   list shows four, then
   "N more on this list" opening that list's own `?q=` search; a Stake list shows every entry read,
@@ -182,7 +184,13 @@ others are named by their label and icon (`THEME_MODES` in `contexts/theme-conte
   asked from 3 characters, 500ms after typing stops: one Envio request (identifying fields
   `key0`-`key4` on the mainnets, and Sepolia from a Sepolia page, 50 rows) plus one Stake subgraph
   request per chain. Arrow keys move through the results, Enter opens one; a screen reader hears
-  the count, not every row. It works the same on every list: nothing in it knows a particular list.
+  the count, not every row. Enter in the field opens the first list (at once: names match as the
+  term is typed), else the first entry (never its list's row), else the profile, and the profile
+  only when every read answered; that row carries the hover fill while the field has focus. An
+  Enter pressed before the results are in searches at once and opens that row when they land;
+  typing, the arrow keys or leaving the field drop it, and an Enter that ends an input method's
+  composition only commits it. So a pasted address opens its entry, not its empty profile. It
+  works the same on every list: nothing in it knows a particular list.
 - Nothing on a page paints its own full-bleed background or grid.
 - **Footer.** The app bar carries no guide link: the footer's does, and it reads "Guide & Skills",
   since the guide also holds the skill for agent builders (an explainer may link it in context).

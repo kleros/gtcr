@@ -5,10 +5,10 @@ import { BarIconButton } from './app-bar-controls'
 
 /*
  * The app bar's search (the Scout review's lookup, options A and F as
- * Fortunato asked): a magnifier at the start of the bar's right group, and
- * ⌘K or Ctrl K anywhere, open a centred dialog that finds lists, entries on
- * every list and an address's profile. The dialog's code loads the first
- * time it opens.
+ * Fortunato asked): a magnifier beside the logo, where option A put its
+ * field and where he asked for it, and ⌘K or Ctrl K anywhere, open a
+ * centred dialog that finds lists, entries on every list and an address's
+ * profile. The dialog's code loads the first time it opens.
  */
 
 const SiteSearchDialog = lazy(() => import('./site-search-dialog'))
