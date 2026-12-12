@@ -1,53 +1,31 @@
-import React from 'react'
-import { STATUS_CODE, SUBGRAPH_RULING } from 'utils/item-status'
+import React, { useContext } from 'react'
+import type { BigNumber } from 'ethers'
+import { PARTY, SUBGRAPH_RULING } from 'utils/item-status'
+import { StandardTCRViewContext } from 'contexts/standard-tcr-view-context'
+import useRequiredFees from 'hooks/required-fees'
+import useNativeCurrency from 'hooks/native-currency'
 import { WindowRing } from 'components/curate/item-standard-window-ring'
+import { AppealFundingBand } from 'components/curate/appeal-funding-band'
+import { fundingSides } from 'components/curate/appeal-funding-sides'
+import {
+  formatAmount,
+  formatEther,
+  groupThousands,
+} from 'components/curate/item-standard-format'
 import { WindowPanel } from 'pages/standard-item-details/item-window'
 import {
+  appealFunding,
   capitalize,
   type StandardRequest,
   type RequestFacts,
 } from 'pages/standard-item-details/request-facts'
 
-/*
- * Who still has to fund the appeal, read from the latest round. Once one
- * side is fully funded, the clock that matters belongs to the other side:
- * the winner (or, when jurors refused to rule, the side that has not paid)
- * has until the end of the appeal period to fund too, or loses. The ruling
- * and status alone cannot tell this; the round's hasPaid flags can.
- */
-
-export interface AppealFunding {
-  /** The side that is fully funded. */
-  funded: string
-  /** The side that still has to fund, or it loses. */
-  pending: string
-  /** Unix seconds: when the pending side's time runs out. */
-  deadline: number
-}
-
-export const appealFunding = (
-  request: StandardRequest | undefined,
-  facts: RequestFacts,
-  statusCode: number,
-): AppealFunding | undefined => {
-  if (!facts.appealable) return undefined
-  const round = request?.rounds?.[0]
-  if (!round) return undefined
-  const requesterPaid = !!round.hasPaidRequester
-  const challengerPaid = !!round.hasPaidChallenger
-  // Neither side yet (the usual case), or both (the appeal is being raised).
-  if (requesterPaid === challengerPaid) return undefined
-  const funded = requesterPaid ? facts.requesterName : 'challenger'
-  const pending = requesterPaid ? 'challenger' : facts.requesterName
-  if (facts.currentRuling === SUBGRAPH_RULING.NONE)
-    return { funded, pending, deadline: facts.appealEnd }
-  // A decisive ruling: only the loser funding inside its half changes whose
-  // clock runs. (The winner funding first leaves the loser's deadline as is;
-  // in the second half the loser has funded by definition.)
-  if (statusCode === STATUS_CODE.CROWDFUNDING && funded === facts.loserName)
-    return { funded, pending: facts.winnerName, deadline: facts.appealEnd }
-  return undefined
-}
+// Who still has to fund lives with the request's other facts, so a module
+// without React (party-notice.ts) reads it too; kept importable from here.
+export {
+  appealFunding,
+  type AppealFunding,
+} from 'pages/standard-item-details/request-facts'
 
 /**
  * The hero's clock for Standard entries, with the appeal ring
@@ -107,6 +85,84 @@ export const AppealWindowPanel = ({
               },
             ]
       }
+    />
+  )
+}
+
+/**
+ * Appeal funding for Standard entries, as the live case panel's band: each
+ * side's share of its appeal fee, its deadline and a button that opens the
+ * funding dialog on that side. Mount it only while an appeal can be
+ * funded; it draws nothing until the court's appeal fee is known.
+ */
+export const StandardAppealFunding = ({
+  item,
+  facts,
+  appealCost,
+  now,
+  chainTime,
+  onFund,
+}: {
+  item: SubgraphItem
+  facts: RequestFacts
+  appealCost?: BigNumber
+  /** Unix seconds by the device's clock: the countdowns. */
+  now: number
+  /** Unix seconds by the chain's clock: which side can still be funded. */
+  chainTime: number
+  /** Opens the funding dialog on this party (PARTY.REQUESTER or CHALLENGER). */
+  onFund: (party: number) => void
+}) => {
+  const {
+    sharedStakeMultiplier,
+    winnerStakeMultiplier,
+    loserStakeMultiplier,
+    MULTIPLIER_DIVISOR,
+  } = useContext(StandardTCRViewContext) || {}
+  const currency = useNativeCurrency()
+  const fees = {
+    sharedStakeMultiplier,
+    winnerStakeMultiplier,
+    loserStakeMultiplier,
+    item,
+    MULTIPLIER_DIVISOR,
+    appealCost,
+  }
+  const requester = useRequiredFees({ side: PARTY.REQUESTER, ...fees })
+  const challenger = useRequiredFees({ side: PARTY.CHALLENGER, ...fees })
+
+  const round = item?.requests?.[0]?.rounds?.[0]
+  if (
+    !facts.appealable ||
+    !round ||
+    !requester.requiredForSide ||
+    !requester.potentialReward ||
+    !challenger.requiredForSide ||
+    !challenger.potentialReward
+  )
+    return null
+
+  return (
+    <AppealFundingBand
+      sides={fundingSides({
+        round,
+        requesterName: facts.requesterName,
+        requester: {
+          required: requester.requiredForSide,
+          reward: requester.potentialReward,
+        },
+        challenger: {
+          required: challenger.requiredForSide,
+          reward: challenger.potentialReward,
+        },
+        chainTime,
+      })}
+      format={{
+        figure: (value) => groupThousands(formatEther(value)),
+        amount: (value) => formatAmount(value, currency),
+      }}
+      now={now}
+      onFund={onFund}
     />
   )
 }

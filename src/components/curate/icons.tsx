@@ -16,6 +16,7 @@ export type CurateIconName =
   | 'copy'
   | 'court'
   | 'dispute'
+  | 'download'
   | 'external'
   | 'factory'
   | 'filter'
@@ -120,6 +121,13 @@ const icons: Record<CurateIconName, (props: IconProps) => JSX.Element> = {
       <path d="m12 3 8 14H4l8-14Z" />
       <path d="M12 8v4" />
       <path d="M12 15.8h.01" />
+    </StrokeIcon>
+  ),
+  download: (props) => (
+    <StrokeIcon {...props}>
+      <path d="M12 4v11" />
+      <path d="m7 10 5 5 5-5" />
+      <path d="M5 20h14" />
     </StrokeIcon>
   ),
   external: (props) => (

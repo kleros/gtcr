@@ -169,6 +169,28 @@ others are named by their label and icon (`THEME_MODES` in `contexts/theme-conte
   translucent stage fill (72%) with a 16px backdrop blur and a hairline bottom border. It never
   floats, insets or turns into a pill. Content keeps `--page-max-width` (1344px) and
   `--horizontal-padding` (min(4.69vw, 56px); 16px on phones), so widths match the old frame at 1440.
+- **Search** (`components/layout/site-search*.ts(x)`, the Scout review's lookup): a 38px magnifier
+  beside the logo (Fortunato, 11 Dec: by the logo, not by the wallet; where option A put its
+  field), on every width, and ⌘K on a Mac (Ctrl K elsewhere) anywhere, open a 640px
+  dialog with one field. Under it, in this order: lists whose
+  name holds the term (matched in the browser from the dashboard load, the busiest first); entries
+  on every list, grouped by list with the list's network chip; last, the profile of a pasted
+  address. A list is drawn with its logo, as
+  the board's list chips draw it (24px, round), and its entries start under its name. A Standard
+  list shows four, then
+  "N more on this list" opening that list's own `?q=` search; a Stake list shows every entry read,
+  since its own search covers only the page on screen. A text-named entry shows the network of its
+  rich address, and two shown lists that share a name show their short addresses. Entries are
+  asked from 3 characters, 500ms after typing stops: one Envio request (identifying fields
+  `key0`-`key4` on the mainnets, and Sepolia from a Sepolia page, 50 rows) plus one Stake subgraph
+  request per chain. Arrow keys move through the results, Enter opens one; a screen reader hears
+  the count, not every row. Enter in the field opens the first list (at once: names match as the
+  term is typed), else the first entry (never its list's row), else the profile, and the profile
+  only when every read answered; that row carries the hover fill while the field has focus. An
+  Enter pressed before the results are in searches at once and opens that row when they land;
+  typing, the arrow keys or leaving the field drop it, and an Enter that ends an input method's
+  composition only commits it. So a pasted address opens its entry, not its empty profile. It
+  works the same on every list: nothing in it knows a particular list.
 - Nothing on a page paints its own full-bleed background or grid.
 - **Footer.** The app bar carries no guide link: the footer's does, and it reads "Guide & Skills",
   since the guide also holds the skill for agent builders (an explainer may link it in context).
@@ -289,7 +311,10 @@ keyboard-active row; the chosen row reads in full `text` with a `primary` check.
 icon, a hint line, a tag and a divider. Keys: ArrowDown / ArrowUp / Home / End / Enter / Space open
 it; the arrows, Home, End, PageUp and PageDown move; Enter or Space pick; Escape closes the menu
 alone (never a dialog around it); Tab closes; typing jumps to the matching option. The form field
-`ui/Select` keeps its field trigger but shares the glass panel and the row look.
+`ui/Select` keeps its field trigger but shares the glass panel and the row look. With
+`checkedValues` it takes several choices (a list's networks): each row ends in a checkbox (a
+hairline square, filled `primary` with an `on-primary` check when chosen) instead of the check, a pick
+toggles one and the menu stays open, and the listbox is `aria-multiselectable`.
 
 The app bar's chain chip is a SelectMenu on every page but the dashboard, which sets its scope with
 its own control next to the figures. Its "All chains" option carries the Ethereum and Gnosis marks
@@ -438,7 +463,12 @@ at row size included.
   back), so the optional bloom head that rides the leading cap can never leave it. Nothing paints
   before it is armed; reduced motion and print show the final state; forced colours draw it in
   `CanvasText` (a run drawn transparent, an empty stretch of lane, stays empty). It is used for the
-  launch page's Open to challenge lane, the jury's tally and the Stake card's challenger share, and nowhere is a bar reinvented. The factory Previews' money
+  launch page's Open to challenge lane, the jury's tally, the Stake card's challenger share and each
+  side's appeal funding, and nowhere is a bar reinvented. A run can be `dashed`: what comes only if
+  someone acts, such as the part of an appeal fee still to raise, drawn as the launch page's capsule
+  (a 10% fill of the run's hue inside a 1.25px dashed outline of it), never lit and never cut into
+  units; the glow comes from lit runs only, so a bar with nothing lit has none, and forced colours
+  keep the dashed outline in `CanvasText` with no fill. The factory Previews' money
   bars, Marino's, keep their hatch for the arbitration part but use the flat accent, never the
   aurora (which read pastel on Light and purple on Kleros). The bar is an LED row (round 7: the
   owner picked it from the four looks round 6 put on trial): lit 7px segments 3px apart with a
@@ -731,6 +761,27 @@ way (dashboard, Browse, registry pages, the profile, the landing page).
   not drawn, nor the Open for verification heading (the section keeps its 80px opening), and the
   Disputes panel takes the width, two rows to a line, its first page even so no cell is blank; an
   odd last row spans the line. Phones stack.
+- **PNK rewards** (`pages/dashboard/rewards.ts`; the Scout review's rewards, option E, greenlit
+  "with the total numbers"). E added a third figure to the old strip; that strip's footer facts are
+  the Submissions panel's footnotes now, so the rewards are one more: "13.7M PNK paid in rewards to
+  101 curators ↗", linked to rewards.kleros.io/curate (always up to date, every month and what
+  each curator earned), then "· Rewards on your list? Ask Kleros ↗", to the Curate Telegram group
+  the help menu links (Fortunato: say plainly that other lists can ask Kleros for incentives). The
+  first link's tooltip says what the total is and the months it spans. Nothing names a list: the
+  total is every month the rewards page publishes, read from its own files. A month's file is on
+  IPFS and never changes, so the months that existed at build time ship with the app
+  (`config/curate-rewards-snapshot.json`, from `scripts/curate-rewards-snapshot.mjs`); a visit
+  reads the index (about 2 KB) and only the months published since, at most three (an older
+  release keeps its own totals). A failed read keeps the snapshot's. Compact PNK, like the hero's
+  totals ("13.7M"); never dollars, since PNK is the coin that is paid.
+- **Your case** (the Scout review's "needs attention", option B, as Fortunato asked: the existing
+  Disputes panel improved rather than a panel of its own). With a wallet connected, the rows in
+  court where it is one of the two sides (the requester or the challenger; on a Stake list the
+  entry's submitter or the challenger) come first, each keeping its order, and carry the profile's
+  "This is you" chip as "Your case" (selected, the user icon) before the chain chip, so none hides
+  under "+n more in court". The entry page then says what is theirs to do (A party's notice in an
+  appeal). Nothing changes for anyone else, and the panel adds no request: the parties come with
+  the load (the Stake open challenges read the entry's `submitter` for it).
 - Tooltip triggers are their own text's width, so a bubble opens over what it explains.
 - **The chart** (round 7) shows every mainnet: the dashboard's chain switch is hidden for now and
   the page is always "All chains", unnamed. Its switch is the range, `30D · 6M · 1Y · 3Y` (round
@@ -789,6 +840,37 @@ way (dashboard, Browse, registry pages, the profile, the landing page).
 
 ## Entry page
 
+- **A party's notice in an appeal** (`standard-item-details/party-notice.ts`; the Scout review's
+  option D, where Fortunato found "Your call" vague): while the appeal period is open and the
+  connected wallet is the requester or the challenger, one notice (the page's dot-and-text
+  notice) sits under the status line and says to that party what the action card's prompt says to
+  everyone: the same states, read by the same `appealFunding` (the loser's half, the winner's turn,
+  a refusal to rule), the same clocks and the same words, with the reader's side named, as the
+  parties' story always is ("You, the challenger, have 6h 12m to fund an appeal with Contribute
+  fees, or the ruling stands."). A refusal reads "Jurors refused to rule". Where something is
+  the reader's to do, it names the button that does it rather than adding a second one; contested
+  tone then, neutral while the reader only waits. It is gone for everyone else and once both
+  sides are funded.
+- **Appeal funding is a band of the live case panel** (`components/curate/appeal-funding-band.tsx`,
+  both kinds; the appeal funding review's option B, greenlit 2026-12-03), between the periods and
+  the jury, while an appeal can be funded. It was a rail card beside the history, about 670px below
+  the hero's button at 1440 and after the whole history on phones. Its head is the faint "Appeal
+  funding" label and one sentence: "A new round starts only if both sides are fully funded. If only
+  one is, it wins; if neither is, the ruling stands." Then the two sides, the requester's (submitter's)
+  left and the challenger's right as the tally reads, side by side above 900px and stacked at 900px
+  and below like the period band. Each side is named (the parties' story), with a "winning" or
+  "losing" chip under a decisive ruling, its share as a 26px figure (rounded down, 100% only once
+  the contract counts it funded, "<1%" for a sliver), a `LaneBar` in its own hue (`viz-1`, `viz-2`)
+  with the fee raised lit and the rest dashed, one muted line ("64.8 of 151.2 xDAI raised · funds by
+  26 Nov 2026, 14:30 UTC · 5h 5m left", or "Fully funded · 151.2 xDAI"), and, while it can still
+  be funded, what its backers can win and a small secondary "Fund the challenger" button. The
+  losing side's deadline is the half of the period (the contracts' integer division), the other
+  side's the end; with no decisive ruling both run to the end. A side's button opens the funding
+  dialog on exactly that party, taken as the reader's pick: the dialog never asks again nor moves
+  to the other side by itself. The hero's own button still opens it with no side: it asks while
+  both sides can fund and goes to the one that still can. The band starts below the fold at
+  1440x900, so the hero's button stays the first thing to do. Stake's dialog draws the same bar for
+  the side it funds.
 - **The hero is two independent columns.** Left, one flow: eyebrow, title and status, the facts
   strip, then Full details directly under it. Right, 360px: the one clock (never boxed), the action
   under it (amount, sentence, button), drawn bare as part of the featured panel, not as a card in
@@ -834,8 +916,8 @@ way (dashboard, Browse, registry pages, the profile, the landing page).
   native-coin amount below 0.00001 (what five decimals show as 0) is left out of the button, the
   phone bar and the sentence; the dialog that signs states it exactly. A removal request's sentence opens from the defender's side. Jurors are
   named only where the arbitrator is Kleros; otherwise the copy says "the arbitrator".
-- **The history spans the page.** A rail sits beside it only while it holds a panel (appeal
-  funding; Stake's withdrawal); an empty rail takes no room. On Stake, the court record and the
+- **The history spans the page.** A rail sits beside it only while it holds a panel (Stake's
+  withdrawal; the appeal funding is a band of the case panel); an empty rail takes no room. On Stake, the court record and the
   rail's first panel end level when their resting heights are within 64px; further apart (the jury
   open) each keeps its own height.
 - **Evidence text** (`components/curate/evidence-text.tsx`, both histories): text that can pass six
@@ -917,6 +999,26 @@ way (dashboard, Browse, registry pages, the profile, the landing page).
   across it, never hugging the left.
 - Open requests come first, larger and in the window blue, and the block is gone at 0; Entries
   follows.
+- **Export CSV** (the Scout review's export, option A; `registry-export.ts`): the header's quiet
+  actions read Parameters · Listing policy · Export CSV, the explainer pill at the right. It writes
+  every entry the toolbar's filters and search match, on every page: the same statuses, networks,
+  previously-disputed choice, sort and search. A long Standard list's search runs on the indexer,
+  as the page's does, and the file holds every match (the page shows the first 100); a search the
+  page runs in the browser runs over every entry read. The columns are the list's own fields in
+  its order, then Status (Standard: the filter words, singular, "Challenged submission"; Stake:
+  Listed, Disputed, Off the list), the time the list sorts by in UTC, named as the entry page
+  names it ("Last request" on Standard, "Submitted or reincluded" on Stake), Entry ID and Entry
+  page; images and files as gateway links. An entry the indexer kept no fields for is read from
+  its own file, as the page reads it (4 of Kleros Tokens' 7,346). A value starting with =, +, -,
+  @, a tab or a line break gets a leading apostrophe, so a spreadsheet never runs it. Standard
+  lists are read from Envio in pages of 1,000, six to a request, in the background lane, the first
+  request sized from the filters' count (Kleros Tokens, 7,346 entries, is two requests); Stake
+  lists from their subgraph a page at a time. A page that fails is asked once more; a walk that
+  still fails writes no file and says so. The app's toast says "Exporting {list}…", then
+  "Exported 7,346 entries." with the file's name under it (`kleros-tokens-2026-12-12.csv`, the
+  local day). While it runs the action reads "Exporting…" and is busy, not disabled, so keyboard
+  focus stays on it. One logic for every list; no line by the pager (option B), to keep the
+  list's foot quiet.
 - **Status** is one dropdown on the toolbar's first line (round 6), "Status · All", one choice at
   a time: each status led by its dot, its count at the right; under a hairline, "Previously
   disputed", every entry that has been to court whatever its status now (Standard: any request
@@ -927,6 +1029,13 @@ way (dashboard, Browse, registry pages, the profile, the landing page).
   header's and Browse's "Listed"); "Disputed now" is the part a challenge is running on, "Off the
   list" the rest. The toolbar is one line on desktop: search, status, the sensitive-content switch,
   sort, layout.
+- **Network** follows Status on any list whose first identifying column is a rich address
+  (`registry-shared-network.ts`), Standard and Stake alike: "Network · All", the networks the app
+  can name in its own order, several at once (SelectMenu's checkboxes), kept in the URL as
+  `?network=eip155:8453,eip155:137`. It is a prefix match on the entry's `key0` added to the query
+  the page already sends, so it costs no request. The counters cannot split by network, so while
+  it is on the count reads as a floor ("40 of 40+") and the status menu shows no counts. Lists of any other shape show no menu. On
+  phones it shares the status menu's line, and the sensitive-content switch takes the last line.
 - Pagination's jump field is a page pill (pill radius, surface fill, inner hairline), as wide as
   the last page's chip and at least 32px, right of the last ellipsis.
 

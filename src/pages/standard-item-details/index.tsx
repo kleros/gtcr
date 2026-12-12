@@ -1,4 +1,10 @@
-import React, { useState, useEffect, useContext, useMemo } from 'react'
+import React, {
+  useCallback,
+  useState,
+  useEffect,
+  useContext,
+  useMemo,
+} from 'react'
 import { ethers, type BigNumber } from 'ethers'
 import styled from 'styled-components'
 import { useParams, Link, useLocation } from 'react-router-dom'
@@ -7,6 +13,7 @@ import { abi as _IArbitrator } from '@kleros/erc-792/build/contracts/IArbitrator
 import useUrlChainId from 'hooks/use-url-chain-id'
 import useDocumentHead from 'hooks/use-document-head'
 import useNow from 'hooks/use-now'
+import { useWeb3Context } from 'hooks/use-web3-context'
 import useNativeCurrency from 'hooks/native-currency'
 import { useEthersProvider } from 'hooks/ethers-adapters'
 import useTcrMetaEvidence from 'hooks/use-tcr-meta-evidence'
@@ -65,7 +72,6 @@ import {
 } from 'components/curate/item-standard-fields'
 import { StickyActionBarSpacer } from 'components/curate/item-standard-action-bar'
 import ItemStatusCard from './item-status-card'
-import CrowdfundingCard from './crowdfunding-card'
 import { ItemSubmissionPanel } from 'components/curate/item-submission-panel'
 import { HeroFacts } from 'components/curate/item-hero-facts'
 import {
@@ -86,7 +92,12 @@ import {
   DisputeRecordPanel,
   type DisputeRecord,
 } from 'components/curate/dispute-record-panel'
-import { AppealWindowPanel } from 'pages/standard-item-details/appeal-funding'
+import {
+  AppealWindowPanel,
+  StandardAppealFunding,
+} from 'pages/standard-item-details/appeal-funding'
+import { Notice } from 'components/curate/item-standard-notice'
+import { partyAppealNotice } from './party-notice'
 import {
   caseState,
   courtLink,
@@ -111,9 +122,9 @@ import { rulingChoiceOf } from 'utils/ruling-titles'
  * button, and then the entry's picture when it has exactly one and the left
  * column runs on beside it (otherwise the picture opens the full details,
  * so neither column ends far above the other). While a case is live, one
- * full-width panel holds it: where it stands, its periods, its jury and its
- * actions. Then the history, across the page, with the appeal funding
- * beside it while an appeal is open. At 1000px and below the fixed bottom
+ * full-width panel holds it: where it stands, its periods, its appeal
+ * funding while an appeal is open, its jury and its actions. Then the
+ * history, across the page. At 1000px and below the fixed bottom
  * bar carries the action. A case the court has already decided is not
  * live: it sits quietly at the top of the history column as a record of
  * what the jurors did. Every figure comes from the subgraph, the list
@@ -362,6 +373,12 @@ const StatusRow = styled.div`
   gap: 10px 16px;
 `
 
+/* A party's word during an appeal, under the status line (party-notice.ts). */
+const PartyNoticeRow = styled.div`
+  max-width: 560px;
+  margin-top: 12px;
+`
+
 /* Full width under the hero: a live case is one region of the page, never
    a card in the rail. */
 const CaseRegion = styled.div`
@@ -369,12 +386,10 @@ const CaseRegion = styled.div`
   ${reveal}
 `
 
-/* The history across the page, with a right-hand rail only while it holds
-   something: the appeal funding while an appeal is open. The action card is
-   in the hero now, so a rail kept in every state stood empty beside the
-   history and the evidence composer (round 4's in-court page left an empty
-   360px track ~830px down the page). A flex row, so an empty rail
-   (:empty, display none) takes no room and the history widens. */
+/* The history across the page. It had a right-hand rail for the appeal
+   funding while an appeal was open; that funding is a band of the live case
+   panel now (the appeal funding review's option B), so on a Standard entry
+   nothing sits beside the history in any state. */
 const Columns = styled.div`
   display: flex;
   align-items: flex-start;
@@ -416,32 +431,6 @@ const Main = styled.div`
 
   > :nth-child(5) {
     --i: 7;
-  }
-`
-
-/* Beside the history; it scrolls with the page (round 7: nothing on the
-   right of an entry floats). */
-const Rail = styled.aside`
-  align-self: flex-start;
-  display: flex;
-  flex: 0 0 360px;
-  flex-direction: column;
-  gap: 16px;
-  min-width: 0;
-
-  &:empty {
-    display: none;
-  }
-
-  > * {
-    ${reveal}
-    --i: 2;
-  }
-
-  @media (max-width: 1000px) {
-    position: static;
-    flex: none;
-    order: -1;
   }
 `
 
@@ -502,11 +491,25 @@ const ItemDetails = ({ itemID, search }: ItemDetailsProps) => {
   const [actionSlot, setActionSlot] = useState<HTMLDivElement | null>(null)
   const nativeCurrency = useNativeCurrency()
   const [modalOpen, setModalOpen] = useState<boolean | undefined>()
+  // The side the case panel's funding band opened the appeal dialog on (a
+  // button per side); none when the hero's Contribute fees opened it, which
+  // lets the dialog ask. It goes with the dialog, so every opening after a
+  // close starts afresh.
+  const [fundingSide, setFundingSide] = useState<number>()
+  const setDialogOpen = useCallback((open: boolean) => {
+    setModalOpen(open)
+    if (!open) setFundingSide(undefined)
+  }, [])
+  const fundSide = useCallback((party: number) => {
+    setFundingSide(party)
+    setModalOpen(true)
+  }, [])
   const tcrViewContext = useContext(StandardTCRViewContext)
   const tcrError = tcrViewContext?.tcrError
   const metaEvidence = tcrViewContext?.metaEvidence
   const challengePeriodDuration = tcrViewContext?.challengePeriodDuration
   const now = useNow()
+  const { account } = useWeb3Context()
 
   // Opened right after submitting it (submit-item): a missing entry is
   // still being indexed, not absent.
@@ -865,12 +868,20 @@ const ItemDetails = ({ itemID, search }: ItemDetailsProps) => {
     item && request && facts && statusCode !== undefined
       ? caseState(request, facts, statusCode)
       : undefined
+  // What the connected wallet, if it is a party, has to do in an appeal.
+  const partyNotice = partyAppealNotice({
+    account,
+    request,
+    facts,
+    statusCode,
+    now,
+  })
   // The contracts take evidence only while the latest request is open.
   const canAddEvidence = !!item && hasPendingRequest(item.status)
   /*
    * The cases the court has already decided, newest first as the history
    * numbers them. An appeal being funded is not over — money is being
-   * raised and the rail's funding card is live — so only a request whose
+   * raised in the case panel's funding band — so only a request whose
    * ruling already stands, or one long resolved, is a record.
    *
    * A request has a case because it was disputed, never because its case
@@ -1027,6 +1038,12 @@ const ItemDetails = ({ itemID, search }: ItemDetailsProps) => {
                 <SkeletonBlock $height="18px" $width="220px" />
               )}
             </StatusRow>
+            {partyNotice && (
+              <PartyNoticeRow>
+                {/* No live region: its clock would be read out each minute. */}
+                <Notice tone={partyNotice.tone}>{partyNotice.text}</Notice>
+              </PartyNoticeRow>
+            )}
           </HeroMain>
           <HeroStats>
             {request && facts ? (
@@ -1114,6 +1131,18 @@ const ItemDetails = ({ itemID, search }: ItemDetailsProps) => {
               metaEvidenceURI={request.metaEvidence?.uri}
               canAddEvidence={canAddEvidence}
               holdsPageActions={!!facts.inCourt}
+              funding={
+                facts.appealable && decodedItem ? (
+                  <StandardAppealFunding
+                    item={decodedItem}
+                    facts={facts}
+                    appealCost={appealCost}
+                    now={now}
+                    chainTime={timestamp ? timestamp.toNumber() : now}
+                    onFund={fundSide}
+                  />
+                ) : undefined
+              }
               now={now}
             />
           </CaseRegion>
@@ -1203,16 +1232,6 @@ const ItemDetails = ({ itemID, search }: ItemDetailsProps) => {
             footer={<Link to="/guide">Read the guide</Link>}
           />
         </Main>
-
-        {/* Only rendered while the item has an appealable dispute; with
-            nothing in it the rail takes no room. */}
-        <Rail aria-label="Appeal funding">
-          <CrowdfundingCard
-            item={decodedItem}
-            timestamp={timestamp}
-            appealCost={appealCost}
-          />
-        </Rail>
       </Columns>
       {/* The action card draws itself in the hero, under the clock (a
           portal into HeroAction); mounted here it keeps the phone bar and
@@ -1223,7 +1242,8 @@ const ItemDetails = ({ itemID, search }: ItemDetailsProps) => {
         timestamp={timestamp}
         request={item?.requests && { ...item.requests[0] }}
         modalOpen={modalOpen}
-        setModalOpen={setModalOpen}
+        setModalOpen={setDialogOpen}
+        fundingSide={fundingSide}
         appealCost={appealCost}
         appealCostFailed={appealCostFailed}
         retryAppealCost={() => void appealCostQuery.refetch()}

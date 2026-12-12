@@ -16,7 +16,7 @@ import useRequiredFees from 'hooks/required-fees'
 import useNativeCurrency from 'hooks/native-currency'
 import useNow from 'hooks/use-now'
 import { formatAbsolute, formatDuration } from 'utils/time'
-import { wrapWithToast, errorToast } from 'utils/wrap-with-toast'
+import { wrapWithToast, errorToast, infoToast } from 'utils/wrap-with-toast'
 import { parseWagmiError } from 'utils/parse-wagmi-error'
 import { wagmiConfig } from 'config/wagmi'
 import { CurateIcon } from 'components/curate/icons'
@@ -51,10 +51,11 @@ import { PolicyButton } from '../policy-button'
 import { typedAmountWei } from '../typed-amount'
 
 /*
- * Contribute appeal fees to one side of a dispute. The side is picked
- * automatically when only one can still be funded; otherwise the user
- * chooses. The receipt shows what the side needs, what is already in, and
- * the exact contribution the slider selects.
+ * Contribute appeal fees to one side of a dispute. The side is the one the
+ * case panel's funding band was pressed for ("Fund the challenger"), or
+ * picked automatically when only one can still be funded; otherwise the
+ * user chooses. The receipt shows what the side needs, what is already in,
+ * and the exact contribution the slider selects.
  */
 
 const RangeInput = styled.input`
@@ -99,6 +100,12 @@ interface CrowdfundModalProps {
   statusCode: number
   item: SubgraphItem
   fileURI?: string
+  /**
+   * The side to fund (PARTY.REQUESTER or CHALLENGER), when a button for it
+   * opened the dialog: it is taken as the reader's pick, so the dialog
+   * never asks and never moves to the other side by itself.
+   */
+  startSide?: number
   appealCost?: BigNumber
   /** The appeal cost could not be read: offer a retry, not a skeleton. */
   appealCostFailed?: boolean
@@ -113,6 +120,7 @@ const CrowdfundModal = ({
   statusCode,
   item,
   fileURI,
+  startSide,
   appealCost,
   appealCostFailed,
   retryAppealCost,
@@ -209,8 +217,8 @@ const CrowdfundModal = ({
   }, [hasPaidRequester, hasPaidChallenger, statusCode, winner])
 
   const side = useMemo(
-    () => userSelectedSide || autoSelectedSide,
-    [autoSelectedSide, userSelectedSide],
+    () => userSelectedSide || startSide || autoSelectedSide,
+    [autoSelectedSide, startSide, userSelectedSide],
   )
 
   const { requiredForSide, amountStillRequired, potentialReward } =
@@ -249,6 +257,20 @@ const CrowdfundModal = ({
   const isRegistration = item.status === CONTRACT_STATUS.REGISTRATION_REQUESTED
   const requesterLabel = isRegistration ? 'submitter' : 'requester'
   const sideName = side === PARTY.REQUESTER ? requesterLabel : 'challenger'
+
+  // The dialog belongs to its side. Once that side is fully funded while it
+  // is open (another backer finished it, read when the page refreshes after
+  // a transaction), nothing is left to send there: it closes and says so,
+  // as it does when the status moves on, rather than move to the other side
+  // with the amount typed for this one.
+  const sideFunded =
+    (side === PARTY.REQUESTER && !!hasPaidRequester) ||
+    (side === PARTY.CHALLENGER && !!hasPaidChallenger)
+  useEffect(() => {
+    if (!visible || isSubmitting || !sideFunded) return
+    onCancel()
+    infoToast(`The ${sideName}'s side is fully funded now.`)
+  }, [visible, isSubmitting, sideFunded, onCancel, sideName])
 
   const crowdfundSide = async () => {
     if (
