@@ -5,11 +5,15 @@ import { toast } from 'react-toastify'
 import { useAccount, useSwitchChain } from 'wagmi'
 import { Roles, useAtlasProvider } from '@kleros/kleros-app'
 import { toPng } from 'utils/image-to-png'
+import { pickedImageProblem } from 'utils/picked-image'
 import { uploadFailure } from 'utils/upload-restrictions'
 import { appKitModal } from 'config/wagmi'
 import { NETWORKS_INFO } from 'config/networks'
 import useUrlChainId from 'hooks/use-url-chain-id'
 import { parseIpfs } from 'utils/ipfs-parse'
+import { toGatewayUrl } from 'utils/image-guard'
+import { useCheckedImage } from 'hooks/use-checked-image'
+import { ImageNotPreviewedLabel } from 'components/image-not-previewed'
 import { normalizeDecimalInput } from 'utils/decimal-input'
 import { reportSwitchFailure, signInWithToast } from 'utils/wrap-with-toast'
 import { CurateIcon } from 'components/curate/icons'
@@ -480,9 +484,19 @@ const HiddenInput = styled.input`
   white-space: nowrap;
 `
 
+const ImageSlot = styled.span`
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+`
+
 /**
  * An image from IPFS or a list's meta-evidence, rendered as <img> (never
- * interpolated into CSS); if it fails to load, the fallback shows instead.
+ * interpolated into CSS) once it passes the size check. The fallback shows
+ * while there is none or the check runs; a refused or undecodable image
+ * shows the not-previewed icon (its slots are 24 to 56px).
  */
 export const SafeImage = ({
   src,
@@ -494,8 +508,21 @@ export const SafeImage = ({
   fallback: React.ReactNode
 }) => {
   const [failed, setFailed] = useState<string>()
-  if (!src || failed === src) return <>{fallback}</>
-  return <img src={src} alt={alt} onError={() => setFailed(src)} />
+  const image = useCheckedImage(toGatewayUrl(src))
+  const checked = image.status === 'ready' ? image.src : undefined
+  const notPreviewed =
+    !!src && (image.status === 'failed' || (!!checked && failed === checked))
+  return (
+    <ImageSlot ref={image.ref}>
+      {notPreviewed ? (
+        <ImageNotPreviewedLabel side={40} />
+      ) : !checked ? (
+        fallback
+      ) : (
+        <img src={checked} alt={alt} onError={() => setFailed(checked)} />
+      )}
+    </ImageSlot>
+  )
 }
 
 /** Text for screen readers only (a dash's meaning, an icon's name). */
@@ -957,6 +984,13 @@ export const UploadField = ({
       try {
         // Atlas takes logos as PNG only: anything else is redrawn first.
         const prepared = role === Roles.Logo ? await toPng(file) : file
+        // A PNG is kept as picked, so it may still be over the limits viewers check.
+        const previewProblem =
+          kind === 'image' ? await pickedImageProblem(prepared) : ''
+        if (previewProblem) {
+          setRejection(previewProblem)
+          return
+        }
         const fileURI = await uploadFile(prepared, role)
         if (!fileURI) throw new Error('Sign in, then pick the file again.')
         onChange(fileURI)

@@ -27,7 +27,8 @@ import {
 } from 'utils/graphql'
 import { STALE_TIME } from 'consts'
 import { isKlerosArbitrator } from 'config/tcr-addresses'
-import { parseIpfs } from 'utils/ipfs-parse'
+import { parseIpfs, storedFileUrl } from 'utils/ipfs-parse'
+import UnverifiedLink from 'components/unverified-link'
 import { type ItemFile, sanitizeItemFile } from 'utils/item-file-guard'
 import { sanitizeMetaEvidence } from 'utils/meta-evidence-guard'
 import { capitalizeFirstLetter } from 'utils/string'
@@ -960,6 +961,7 @@ const ItemDetails = ({ itemID, search }: ItemDetailsProps) => {
     : Name
   const policyURI =
     settingInForce?.metadata?.policyURI ?? latestSetting?.metadata?.policyURI
+  const policyUrl = storedFileUrl(policyURI)
   // When that policy took effect: settings newer than the one in force for
   // this entry do not apply to it yet.
   const policySince = policyInForceSince(
@@ -1133,10 +1135,13 @@ const ItemDetails = ({ itemID, search }: ItemDetailsProps) => {
         </Crumbs>
         {/* Outside the breadcrumb: the policy is what the entry is judged
             by, not a place on the way to it. */}
-        {policyURI && (
+        {policyURI && !policyUrl && (
+          <UnverifiedLink value={policyURI}>Listing policy</UnverifiedLink>
+        )}
+        {policyUrl && (
           <PolicyButton
             type="button"
-            onClick={() => openAttachment(parseIpfs(policyURI), true)}
+            onClick={() => openAttachment(policyUrl, true)}
           >
             <CurateIcon name="policy" size={14} />
             Listing policy

@@ -238,7 +238,7 @@ const AvatarShape = styled.span<{ $small?: boolean }>`
   box-shadow: 0 0 0 3px var(--color-surface);
 `
 
-/** The list's logo, or the registry glyph when it has none. */
+/** The list's logo, or the registry glyph when it has none. ListLogo hides itself from screen readers except when it says the image is not previewed. */
 export const Avatar = ({
   logo,
   seed,
@@ -248,7 +248,7 @@ export const Avatar = ({
   seed: string
   small?: boolean
 }) => (
-  <AvatarShape $small={small} aria-hidden>
+  <AvatarShape $small={small}>
     <ListLogo
       uri={logo}
       seed={seed}

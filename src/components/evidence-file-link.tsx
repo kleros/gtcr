@@ -1,10 +1,11 @@
 import React from 'react'
 import styled from 'styled-components'
-import { parseIpfs } from 'utils/ipfs-parse'
+import { storedFileUrl } from 'utils/ipfs-parse'
 import { useAttachment } from 'hooks/use-attachment'
 import { evidenceFileHref } from 'hooks/use-unindexed-evidence'
 import { Button, Small } from 'components/curate/primitives'
 import TruncatedLink from 'components/truncated-link'
+import UnverifiedLink from 'components/unverified-link'
 
 const FileButton = styled(Button)`
   gap: 6px;
@@ -54,12 +55,15 @@ const Paperclip = () => (
  */
 const EvidenceFileLink: React.FC<{ fileURI: string }> = ({ fileURI }) => {
   const openAttachment = useAttachment()
+  const url = storedFileUrl(fileURI)
+  if (!url)
+    return <UnverifiedLink value={fileURI}>Attached file</UnverifiedLink>
   return (
     <FileButton
       type="button"
       $variant="ghost"
       $size="sm"
-      onClick={() => openAttachment(parseIpfs(fileURI))}
+      onClick={() => openAttachment(url)}
     >
       <Paperclip />
       <span className="long">View attached file</span>

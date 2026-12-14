@@ -1,3 +1,5 @@
+import { toGatewayUrl } from './image-guard'
+
 export const getFormattedPath = (url: string) => {
   // Handle already formatted or prefixed URLs
   if (url.startsWith('/ipfs/')) return url
@@ -37,4 +39,15 @@ export const ipfsImageUrl = (uri: unknown): string | undefined => {
   if (/^[a-z][\d+.a-z-]*:/i.test(text) && !/^ipfs:\/\//i.test(text))
     return undefined
   return parseIpfs(text)
+}
+
+/**
+ * The gateway URL a stored file (policy, evidence file, attachment) opens,
+ * or null when the value is no valid IPFS reference. A value parseIpfs
+ * reads keeps parseIpfs's URL; a full gateway URL maps onto our gateway.
+ */
+export const storedFileUrl = (value?: string | null): string | null => {
+  if (typeof value !== 'string' || !value.trim()) return null
+  const url = parseIpfs(value)
+  return toGatewayUrl(url) ? url : toGatewayUrl(value.trim())
 }

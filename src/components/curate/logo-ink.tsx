@@ -1,5 +1,8 @@
 import React, { useState } from 'react'
 import { css } from 'styled-components'
+import { toGatewayUrl } from 'utils/image-guard'
+import { useCheckedImage } from 'hooks/use-checked-image'
+import { ImageNotPreviewedLabel } from 'components/image-not-previewed'
 
 /*
  * Logos are drawn whole. A logo whose ink is lost on its tile (black strokes
@@ -147,21 +150,40 @@ export const useLogoInk = (src?: string | null) => {
   }
 }
 
-/** An <img> that is its own tile, with the plate when its ink is lost. */
+/**
+ * An <img> that is its own tile, with the plate when its ink is lost. The
+ * tile stays empty while the size check runs, and says the picture is not
+ * previewed once the check or the decode fails.
+ */
 export const PlatedImg = ({
   src,
   alt,
+  side,
+  className,
   ...rest
 }: Omit<React.ImgHTMLAttributes<HTMLImageElement>, 'src' | 'alt'> & {
   src: string
   alt: string
+  /** The tile's width in px, for the not-previewed label. */
+  side?: number
 }) => {
-  const ink = useLogoInk(src)
+  const image = useCheckedImage(toGatewayUrl(src))
+  const checked = image.status === 'ready' ? image.src : null
+  const ink = useLogoInk(checked)
+  if (image.status === 'failed' || ink.failed)
+    return (
+      <span className={className}>
+        <ImageNotPreviewedLabel side={side} />
+      </span>
+    )
+  if (!checked)
+    return <span ref={image.ref} className={className} aria-hidden />
   return (
     <img
       key={ink.key}
-      src={src}
+      src={checked}
       alt={alt}
+      className={className}
       {...rest}
       {...ink.img}
       {...ink.plate}
