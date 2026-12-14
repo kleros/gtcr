@@ -89,6 +89,7 @@ const png = (b: Uint8Array): ImageInfo | null => {
       frames = u32(b, i + 8)
     }
     if (isTag(b, i + 4, 'IDAT')) break
+    if (isTag(b, i + 4, 'IEND')) return null
     i += 12 + u32(b, i)
   }
   frames = Math.max(1, frames)
@@ -177,11 +178,13 @@ const gif = (b: Uint8Array): ImageInfo | null => {
     } else if (block === 0x21) {
       // Decoders read a graphic control extension as 4 bytes whatever its length byte says.
       if (b[i + 1] === 0xf9 && b[i + 2] !== 4) return null
-      // Some decoders read a looping application block's data as at least 3 bytes, so only the standard shape passes.
+      // Decoders read a looping application block's data as at least 3 bytes and differ on what follows the first
+      // sub-block, so only the standard shape passes: one 3-byte sub-block, then the terminator.
       if (
         b[i + 1] === 0xff &&
         (b[i + 2] !== 11 ||
-          (i + 14 < b.length && b[i + 14] !== 3 && b[i + 14] !== 0))
+          (i + 14 < b.length && b[i + 14] !== 3 && b[i + 14] !== 0) ||
+          (b[i + 14] === 3 && i + 18 < b.length && b[i + 18] !== 0))
       )
         return null
       i = skipSubBlocks(i + 2)
@@ -462,7 +465,8 @@ const isAllowedJpeg = (
     else {
       const image = add(i)
       if (!image) return false
-      i = image.end
+      // Step past the SOI only: an image can carry another JPEG inside one of its segments.
+      i += 2
     }
   let pixels = info.width * info.height
   for (const { width, height } of extras.values()) {
