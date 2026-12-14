@@ -374,6 +374,40 @@ describe('SelectMenu', () => {
     expect(button).toHaveTextContent('Newest')
   })
 
+  it('keeps an open panel under its trigger when the page around it moves the trigger', async () => {
+    const user = userEvent.setup()
+    // The trigger 120px wide at `left`; the viewport 1440px wide (the
+    // spies are put back after each test: restoreMocks).
+    let left = 100
+    vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(
+      function (this: HTMLElement) {
+        if (this.getAttribute('role') !== 'combobox')
+          return { left: 0, right: 0, top: 0, bottom: 0, width: 0 } as DOMRect
+        return {
+          left,
+          right: left + 120,
+          top: 40,
+          bottom: 78,
+          width: 120,
+        } as DOMRect
+      },
+    )
+    vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockImplementation(
+      function (this: HTMLElement) {
+        return this === document.documentElement ? 1440 : 0
+      },
+    )
+    // Several choices: a pick keeps it open.
+    renderWithProviders(<Harness checkedValues={['newest']} />)
+    await user.click(trigger())
+    const panel = () => screen.getByRole('listbox').parentElement
+    expect(panel()).toHaveStyle({ left: '100px', top: '86px' })
+    // A pick that rewraps the line the trigger is on.
+    left = 300
+    await user.click(option('Oldest'))
+    expect(panel()).toHaveStyle({ left: '300px', top: '86px' })
+  })
+
   it('does not open while disabled', async () => {
     const user = userEvent.setup()
     renderWithProviders(<Harness disabled />)

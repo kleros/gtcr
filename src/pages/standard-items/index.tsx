@@ -1620,8 +1620,6 @@ const Items = () => {
         depositNote={connectedList ? BADGES_RETIRED : undefined}
         policyURI={fileURI}
         onOpenPolicy={onOpenPolicy}
-        onExport={chainId && tcrAddress ? onExport : undefined}
-        exporting={exporting}
         stats={stats}
         registeredCount={counts?.registered}
         totalCount={counts?.total}
@@ -1700,6 +1698,10 @@ const Items = () => {
             pageItemCount === ITEMS_PER_PAGE &&
             !(searching && !wholeListSearch)
           }
+          onExport={chainId && tcrAddress ? onExport : undefined}
+          exporting={exporting}
+          // The file takes the list's name and columns from its MetaEvidence.
+          exportPending={metaEvidence?.address !== tcrAddress}
         />
       </Toolbar>
 

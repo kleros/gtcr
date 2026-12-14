@@ -1003,8 +1003,11 @@ way (dashboard, Browse, registry pages, the profile, the landing page).
   across it, never hugging the left.
 - Open requests come first, larger and in the window blue, and the block is gone at 0; Entries
   follows.
-- **Export CSV** (the Scout review's export, option A; `registry-export.ts`): the header's quiet
-  actions read Parameters · Listing policy · Export CSV, the explainer pill at the right. It writes
+- **Export CSV** (the Scout review's export; `registry-export.ts`) sits in the toolbar next to the
+  filters it follows (Fortunato, 14 Dec: out of the list header, where it went unseen, "next to the
+  filters", the search narrower to make room; his other option was the pager's row): after the
+  status menu and the Network menu, a 38px hairline pill as they are (the quiet SelectMenu trigger,
+  the secondary button's look), a muted download glyph before "Export CSV". It writes
   every entry the toolbar's filters and search match, on every page: the same statuses, networks,
   previously-disputed choice, sort and search. A long Standard list's search runs on the indexer,
   as the page's does, and the file holds every match (the page shows the first 100); a search the
@@ -1020,10 +1023,13 @@ way (dashboard, Browse, registry pages, the profile, the landing page).
   lists from their subgraph a page at a time. A page that fails is asked once more; a walk that
   still fails writes no file and says so. The app's toast says "Exporting {list}…", then
   "Exported 7,346 entries." with the file's name under it (`kleros-tokens-2026-12-12.csv`, the
-  local day). While it runs the action reads "Exporting…" and is busy, not disabled, so keyboard
-  focus stays on it. One logic for every list; no line by the pager (option B), to keep the
-  list's foot quiet.
-- **Status** is one dropdown on the toolbar's first line (round 6), "Status · All", one choice at
+  local day). While it runs the pill reads "Exporting…" and is busy, not disabled, so keyboard
+  focus stays on it; both labels share one cell, so its width never changes and nothing beside it
+  moves. It is there from the first paint, not added when the list arrives, but until the list's
+  name and columns are in it is muted and a press does nothing, so no file goes out unnamed (on
+  Stake, a first failed read of the columns frees it: the page's own labels stand in, as on
+  screen). One logic for every list.
+- **Status** is one dropdown in the toolbar, after the search (round 6), "Status · All", one choice at
   a time: each status led by its dot, its count at the right; under a hairline, "Previously
   disputed", every entry that has been to court whatever its status now (Standard: any request
   disputed; Stake: any challenge), led by a multicolour LED (a conic of the four status hues) and
@@ -1031,15 +1037,38 @@ way (dashboard, Browse, registry pages, the profile, the landing page).
   default (round 7); the reader's "Hide sensitive content" choice is kept. On a
   Stake list "Listed" counts and filters every entry on the list (submitted + disputed, the
   header's and Browse's "Listed"); "Disputed now" is the part a challenge is running on, "Off the
-  list" the rest. The toolbar is one line on desktop: search, status, the sensitive-content switch,
-  sort, layout.
+  list" the rest. On desktop the toolbar is one line where it fits: search, status (and Network),
+  Export CSV, a gap, the sensitive-content switch, sort, layout. It takes as few lines as hold every control
+  whole, which it measures itself (the chosen values, the window, a classic scrollbar, zoom, a
+  font that arrives late), so a value is never cut short and nothing overlaps. One line while the
+  search keeps 220px: the search grows to 360px, then the gap takes the rest (Kleros Tokens at
+  1440px: a 278px search; a Stake list keeps 360px), and in a tight fit the gap narrows first,
+  from 40px to its two 10px gaps. Otherwise two lines: the search filling the first beside the
+  filters and the export, then the switch at the start and the sort and the layout at the end.
+  Where even that first line would leave the search under 220px (a tablet with long choices,
+  under about 960px), three: the search on a line of its own. So at 1440px Kleros Tokens keeps one
+  line with "Registered" chosen and takes two with a network chosen; unfiltered it takes two below
+  about 1270px, a Stake list below about 1130px. At its least the search's name ends in an
+  ellipsis beside the count ("Search tok…"); the export, the switch, the sort and the layout never
+  shrink. The search is never under 220px but while a menu is open: an open menu holds the
+  toolbar's lines, so a network ticked in it takes its room from the search, the menu stays on its
+  line and the list under the toolbar stays where it is; the toolbar settles once the menu closes
+  (Kleros Tokens at 1440px takes its second line when the menu closes on Ethereum Mainnet). An
+  open menu's panel follows its trigger wherever the page moves it (SelectMenu).
 - **Network** follows Status on any list whose first identifying column is a rich address
   (`registry-shared-network.ts`), Standard and Stake alike: "Network · All", the networks the app
   can name in its own order, several at once (SelectMenu's checkboxes), kept in the URL as
   `?network=eip155:8453,eip155:137`. It is a prefix match on the entry's `key0` added to the query
   the page already sends, so it costs no request. The counters cannot split by network, so while
   it is on the count reads as a floor ("40 of 40+") and the status menu shows no counts. Lists of any other shape show no menu. On
-  phones it shares the status menu's line, and the sensitive-content switch takes the last line.
+  phones it follows the status menu on its line where both fit whole and takes a line of its own
+  where they do not (a network ticked there can move it, its open panel with it). On every list's
+  phone layout the sensitive-content switch takes the last line with Export CSV at its end (only
+  its glyph, a 38px circle, under 360px), so a Network menu that arrives with the list's columns
+  never takes the export's place or its focus: it joins the status menu, or takes a line of its
+  own and moves the lines under it down. On desktop it arrives the same way, after the first
+  paint: at 1440px Kleros Tokens' search narrows from 360px to 278px then, and between about
+  1135px and 1270px the toolbar goes from one line to two.
 - Pagination's jump field is a page pill (pill radius, surface fill, inner hairline), as wide as
   the last page's chip and at least 32px, right of the last ellipsis.
 

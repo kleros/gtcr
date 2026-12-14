@@ -2,8 +2,8 @@ import { gql, type RequestDocument } from 'graphql-request'
 import { parseIpfs } from 'utils/ipfs-parse'
 
 /*
- * A list's entries as a CSV file (the Scout review's export, option A): the
- * header's "Export CSV" writes every entry the toolbar's filters and search
+ * A list's entries as a CSV file (the Scout review's export): "Export CSV",
+ * next to the toolbar's filters, writes every entry they and the search
  * match, on every page of it: the same statuses, networks,
  * previously-disputed choice, sort and search. One logic for every list,
  * Standard and Stake: the columns are the list's own fields, in its order,

@@ -1658,14 +1658,24 @@ export function SelectMenu<T extends string>({
       Math.max(MENU_EDGE, start),
       viewportWidth - MENU_EDGE - width,
     )
-    setPlace({
+    const next: MenuPlace = {
       left,
       width,
       maxHeight,
       up,
       top: up ? undefined : rect.bottom + MENU_GAP,
       bottom: up ? viewportHeight - rect.top + MENU_GAP : undefined,
-    })
+    }
+    // The same place keeps the same object: no render, so the check after
+    // every render (below) ends there.
+    setPlace((now) =>
+      now &&
+      (Object.keys(next) as Array<keyof MenuPlace>).every((key) =>
+        Object.is(now[key], next[key]),
+      )
+        ? now
+        : next,
+    )
   }, [align, menuWidth])
 
   React.useLayoutEffect(() => {
@@ -1682,6 +1692,13 @@ export function SelectMenu<T extends string>({
       window.removeEventListener('resize', onMove)
     }
   }, [open, measure])
+
+  // And after every render while open, before the paint: a trigger that the
+  // page around it moves (a pick that rewraps a toolbar, a menu that arrives
+  // beside it) keeps its panel under it rather than leaving it behind.
+  React.useLayoutEffect(() => {
+    if (open) measure()
+  })
 
   // Outside presses close the menu (the trigger toggles it itself).
   React.useEffect(() => {

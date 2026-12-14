@@ -1178,8 +1178,6 @@ const StakeRegistry = () => {
         // The policy history reads Standard events only; on a
         // Stake list it would shimmer and then show nothing.
         policyUpdated={false}
-        onExport={registry && chainId ? onExport : undefined}
-        exporting={exporting}
         stats={stats}
         // The same figure the "Listed" stat above carries, as the list's
         // first gauge: a Stake entry is listed from the moment it was
@@ -1253,6 +1251,18 @@ const StakeRegistry = () => {
           shown={countUnknown ? undefined : entries.length}
           total={countUnknown ? undefined : toolbarTotal}
           totalCapped={fullPageFloor !== undefined}
+          // From the first paint, so the export is not added beside the
+          // filters when the list arrives; it waits for the list's name and
+          // for its columns, or their first failed read (the page's own
+          // labels stand in then).
+          onExport={chainId ? onExport : undefined}
+          exporting={exporting}
+          exportPending={
+            !registry ||
+            (!!metaEvidenceURI &&
+              columns === undefined &&
+              columnsQuery.failureCount === 0)
+          }
         />
       </div>
 

@@ -19,7 +19,7 @@ import {
 } from './registry-export'
 
 /*
- * The list header's "Export CSV" (registry-export.ts says what the file
+ * The list toolbar's "Export CSV" (registry-export.ts says what the file
  * holds). The app's toast says the list being read, then how many entries
  * the file holds with its name under that; the file is saved through the
  * browser's download. One export at a time per page.
