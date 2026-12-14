@@ -16,8 +16,7 @@ export const BarIconButton = styled.button`
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  /* A round 38px target: it never shrinks where the bar is tight (the
-     search beside the logo, at 901-914px with a wallet connected). */
+  /* A round 38px target: it never shrinks where the bar is tight. */
   flex: 0 0 auto;
   width: 38px;
   height: 38px;

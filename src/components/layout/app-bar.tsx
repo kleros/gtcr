@@ -18,7 +18,7 @@ import CurateWordmark from 'assets/images/curate-v2-wordmark.svg'
 import AppMenu from 'components/layout/app-menu'
 import Help from 'components/layout/help'
 import ThemeMenu from 'components/layout/theme-menu'
-import SiteSearch from 'components/layout/site-search'
+import { SiteSearchButton, useSiteSearch } from 'components/layout/site-search'
 import {
   BarAccountAddress,
   BarAccountPill,
@@ -45,10 +45,10 @@ import { saveChainId, useLaunchChainId, useSavedChainId } from './launch-chain'
  * App bar (DESIGN.md, Frame and stage; round 2): a full-width sticky bar.
  * Transparent over the aurora at the top of the page; once the page scrolls
  * it takes a blurred, translucent stage fill and a hairline bottom edge. It
- * never floats or turns into a pill. Logo and search (a magnifier beside
- * it, or ⌘K), primary navigation, chain chip, Connect (or the account
- * pill), theme menu, help. On phones the navigation moves under the menu
- * button; the magnifier stays beside the logo's mark.
+ * never floats or turns into a pill. Logo, primary navigation (search's
+ * magnifier first inside it; ⌘K anywhere), chain chip, Connect (or the
+ * account pill), theme menu, help. On phones the navigation moves under the
+ * menu button and the magnifier stays in the bar, beside the logo.
  */
 const Container = styled.header`
   position: sticky;
@@ -98,6 +98,21 @@ const LeftGroup = styled.div`
   ${smallScreenStyle(
     () => css`
       flex: 0 0 auto;
+    `,
+  )}
+`
+
+/*
+ * Phones: the pill, and the magnifier inside it, fold away, so the
+ * magnifier stands in the bar beside the logo; search stays one tap away.
+ * Elsewhere the pill's own magnifier is the one.
+ */
+const PhoneSearch = styled.span`
+  display: none;
+
+  ${smallScreenStyle(
+    () => css`
+      display: contents;
     `,
   )}
 `
@@ -298,6 +313,7 @@ const AppBar = () => {
   const { networkId } = web3Context
 
   const urlChainId = useUrlChainId()
+  const search = useSiteSearch()
 
   // Persist URL chain so non-chain-aware pages can restore it
   useEffect(() => {
@@ -518,9 +534,11 @@ const AppBar = () => {
             <CurateWordmark aria-hidden />
             {isPermanent && <StakeTag>Stake</StakeTag>}
           </LogoLink>
-          <SiteSearch />
+          <PhoneSearch>
+            <SiteSearchButton place="bar" onClick={search.show} />
+          </PhoneSearch>
         </LeftGroup>
-        <AppMenu />
+        <AppMenu onSearch={search.show} />
         <RightGroup>
           {showChainMenu && (
             <ChainSlot>
@@ -582,6 +600,7 @@ const AppBar = () => {
           </Dropdown>
         </RightGroup>
       </Row>
+      {search.dialog}
     </Container>
   )
 }

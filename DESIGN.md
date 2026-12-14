@@ -169,10 +169,14 @@ others are named by their label and icon (`THEME_MODES` in `contexts/theme-conte
   translucent stage fill (72%) with a 16px backdrop blur and a hairline bottom border. It never
   floats, insets or turns into a pill. Content keeps `--page-max-width` (1344px) and
   `--horizontal-padding` (min(4.69vw, 56px); 16px on phones), so widths match the old frame at 1440.
-- **Search** (`components/layout/site-search*.ts(x)`, the Scout review's lookup): a 38px magnifier
-  beside the logo (Fortunato, 11 Dec: by the logo, not by the wallet; where option A put its
-  field), on every width, and ⌘K on a Mac (Ctrl K elsewhere) anywhere, open a 640px
-  dialog with one field. Under it, in this order: lists whose
+- **Search** (`components/layout/site-search*.ts(x)`, the Scout review's lookup): a magnifier,
+  the first item inside the navigation pill (Fortunato, 14 Dec), and ⌘K on a Mac (Ctrl K
+  elsewhere) anywhere, open a 640px dialog with one field. In the pill it is an item as the
+  sections are (32px tall, muted, the text colour on hover, the same focus ring) but never the lit
+  thumb, which marks only where the reader is. On phones, where the pill folds into the menu, a
+  38px magnifier stands in the bar beside the logo, so search stays one tap away. One dialog and
+  one shortcut serve both; closed after the bar crossed 900px, the dialog gives focus to the
+  magnifier shown then. Under the field, in this order: lists whose
   name holds the term (matched in the browser from the dashboard load, the busiest first); entries
   on every list, grouped by list with the list's network chip; last, the profile of a pasted
   address. A list is drawn with its logo, as
