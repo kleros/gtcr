@@ -1564,7 +1564,7 @@ describe('image structure edge cases', () => {
     (v >>> 8) & 255,
     v & 255,
   ]
-  const ascii = (text: string) => Array.from(text, (c) => c.charCodeAt(0))
+  const ascii = (text: string) => [...text].map((c) => c.charCodeAt(0))
   const chunk = (type: string, length: number, data: number[] = []) => [
     ...u32(length),
     ...ascii(type),
