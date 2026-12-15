@@ -743,7 +743,7 @@ const Deploy = ({
       label: 'Logo',
       value: (
         <LogoValue>
-          <LogoThumb aria-hidden>
+          <LogoThumb>
             <SafeImage
               src={logo || undefined}
               alt=""

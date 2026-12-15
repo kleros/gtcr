@@ -95,7 +95,7 @@ export const PreviewIdentity = ({
   icon?: CurateIconName
 }) => (
   <Identity>
-    <Logo aria-hidden>
+    <Logo>
       <SafeImage
         src={logo || undefined}
         alt=""

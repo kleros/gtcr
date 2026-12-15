@@ -36,6 +36,24 @@ describe('isSafeNavigationUrl', () => {
     expect(isSafeNavigationUrl(url)).toBe(false)
   })
 
+  it.each([
+    'https://cdn.kleros.link@evil.example/x',
+    'https://user:secret@example.com/x',
+    'https://:secret@example.com/x',
+  ])('refuses %j, which has a username or password', (url) => {
+    expect(isSafeNavigationUrl(url)).toBe(false)
+  })
+
+  it('refuses a value over 2048 characters, counted before trimming', () => {
+    const at = (length: number) =>
+      `https://kleros.io/${'a'.repeat(length - 'https://kleros.io/'.length)}`
+    expect(isSafeNavigationUrl(at(2048))).toBe(true)
+    expect(isSafeNavigationUrl(at(2049))).toBe(false)
+    expect(isSafeNavigationUrl(`${' '.repeat(3000)}https://kleros.io`)).toBe(
+      false,
+    )
+  })
+
   it('refuses a missing or non-text value', () => {
     expect(isSafeNavigationUrl(undefined)).toBe(false)
     expect(isSafeNavigationUrl(null)).toBe(false)
@@ -112,6 +130,8 @@ describe('getAllowedAttachmentUrl', () => {
       'a host hidden after userinfo',
       `https://cdn.kleros.link@evil.example/ipfs/${CID}`,
     ],
+    ['a username', `https://user@cdn.kleros.link/ipfs/${CID}/a.pdf`],
+    ['a password', `https://user:secret@cdn.kleros.link/ipfs/${CID}/a.pdf`],
     ['plain http', `http://cdn.kleros.link/ipfs/${CID}/a.pdf`],
     ['another port', `https://cdn.kleros.link:8443/ipfs/${CID}/a.pdf`],
     ['a path outside /ipfs/', 'https://cdn.kleros.link/api/upload'],
