@@ -53,6 +53,70 @@ test.describe('Standard list', () => {
     await expect(entries(page)).not.toContainText('Submitted ·')
   })
 
+  test('the toolbar holds every control whole, Export CSV after the filters', async ({
+    page,
+    isMobile,
+  }) => {
+    const toolbar = page.getByRole('region', { name: 'Filters' })
+    const status = toolbar.getByRole('combobox', { name: /^Status:/ })
+    // Address Tags' entries are rich addresses: it has the Network menu.
+    const network = toolbar.getByRole('combobox', { name: /^Network:/ })
+    await expect(network).toBeVisible()
+    const exportButton = toolbar.getByRole('button', { name: 'Export CSV' })
+    const sensitive = toolbar
+      .locator('label')
+      .filter({ hasText: 'Hide sensitive content' })
+    const controls = [
+      toolbar.locator('[data-toolbar="search"]'),
+      status,
+      network,
+      exportButton,
+      sensitive,
+      toolbar.getByRole('radiogroup', { name: 'Sort' }),
+      toolbar.getByRole('radiogroup', { name: 'Layout' }),
+    ]
+    const holdsWhole = async () => {
+      const bar = (await toolbar.boundingBox())!
+      const boxes = await Promise.all(
+        controls.map(async (control) => (await control.boundingBox())!),
+      )
+      // None past the toolbar's edges, none over another.
+      for (const [i, a] of boxes.entries()) {
+        expect(a.x).toBeGreaterThanOrEqual(bar.x - 0.5)
+        expect(a.x + a.width).toBeLessThanOrEqual(bar.x + bar.width + 0.5)
+        for (const b of boxes.slice(i + 1))
+          expect(
+            a.x + a.width <= b.x + 0.5 ||
+              b.x + b.width <= a.x + 0.5 ||
+              a.y + a.height <= b.y + 0.5 ||
+              b.y + b.height <= a.y + 0.5,
+          ).toBe(true)
+      }
+      // No menu's value cut short.
+      for (const menu of [status, network])
+        expect(
+          await menu.evaluate((el) => {
+            const value = el.querySelector<HTMLElement>('[data-part="value"]')
+            return value ? value.scrollWidth - value.clientWidth : 0
+          }),
+        ).toBeLessThanOrEqual(0)
+      // Wide, the export follows the filters on their line; on a phone it
+      // ends the switch's line.
+      const [exported, before] = [boxes[3], boxes[isMobile ? 4 : 2]]
+      expect(exported.x).toBeGreaterThan(before.x + before.width)
+      expect(
+        Math.abs(
+          exported.y + exported.height / 2 - (before.y + before.height / 2),
+        ),
+      ).toBeLessThan(4)
+    }
+    await holdsWhole()
+    await status.click()
+    await page.getByRole('option', { name: /^Registered/ }).click()
+    await expect(status).toHaveAccessibleName('Status: Registered')
+    await holdsWhole()
+  })
+
   test('sort and layout change the view', async ({ page }) => {
     await page
       .getByRole('radiogroup', { name: 'Sort' })

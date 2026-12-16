@@ -180,6 +180,11 @@ interface ItemStatusCardProps {
   request: StandardRequest
   modalOpen?: boolean
   setModalOpen: (open: boolean) => void
+  /**
+   * The side the case panel's funding band opened the appeal dialog on;
+   * none when the card's own button opened it, so the dialog asks.
+   */
+  fundingSide?: number
   appealCost?: BigNumber
   /** The appeal cost could not be read; the funding dialog offers a retry. */
   appealCostFailed?: boolean
@@ -205,6 +210,7 @@ const ItemStatusCard = ({
   request,
   modalOpen,
   setModalOpen,
+  fundingSide,
   appealCost,
   appealCostFailed,
   retryAppealCost,
@@ -711,6 +717,7 @@ const ItemStatusCard = ({
             isOpen={!!modalOpen}
             onClose={() => setModalOpen(false)}
             metaEvidence={metaEvidence}
+            fundingSide={fundingSide}
             appealCost={appealCost}
             appealCostFailed={appealCostFailed}
             retryAppealCost={retryAppealCost}

@@ -32,12 +32,17 @@ import { COURT_PERIOD, currentPeriod } from './dispute-timeline-model'
  *      catchy), what it means for this entry, the case's own facts and the
  *      actions;
  *   2. the periods of the current round;
- *   3. the jury, collapsed into a pill.
+ *   3. while an appeal can be funded, the appeal funding: each side's share
+ *      of its fee, its deadline and its own button (appeal-funding-band.tsx,
+ *      the appeal funding review's option B; it used to be a rail card far
+ *      below the hero's Contribute fees);
+ *   4. the jury, collapsed into a pill.
  *
- * The court read refines band 1 and draws bands 2 and 3; without it (an
+ * The court read refines band 1 and draws bands 2 and 4; without it (an
  * arbitrator other than Kleros, or a read that failed) band 1 still says
  * where the case stands from what the page already knows, so the region
- * never depends on the chain answering.
+ * never depends on the chain answering. Band 3 is the page's own, read
+ * from the list's round, so it shows with or without the court read.
  *
  * The round and the jury size are not repeated here: the period band's head
  * states both, and the loud status line takes the room instead.
@@ -266,6 +271,7 @@ export const DisputeCasePanel = ({
   metaEvidenceURI,
   canAddEvidence,
   holdsPageActions = false,
+  funding,
   now,
 }: {
   chainId?: number | null
@@ -306,6 +312,11 @@ export const DisputeCasePanel = ({
    * rendered), so the phone's sticky bar steps aside for it.
    */
   holdsPageActions?: boolean
+  /**
+   * The appeal funding band (AppealFundingBand), while an appeal can be
+   * funded: each entry kind reads its own round and fees into it.
+   */
+  funding?: React.ReactNode
   now: number
 }) => {
   const { data: dispute } = useDisputeTimeline({
@@ -409,6 +420,7 @@ export const DisputeCasePanel = ({
         </Facts>
       </Lead>
       {dispute && <DisputePeriodSteps dispute={dispute} now={now} />}
+      {funding}
       <JuryRounds
         chainId={chainId}
         arbitrator={arbitrator}

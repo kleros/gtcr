@@ -11,11 +11,14 @@ import { smallScreenStyle } from 'styles/small-screen-style'
 import { Link, useLocation } from 'react-router-dom'
 import { warmFactory } from 'bootstrap/app-router'
 import { useLaunchChainId } from './launch-chain'
+import { SiteSearchButton } from './site-search'
 
 /*
  * Primary navigation (DESIGN.md, Surfaces and controls): the selector look,
  * a recessed track whose lit glass thumb slides to the current section.
- * Routes outside the three sections (the guide, a profile) light none.
+ * Routes outside the three sections (the guide, a profile) light none. The
+ * search's magnifier comes first in the track (Fortunato, 14 Dec), never
+ * lit: it opens a dialog, it is not a place.
  */
 const DesktopNav = styled.nav`
   position: relative;
@@ -80,7 +83,7 @@ const NavLink = styled(Link)`
   }
 `
 
-const AppMenu = () => {
+const AppMenu = ({ onSearch }: { onSearch: () => void }) => {
   const { pathname } = useLocation()
   const launchChainId = useLaunchChainId()
   const nav = useRef<HTMLElement>(null)
@@ -138,6 +141,7 @@ const AppMenu = () => {
           }}
         />
       )}
+      <SiteSearchButton place="pill" onClick={onSearch} />
       <NavLink to="/" aria-current={current('dashboard')}>
         Dashboard
       </NavLink>
