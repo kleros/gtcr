@@ -527,7 +527,8 @@ const SiteSearchDialog = ({
           <Note>
             {lists.length === 0 && !address && !listsFailed
               ? `Nothing matches “${settled}”.`
-              : `No entry on any list matches “${settled}”.`}
+              : `No entry on any list matches “${settled}”.`}{' '}
+            Some listed entries can be missing from search.
           </Note>
           {stakeNote}
         </>

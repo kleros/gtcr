@@ -133,6 +133,14 @@ const STANDARD_LIVE = [
 // ILIKE reads % and _ as wildcards: escaped, the value only matches itself.
 const exactLike = (value: string) => value.replace(/[\\%_]/g, (c) => `\\${c}`)
 
+/**
+ * The first identifier as an ILIKE pattern. A Solana address may be listed
+ * under the network's older id (deprecated in utils/rich-address), which the
+ * form no longer offers: it is the same address, so any Solana id matches.
+ */
+const firstKeyLike = (value: string) =>
+  exactLike(value).replace(/^solana:[^:]*:/i, 'solana:%:')
+
 /** Same text, ignoring case and surrounding spaces, as the lookup does. */
 const sameKey = (stored: string | null | undefined, typed: string) =>
   (stored ?? '').trim().toLowerCase() === typed.trim().toLowerCase()
@@ -217,7 +225,7 @@ export const useDuplicateEntry = ({
         const where = {
           registry_id: { _eq: registry },
           status: { _in: STANDARD_LIVE },
-          key0: { _ilike: exactLike(typed) },
+          key0: { _ilike: firstKeyLike(typed) },
         }
         // An empty identifier is stored as empty or not at all.
         const keyIs = (value: string) =>
