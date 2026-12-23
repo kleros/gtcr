@@ -127,6 +127,16 @@ describe('SiteSearchDialog: Enter', () => {
     await waitFor(() => expect(where()).toBe(`/address/${USDT}`))
   })
 
+  it('says an entry it did not find may still be listed', async () => {
+    answer([])
+    await search()
+    await userEvent.paste(USDT)
+
+    expect(
+      await screen.findByText(/No entry on any list matches/),
+    ).toHaveTextContent('Some listed entries can be missing from search.')
+  })
+
   it('opens nothing when the entries could not be read', async () => {
     fetchEntries.mockRejectedValue(new Error('down'))
     await search()

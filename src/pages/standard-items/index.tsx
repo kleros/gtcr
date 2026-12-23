@@ -1540,7 +1540,9 @@ const Items = () => {
         title: `No ${itemNamePlural} match`,
         line: pageScopedSearch
           ? `The search covers the ${integer.format(pageItemCount)} ${itemNamePlural} on page ${integer.format(pageNumber)}.`
-          : undefined,
+          : wholeListSearch
+            ? 'Some listed entries can be missing from search.'
+            : undefined,
         action: (
           <GhostButton
             type="button"
