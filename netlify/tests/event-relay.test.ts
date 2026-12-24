@@ -8,8 +8,11 @@ import relay, { config, cutAddress } from '../edge-functions/event-relay.ts'
  */
 
 const send = vi.fn<typeof fetch>()
+let key: string | undefined
 
 beforeEach(() => {
+  key = 'phc_test'
+  vi.stubGlobal('Netlify', { env: { get: () => key } })
   send.mockImplementation(async () =>
     Response.json({ status: 'Ok' }, { headers: { 'set-cookie': 'ph=1' } }),
   )
@@ -110,6 +113,18 @@ describe('the event relay', () => {
     expect(send).not.toHaveBeenCalled()
   })
 
+  // A tab opened before the key was taken away still posts.
+  it.each([undefined, '', ' '])(
+    'passes nothing on without a key',
+    async (none) => {
+      key = none
+      const answer = await relay(post(), context)
+
+      expect(answer.status).toBe(404)
+      expect(send).not.toHaveBeenCalled()
+    },
+  )
+
   it.each(['dnt', 'sec-gpc'])('keeps an event sent with %s', async (signal) => {
     const answer = await relay(post(undefined, { [signal]: '1' }), context)
 
@@ -124,6 +139,24 @@ describe('the event relay', () => {
     const silent = post(undefined, {}, 'x'.repeat(70_000))
     expect((await relay(silent, context)).status).toBe(413)
     expect(send).not.toHaveBeenCalled()
+  })
+
+  it('stops reading what has no end', async () => {
+    let sent = 0
+    const endless = new Request(post().url, {
+      method: 'POST',
+      headers: { origin: 'https://curate.kleros.io' },
+      body: new ReadableStream({
+        pull(stream) {
+          sent += 1
+          stream.enqueue(new Uint8Array(16 * 1024))
+        },
+      }),
+      duplex: 'half',
+    } as RequestInit)
+
+    expect((await relay(endless, context)).status).toBe(413)
+    expect(sent).toBeLessThan(10)
   })
 
   it('passes a refusal back, so the client does not try for ever', async () => {

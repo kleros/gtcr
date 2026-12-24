@@ -62,6 +62,7 @@ describe('placeOf', () => {
       `/tcr/${LIST}/${ITEM}`,
       `/anything/${PERSON}`,
       `/skills/${PERSON}`,
+      `/skills/vitalik`,
     ]) {
       const told = JSON.stringify(placeOf(path)).toLowerCase()
       expect(told).not.toContain(PERSON.toLowerCase())

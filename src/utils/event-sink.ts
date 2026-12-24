@@ -91,7 +91,10 @@ export const minimise = (
       $browser_version: version,
       // PostHog mixes it into the visitor's id for the day, then deletes it.
       // Made of the facts above, because a phone's own can name its model.
+      // The app's name is first because PostHog tells sites apart only by
+      // kleros.io: without it the id would be the same on Court and here.
       $raw_user_agent: [
+        APP,
         actor,
         all.$browser,
         version,

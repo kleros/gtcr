@@ -177,8 +177,8 @@ const Privacy = () => {
           <Statement>Privacy</Statement>
           <Text $lede>
             <p>
-              Curate counts how its pages are used, so we can see what works and
-              what gets in the way. It does this without cookies and without
+              Curate can count how its pages are used, so we can see what works
+              and what gets in the way. It does this without cookies and without
               your wallet address, and you can turn it off here.
             </p>
           </Text>
@@ -195,10 +195,6 @@ const Privacy = () => {
                 Which list you are on is noted; which entry or profile is not.
               </li>
               <li>
-                When a page is opened, how long it stays open and how far down
-                it is scrolled.
-              </li>
-              <li>
                 The buttons you press, by their words, and the links you follow,
                 by the kind of page they lead to. A link to another site is
                 noted without the site’s name, unless it is one of ours.
@@ -213,12 +209,16 @@ const Privacy = () => {
                 Your browser, by name and main version, your system by name, and
                 whether you are on a phone, a tablet or a computer.
               </li>
+              <li>
+                The time of each of these, how long a page stays open and how
+                far down it is scrolled.
+              </li>
             </ul>
           </Text>
         </Topic>
 
         <Topic>
-          <Heading>What is never sent</Heading>
+          <Heading>What the counts never hold</Heading>
           <Text>
             <p>
               Your wallet address, a transaction’s hash, the entry or profile
@@ -227,10 +227,12 @@ const Privacy = () => {
               recorded, and nothing is used for advertising.
             </p>
             <p>
-              One limit to know about: transactions are public. If you send one,
-              the time noted here could be matched with the blockchain by
-              someone who can see our counts. We do not do that, and only the
-              few people who work with these counts can open them.
+              One limit to know about: blockchains are public. If you send a
+              transaction, or do something only one person can, such as change
+              the settings of a list you govern, someone who sees our counts
+              could match them with the blockchain and find your address. We do
+              not do that, and we let only the few people who work with these
+              counts open them.
             </p>
           </Text>
         </Topic>
@@ -242,10 +244,12 @@ const Privacy = () => {
               Every site you open sees your IP address. Before a count leaves
               Curate for our analytics service, the end of the address is cut
               off. The service mixes the rest with the kind of browser, system
-              and device you use and a secret that changes every day, to tell
-              one visitor from another until the day is over. It does not store
-              the address, deletes the secret within days, and works out no
-              location.
+              and device you use and a secret that changes every day. This makes
+              a code that tells one visitor from another for that day. The code
+              stays with the counts, so what one visitor did in a day can be
+              seen together; the next day it is a new one. The service does not
+              store the address, deletes the secret within days, and works out
+              no location.
             </p>
           </Text>
         </Topic>
@@ -261,10 +265,19 @@ const Privacy = () => {
               >
                 PostHog
               </a>
-              , an analytics service, handles the counts for us on servers in
-              Frankfurt, Germany. It keeps them for one year and may not use
-              them for its own ends. Nobody else gets them, and we combine them
-              with nothing.
+              , an analytics service, handles the counts for us and stores them
+              in Frankfurt, Germany. It uses them to provide its service to us,
+              and we keep its setting for training AI models on them off. It
+              deletes them after one year. Its clean-up can take up to two
+              months more, and its backups two weeks after that.
+            </p>
+            <p>
+              The counts reach it through Cloudflare and Netlify, the companies
+              that deliver Curate’s pages. All three are American, so the counts
+              may also be handled in the United States and other countries
+              outside the EU, under the safeguards EU law asks for. Write to us
+              for a copy of them. We give the counts to nobody else and combine
+              them with nothing.
             </p>
           </Text>
         </Topic>
@@ -275,8 +288,9 @@ const Privacy = () => {
             <p>
               Counting leaves nothing in your browser: no cookie, no identifier.
               Turning it off does, as one entry that says so. Curate itself also
-              keeps your theme, your drafts and similar settings there, for your
-              own use.
+              keeps your theme, your drafts, the wallet you connected, your
+              sign-in to Kleros Atlas and similar things there, for your own
+              use.
             </p>
           </Text>
         </Topic>
@@ -285,11 +299,15 @@ const Privacy = () => {
           <Heading>Page speed, measured by Netlify</Heading>
           <Text>
             <p>
-              Netlify, which hosts Curate, adds a small script of its own to
-              measure how fast pages load. It sends Netlify the path of the page
-              you opened, a profile’s address included, the kind of browser and
-              system you use and the size of your screen. It keeps nothing in
-              your browser. The switch above does not control it.
+              Netlify, the American company that hosts Curate, adds a small
+              script of its own to measure how fast pages load. It sends Netlify
+              the path of the page you opened, which says which profile or entry
+              it is, the kind of browser and system you use, whether it is a
+              phone or a computer, and the size of your screen. Netlify also
+              sees your IP address, as any site does, and shows us the results
+              for up to 30 days. The script keeps nothing in your browser.
+              Neither the switch above nor Do Not Track or Global Privacy
+              Control stops it: to object, write to us.
             </p>
           </Text>
         </Topic>
@@ -298,10 +316,12 @@ const Privacy = () => {
           <Heading>AI agents and other programs</Heading>
           <Text>
             <p>
-              When an AI agent or another program reads Curate, we note the name
-              it gives, the page it reads and the format it asks for, to learn
-              whether agents find the files made for them. We do not note its IP
-              address.
+              When an AI agent or another program reads Curate, we send PostHog
+              how it names itself (its whole user agent), the page or file it
+              reads, with the list and the network, and the format it asks for,
+              to learn whether agents find the files made for them. We do not
+              send its IP address. The switch above does not reach programs, but
+              one that sends Do Not Track or Global Privacy Control is left out.
             </p>
           </Text>
         </Topic>

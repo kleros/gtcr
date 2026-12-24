@@ -1191,7 +1191,7 @@ way (dashboard, Browse, registry pages, the profile, the landing page).
 ## Privacy
 
 - **The switch comes first.** `/privacy` is a plain reading page (one 760px column, 16px text at a
-  68ch measure, no drawing). Under its one-sentence lede a panel holds "Count my visits" with one
+  68ch measure, no drawing). Under its short lede a panel holds "Count my visits" with one
   line that says what holds right now in this browser: on, off by choice, off because the browser
   asks not to be tracked, off because the choice could not be kept, or not counting at all.
 - **Every sentence is a promise** the code or the analytics project keeps (`docs/analytics.md`).

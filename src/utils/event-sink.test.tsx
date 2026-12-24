@@ -139,7 +139,7 @@ const COMMON = {
   $browser_version: 143,
   $os: 'Mac OS X',
   $device_type: 'Desktop',
-  $raw_user_agent: 'human Chrome 143 Mac OS X Desktop',
+  $raw_user_agent: 'curate human Chrome 143 Mac OS X Desktop',
   $referring_domain: 'chatgpt.com',
   $geoip_disable: true,
   app: 'curate',
@@ -337,7 +337,7 @@ describe('what leaves the browser', () => {
       $browser_version: version,
       $os: system,
       $device_type: 'Mobile',
-      $raw_user_agent: `human ${browser} ${version} ${system} Mobile`,
+      $raw_user_agent: `curate human ${browser} ${version} ${system} Mobile`,
       $pathname: '/browse',
       $current_url: 'https://curate.kleros.io/browse',
     })
@@ -352,7 +352,7 @@ describe('what leaves the browser', () => {
     const [view] = await arrived(1)
     expect(view.properties).toMatchObject({
       actor: 'agent',
-      $raw_user_agent: 'agent Chrome 143 Mac OS X Desktop',
+      $raw_user_agent: 'curate agent Chrome 143 Mac OS X Desktop',
     })
   })
 

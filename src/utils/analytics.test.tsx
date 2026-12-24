@@ -137,6 +137,24 @@ describe('analytics', () => {
     ])
   })
 
+  it('does not count a page the browser loads ahead, until it is seen', async () => {
+    const page = document as unknown as Record<string, unknown>
+    Object.defineProperty(page, 'prerendering', {
+      value: true,
+      configurable: true,
+    })
+    const { startAnalytics, trackPage } = await fresh()
+    startAnalytics()
+    trackPage()
+    await settled()
+    expect(mocks.openSink).not.toHaveBeenCalled()
+
+    delete page.prerendering
+    document.dispatchEvent(new Event('prerenderingchange'))
+    goIdle()
+    await vi.waitFor(() => expect(events()).toHaveLength(1))
+  })
+
   it('holds a page’s worth of events, not a runaway’s', async () => {
     const { startAnalytics, track } = await fresh()
     startAnalytics()

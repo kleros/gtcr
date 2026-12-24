@@ -72,7 +72,9 @@ const AGENT_FILES = new Set([
   '/agent-context',
   '/skills',
 ])
-const SKILL_FILE = /^\/skills(?:\/[a-z-]+)+(?:\.md)?$/i
+/** Named, so that a word someone makes up after /skills/ is not kept. */
+const SKILL_FILE =
+  /^\/skills\/(?:kleros-curate|feedback)(?:\/[a-z-]+)*(?:\.md)?$/i
 
 /** A path that is neither a page nor an agent file. */
 export const UNKNOWN_PAGE = '/unknown'

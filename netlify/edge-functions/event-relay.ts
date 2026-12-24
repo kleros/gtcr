@@ -9,10 +9,14 @@ import {
 /*
  * Passes the browser's events (src/utils/event-sink.ts) on to PostHog, from
  * this site's own address. PostHog works a visitor's id for the day out of
- * their IP address, and the audience measurement exemption wants the address
- * cut first (docs/analytics-cnil-record.md): this is the one place it can
- * be. Cookies and the browser's other headers go no further than here.
+ * the IP address it is given, and the audience measurement exemption asks for
+ * at least the last byte to be removed (docs/analytics-cnil-record.md): this
+ * is the one place it can be done first. Cookies and the browser's other
+ * headers go no further than here, and without a key nothing does: taking the
+ * key away stops the tabs still open.
  */
+
+declare const Netlify: { env: { get(name: string): string | undefined } }
 
 /** Far more than an event, or a batch of them, ever weighs. */
 const MAX_BYTES = 64 * 1024
@@ -38,6 +42,7 @@ const eventRelay = async (
   const { headers } = request
   // Only this site's own pages, and only to the one place events go.
   if (
+    !Netlify.env.get('REACT_APP_POSTHOG_KEY')?.trim() ||
     pathname !== `${RELAY_PATH}/e/` ||
     !ANALYTICS_HOSTS.includes(hostname) ||
     referrerHost(headers.get('origin') ?? '') !== hostname
@@ -48,8 +53,15 @@ const eventRelay = async (
   // again if the answer were 204.
   if (asksNotToBeTracked(headers)) return new Response(null, { status: 200 })
   if (Number(headers.get('content-length')) > MAX_BYTES) return refuse(413)
-  const body = await request.arrayBuffer()
-  if (body.byteLength > MAX_BYTES) return refuse(413)
+  // Not every request says its length: count it as it comes in, and stop.
+  const parts: Uint8Array<ArrayBuffer>[] = []
+  let size = 0
+  for await (const part of request.body ?? []) {
+    size += part.byteLength
+    if (size > MAX_BYTES) return refuse(413)
+    parts.push(part)
+  }
+  const body = await new Blob(parts).arrayBuffer()
 
   try {
     const answer = await fetch(`${INGESTION}/e/${search}`, {

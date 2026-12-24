@@ -15,7 +15,7 @@ import {
  *
  * Netlify runs it only for what the config below lets through: AI agents,
  * AI crawlers, scripts, and whatever names itself unclearly or not at all.
- * What may be a person's browser among those last two is left out, and no IP
+ * What may be a person's browser among the unclear ones is left out, and no IP
  * address is sent, not even an agent's. docs/analytics.md says how to check
  * the gate and when to narrow it.
  */
@@ -46,9 +46,11 @@ const agentLog = (
   const signed = headers.has('signature-agent')
   // Netlify does not know what this is, and it asks for the page as a browser
   // does (the second way is for those too old for the first): a person may be
-  // using it. A browser counts itself (src/utils/analytics.ts), and there
-  // they can say no.
-  const isProgram = signed || /^(?:ai-agent|crawler|tooling)/.test(category)
+  // using it. "tooling;general" is no surer: it is any name with "bot" in it,
+  // and Cubot makes phones. A browser counts itself (src/utils/analytics.ts),
+  // and there they can say no.
+  const isProgram =
+    signed || /^(?:ai-agent|crawler|tooling;custom-code)/.test(category)
   const asksAsABrowser =
     headers.get('sec-fetch-mode') === 'navigate' ||
     accept.includes('application/xhtml+xml')

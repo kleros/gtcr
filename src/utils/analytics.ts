@@ -157,8 +157,15 @@ const load = async () => {
   loading = false
 }
 
-/** Runs once the page has loaded and the browser is idle. */
+/** Runs once the page is seen, has loaded, and the browser is idle. */
 const whenIdle = (run: () => void) => {
+  // Chrome may load a page it expects to be opened next, and never show it.
+  if ((document as { prerendering?: boolean }).prerendering) {
+    document.addEventListener('prerenderingchange', () => whenIdle(run), {
+      once: true,
+    })
+    return
+  }
   const idle = () => {
     if ('requestIdleCallback' in window)
       window.requestIdleCallback(run, { timeout: 5000 })

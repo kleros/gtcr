@@ -114,14 +114,15 @@ describe('the agent log', () => {
     expect(await read(path, {}, host)).toEqual([])
   })
 
-  // Netlify calls a browser it does not know "other". Whoever is using it
-  // has the opt-out of the browser's own analytics, and not of this.
+  // Netlify calls a browser it does not know "other", and one with "bot" in
+  // its name (a Cubot phone's) a tool. Whoever is using it has the opt-out of
+  // the browser's own analytics, and not of this.
   it.each([
     ['says it opens a page', { 'sec-fetch-mode': 'navigate' }],
     ['is too old to, but asks for one', { accept: PAGE }],
   ])('leaves a rare browser alone that %s', async (_, says) => {
     const page = { 'user-agent': 'RareBrowser/1.0', ...says }
-    for (const category of ['other', 'none'])
+    for (const category of ['other', 'none', 'tooling', 'tooling;general'])
       expect(
         await read('/browse', { ...page, 'netlify-agent-category': category }),
       ).toEqual([])
