@@ -132,6 +132,11 @@ const Rows = styled.dl`
   flex-direction: column;
   gap: 6px;
   margin: 12px 0 0;
+
+  &:first-child {
+    margin-top: 0;
+  }
+
   font-size: var(--fs-body);
   line-height: var(--lh-body);
 
@@ -147,6 +152,15 @@ const Rows = styled.dl`
     color: var(--color-muted);
   }
 
+  dt i {
+    display: inline-block;
+    margin-right: 10px;
+    vertical-align: 1px;
+    width: 8px;
+    height: 8px;
+    border-radius: var(--radius-pill);
+  }
+
   dd {
     margin: 0;
     color: var(--color-text);
@@ -160,6 +174,39 @@ const Rows = styled.dl`
   dd[data-text] {
     font-weight: 400;
     white-space: normal;
+  }
+`
+
+/* The amount's parts, to scale: what a loss pays the challenger, what it
+   pays the court. */
+const SplitBar = styled.div`
+  display: flex;
+  gap: 2px;
+  height: 6px;
+  margin-top: 14px;
+  border-radius: var(--radius-pill);
+  overflow: hidden;
+
+  span {
+    flex: 1 1 0;
+    min-width: 4px;
+  }
+`
+
+const PART_FILLS = ['var(--color-primary)', 'var(--color-faint)']
+
+/* The window as the days it lasts: three whole ones and a half. */
+const Span = styled.div`
+  display: flex;
+  gap: 3px;
+  margin-top: 12px;
+
+  span {
+    flex: 1 1 0;
+    height: 4px;
+    border-radius: var(--radius-pill);
+    background: var(--status-window);
+    opacity: 0.55;
   }
 `
 
@@ -300,6 +347,23 @@ const useMinute = () => {
   return now
 }
 
+const UNITS = [7 * 24 * 3600, 24 * 3600, 6 * 3600, 3600, 600, 60]
+
+/**
+ * The window cut into its days (or weeks, hours, minutes: whichever makes 2
+ * to 14 pieces), the last as long as what is left; none where nothing does.
+ */
+export const windowPieces = (seconds: number): number[] => {
+  const unit = UNITS.find((each) => seconds / each >= 2 && seconds / each <= 14)
+  if (!unit) return []
+  const whole = Math.floor(seconds / unit)
+  const rest = seconds / unit - whole
+  return [
+    ...Array.from({ length: whole }, () => 1),
+    ...(rest > 0.01 ? [rest] : []),
+  ]
+}
+
 export const DepositPanel = ({
   chainId,
   preview,
@@ -334,6 +398,12 @@ export const DepositPanel = ({
     parts.length > 1 &&
     parts.every((part) => part.amount?.symbol === first.amount?.symbol)
   const end = terms ? now + terms.seconds : 0
+  // To scale only for two parts, both known and neither of them nothing.
+  const drawn =
+    summed &&
+    parts.length === PART_FILLS.length &&
+    parts.every((part) => part.amount && BigInt(part.amount.value) > 0n)
+  const pieces = terms ? windowPieces(terms.seconds) : []
 
   return (
     <Panel
@@ -371,11 +441,29 @@ export const DepositPanel = ({
             {extra.amount?.symbol} {extra.label}
           </Extra>
         )}
+        {drawn && (
+          <SplitBar aria-hidden>
+            {parts.map((part, index) => (
+              <span
+                key={part.key}
+                style={{
+                  flexGrow: Number(part.amount?.value),
+                  background: PART_FILLS[index],
+                }}
+              />
+            ))}
+          </SplitBar>
+        )}
         <Rows>
           {summed &&
-            parts.map((part) => (
+            parts.map((part, index) => (
               <div key={part.key}>
-                <dt>{part.label}</dt>
+                <dt>
+                  {drawn && (
+                    <i style={{ background: PART_FILLS[index] }} aria-hidden />
+                  )}
+                  {part.label}
+                </dt>
                 <dd>
                   {part.amount
                     ? `${formatAmount(part.amount.value, part.amount.decimals)} ${part.amount.symbol}`
@@ -383,7 +471,12 @@ export const DepositPanel = ({
                 </dd>
               </div>
             ))}
-          {terms && (
+        </Rows>
+      </Block>
+
+      {terms && (
+        <Block>
+          <Rows>
             <div>
               <dt>{terms.label}</dt>
               {terms.seconds > 0 ? (
@@ -392,19 +485,26 @@ export const DepositPanel = ({
                 <dd data-text>{terms.noneText}</dd>
               )}
             </div>
+            {terms.seconds > 0 && (
+              <div>
+                <dt>{terms.endLabel}</dt>
+                <dd
+                  title={`If the transaction is mined now: ${formatAbsolute(end)}`}
+                >
+                  {shortDate.format(new Date(end * 1000))} UTC
+                </dd>
+              </div>
+            )}
+          </Rows>
+          {pieces.length > 0 && (
+            <Span aria-hidden>
+              {pieces.map((share, index) => (
+                <span key={index} style={{ flexGrow: share }} />
+              ))}
+            </Span>
           )}
-          {terms && terms.seconds > 0 && (
-            <div>
-              <dt>{terms.endLabel}</dt>
-              <dd
-                title={`If the transaction is mined now: ${formatAbsolute(end)}`}
-              >
-                {shortDate.format(new Date(end * 1000))} UTC
-              </dd>
-            </div>
-          )}
-        </Rows>
-      </Block>
+        </Block>
+      )}
 
       <Block>
         <Label>What happens next</Label>

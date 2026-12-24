@@ -266,10 +266,9 @@ describe('Submit page: before the deposit', () => {
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(
       'Submit a tag to Address Tags',
     )
-    expect(screen.getByRole('link', { name: /^Address Tags/ })).toHaveAttribute(
-      'href',
-      LIST,
-    )
+    expect(
+      screen.getByRole('link', { name: 'Back to the list' }),
+    ).toHaveAttribute('href', LIST)
   })
 
   it('goes to the first field that is missing, and sends nothing', async () => {

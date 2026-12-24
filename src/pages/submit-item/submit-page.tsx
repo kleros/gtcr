@@ -2,14 +2,14 @@ import React, { useEffect, useMemo, useRef, useState } from 'react'
 import { useAppKitState } from '@reown/appkit/react'
 import styled, { createGlobalStyle } from 'styled-components'
 import useStickyTop from 'hooks/use-sticky-top'
-import { useParams } from 'react-router-dom'
+import { Link, useParams } from 'react-router-dom'
 import { useFormik } from 'formik'
 import { ItemTypes } from '@kleros/gtcr-encoder'
 import useDocumentHead from 'hooks/use-document-head'
 import ListingCriteriaLink from 'components/listing-criteria-link'
 import { getArticleFor } from 'utils/string'
 import { reveal } from 'components/curate/motion/reveal'
-import { EntryCrumbs } from 'components/curate/item-hero'
+import { CurateIcon } from 'components/curate/icons'
 import {
   ButtonLink,
   Label,
@@ -218,20 +218,42 @@ const Header = styled.header`
   }
 `
 
-/* The list page's own title sizes: the form is what this page is for. */
+/* The title names the list; this is the way back to it. */
+const Back = styled(Link)`
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--color-muted);
+  font-size: var(--fs-small);
+  line-height: 20px;
+  text-decoration: none;
+  transition: color var(--motion);
+
+  svg {
+    transform: rotate(180deg);
+  }
+
+  &:hover {
+    color: var(--color-text);
+  }
+`
+
+/* The list it goes to is half of what is being done, so the title says it,
+   in the accent; its size leaves the first fields in the first screen. */
 const Title = styled.h1`
   margin: 6px 0 0;
   color: var(--color-text);
   font-family: var(--font-display);
-  font-size: 32px;
-  line-height: 36px;
+  font-size: clamp(28px, 1.6vw + 21px, 44px);
+  line-height: 1.1;
   font-weight: 500;
   letter-spacing: -0.03em;
   overflow-wrap: anywhere;
+  text-wrap: balance;
 
-  @media (max-width: 720px) {
-    font-size: 26px;
-    line-height: 30px;
+  em {
+    color: var(--color-primary);
+    font-style: normal;
   }
 `
 
@@ -491,35 +513,29 @@ const RequiredMeter = ({
 
 type HeaderProps = Pick<
   SubmitPageProps,
-  | 'registryPath'
-  | 'registryTitle'
-  | 'itemName'
-  | 'chainId'
-  | 'lede'
-  | 'policyURI'
+  'registryPath' | 'registryTitle' | 'itemName' | 'lede' | 'policyURI'
 >
 
 const PageHeader = ({
   registryPath,
   registryTitle,
   itemName,
-  chainId,
   lede,
   policyURI,
 }: HeaderProps) => (
   <Header>
     <div style={{ ['--i' as string]: 0 }}>
-      <EntryCrumbs
-        listHref={registryPath}
-        listTitle={registryTitle}
-        chainId={chainId}
-      />
+      <Back to={registryPath}>
+        <CurateIcon name="arrow" size={14} />
+        Back to the list
+      </Back>
     </div>
     <Title style={{ ['--i' as string]: 1 }}>
       {registryTitle ? (
         <>
           Submit {getArticleFor(itemName)} {itemName}
-          <VisuallyHidden> to {registryTitle}</VisuallyHidden>
+          {' to '}
+          <em>{registryTitle}</em>
         </>
       ) : (
         <>
