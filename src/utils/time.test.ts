@@ -6,7 +6,6 @@ import {
   formatDate,
   formatDuration,
   formatDurationLong,
-  formatTimeLeft,
   secondsUntil,
   windowProgress,
 } from './time'
@@ -118,9 +117,7 @@ describe('with the wall clock', () => {
     expect(secondsUntil(NOW - 30)).toBe(-30)
   })
 
-  it('formatTimeLeft and formatAgo read the clock when no time is given', () => {
-    expect(formatTimeLeft(NOW + 2 * HOUR)).toBe('2h left')
-    expect(formatTimeLeft(NOW - 2 * HOUR)).toBe('ended 2h ago')
+  it('formatAgo reads the clock when no time is given', () => {
     expect(formatAgo(NOW - 3 * DAY)).toBe('3d ago')
   })
 
@@ -130,7 +127,6 @@ describe('with the wall clock', () => {
 
   it('takes an explicit time of 0 as given, not as missing', () => {
     expect(secondsUntil(100, 0)).toBe(100)
-    expect(formatTimeLeft(100, 0)).toBe('1m left')
     expect(formatAgo(0, 0)).toBe('just now')
     expect(windowProgress(0, 100, 0)).toBe(0)
   })
@@ -141,19 +137,6 @@ describe('secondsUntil', () => {
     expect(secondsUntil(1000, 400)).toBe(600)
     expect(secondsUntil(1000, 1000)).toBe(0)
     expect(secondsUntil(400, 1000)).toBe(-600)
-  })
-})
-
-describe('formatTimeLeft', () => {
-  it.each([
-    [2 * DAY + 4 * HOUR, '2d 4h left'],
-    [45, '45s left'],
-    [0, '0s left'],
-    [-1, 'ended 1s ago'],
-    [-3 * HOUR, 'ended 3h ago'],
-    [-(DAY + 5 * MINUTE), 'ended 1d ago'],
-  ])('reads a deadline %i seconds away as "%s"', (delta, text) => {
-    expect(formatTimeLeft(NOW + delta, NOW)).toBe(text)
   })
 })
 

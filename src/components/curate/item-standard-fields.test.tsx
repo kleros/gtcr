@@ -62,4 +62,20 @@ describe('EntryFields', () => {
     const dialog = await screen.findByRole('dialog')
     expect(dialog).toHaveTextContent('app.uniswap.org')
   })
+
+  it('says which network a chain id stands for, when it is one it knows', () => {
+    renderWithProviders(
+      <EntryFields
+        fields={[
+          field('EVM Chain ID', '43114', 'number'),
+          field('Chain ID', '999999999', 'number'),
+          field('Decimals', '18', 'number'),
+        ]}
+      />,
+    )
+    const values = screen
+      .getAllByRole('definition')
+      .map(({ textContent }) => textContent)
+    expect(values).toEqual(['43114 Avalanche', '999999999', '18'])
+  })
 })

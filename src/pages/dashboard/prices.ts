@@ -13,7 +13,7 @@ import { TESTNET_CHAIN_IDS } from './view'
  * learns a visitor's address for the sake of a secondary label, and the price
  * comes from the same chain the amount lives on.
  *
- * Per coin, only the collateral behind the requests open for verification
+ * Per coin, only the collateral behind the requests open to challenge
  * carries a dollar value (DESIGN.md, Data rules). A figure somebody is about
  * to sign for never carries one — the coin amount is the obligation, and a
  * converted number beside it is not what the wallet will ask for. Two figures

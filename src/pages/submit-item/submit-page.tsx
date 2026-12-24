@@ -979,6 +979,7 @@ export const SubmitPageSkeleton = () => {
     chainId: string
     tcrAddress: string
   }>()
+  useDocumentHead('Submit an entry | Kleros Curate')
   return (
     <Page>
       <LoadingWorkspace

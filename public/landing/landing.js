@@ -416,7 +416,7 @@
       setText(
         'openUnit',
         windowKnown
-          ? `open for verification ${when}`
+          ? `open to challenge ${when}`
           : `unchallenged requests ${when}`,
       )
       setText('inCourtLabel', `In court ${when}`)

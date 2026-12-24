@@ -4,7 +4,7 @@ import snapshot from 'config/curate-rewards-snapshot.json'
 /*
  * The PNK Kleros pays curators of its own lists (the Scout review's
  * rewards, option E, which Fortunato greenlit "with the total numbers"):
- * the totals sit in Open for verification's footnotes, linked to
+ * the totals are one line under the dashboard's board, linked to
  * rewards.kleros.io/curate, which is always up to date and shows what every
  * curator earned, month by month.
  *

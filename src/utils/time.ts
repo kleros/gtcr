@@ -38,14 +38,6 @@ export const formatDurationLong = (seconds: number): string => {
 export const secondsUntil = (deadline: number, now?: number): number =>
   deadline - (now ?? Math.floor(Date.now() / 1000))
 
-/** "2d 4h left" / "ended 3h ago". */
-export const formatTimeLeft = (deadline: number, now?: number): string => {
-  const delta = secondsUntil(deadline, now)
-  return delta >= 0
-    ? `${formatDuration(delta)} left`
-    : `ended ${formatDuration(-delta)} ago`
-}
-
 /** "3h ago", "2d ago"; "just now" under a minute. */
 export const formatAgo = (timestamp: number, now?: number): string => {
   const delta = (now ?? Math.floor(Date.now() / 1000)) - timestamp

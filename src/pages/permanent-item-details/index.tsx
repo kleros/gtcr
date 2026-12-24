@@ -31,6 +31,7 @@ import { type ItemFile, sanitizeItemFile } from 'utils/item-file-guard'
 import { sanitizeMetaEvidence } from 'utils/meta-evidence-guard'
 import { capitalizeFirstLetter } from 'utils/string'
 import { CONTRACT_STATUS, STATUS_CODE } from 'utils/permanent-item-status'
+import { unnamedTitle } from 'utils/page-title'
 import { truncateAtWord } from 'utils/truncate-at-word'
 import { formatDurationLong } from 'utils/time'
 import RequestTimelines from 'components/permanent-request-timelines'
@@ -78,7 +79,6 @@ import {
 import { HeroFacts } from 'components/curate/item-hero-facts'
 import { EntryChecksSection } from 'components/curate/entry-checks'
 import {
-  HERO_PICTURE_MARK,
   ImagePlate,
   heroPicture,
   useHeroPictureSide,
@@ -585,12 +585,10 @@ const ItemDetails = ({ itemID, search }: ItemDetailsProps) => {
   )
   const primaryField = useMemo(() => titleField(fields), [fields])
   // The entry's one picture; none when it has none, or several (those stay
-  // in the full details' band). It goes where it leaves the least empty
-  // glass in the hero: under the clock, or first in the full details.
+  // in the full details' band). On the left beside the fields, or under the
+  // facts where the hero is one column.
   const picture = useMemo(() => heroPicture(fields), [fields])
-  const [heroLeft, setHeroLeft] = useState<HTMLDivElement | null>(null)
-  const [heroAside, setHeroAside] = useState<HTMLDivElement | null>(null)
-  const pictureSide = useHeroPictureSide(heroLeft, heroAside, !!picture)
+  const pictureSide = useHeroPictureSide(!!picture)
   // The row under the hero, and the court record that opens it, so the
   // record and the rail's first panel can end level (useLevelRow).
   const [historyRow, setHistoryRow] = useState<HTMLDivElement | null>(null)
@@ -605,7 +603,7 @@ const ItemDetails = ({ itemID, search }: ItemDetailsProps) => {
   const fullSeoTitle =
     decodedItem && metadata
       ? `${seoName} · ${tcrTitle} | Kleros Curate`
-      : 'Kleros Curate'
+      : unnamedTitle('Entry', itemID)
   const truncatedSeoTitle = truncateAtWord(fullSeoTitle, 160)
 
   // The status as the page labels it, as on Standard entries. Accepted only
@@ -876,7 +874,7 @@ const ItemDetails = ({ itemID, search }: ItemDetailsProps) => {
       />
 
       <Hero label={`${Name} overview`}>
-        <HeroLeft ref={setHeroLeft}>
+        <HeroLeft>
           <HeroMain>
             {loading && !fieldsUnavailable && !metaEvidenceFailed ? (
               <SkeletonBlock $height="38px" $width="min(420px, 100%)" />
@@ -970,7 +968,7 @@ const ItemDetails = ({ itemID, search }: ItemDetailsProps) => {
             )}
           </HeroFields>
         </HeroLeft>
-        <HeroAside ref={setHeroAside}>
+        <HeroAside>
           <HeroSide>
             {item && facts && statusCode !== null ? (
               <StakeWindowPanel
@@ -994,7 +992,7 @@ const ItemDetails = ({ itemID, search }: ItemDetailsProps) => {
             </HeroPolicyButton>
           </HeroPolicy>
           {picture && pictureSide === 'aside' && (
-            <HeroPicture {...HERO_PICTURE_MARK}>
+            <HeroPicture>
               <ImagePlate image={picture} layout="rail" />
             </HeroPicture>
           )}

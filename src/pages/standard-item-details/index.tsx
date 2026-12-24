@@ -47,6 +47,7 @@ import { STALE_TIME } from 'consts'
 import { isKlerosArbitrator } from 'config/tcr-addresses'
 import { parseIpfs } from 'utils/ipfs-parse'
 import { type ItemFile, sanitizeItemFile } from 'utils/item-file-guard'
+import { unnamedTitle } from 'utils/page-title'
 import { truncateAtWord } from 'utils/truncate-at-word'
 import { Page, SkeletonBlock } from 'components/curate/primitives'
 import {
@@ -84,7 +85,6 @@ import {
 import { HeroFacts } from 'components/curate/item-hero-facts'
 import { EntryChecksSection } from 'components/curate/entry-checks'
 import {
-  HERO_PICTURE_MARK,
   ImagePlate,
   heroPicture,
   useHeroPictureSide,
@@ -385,12 +385,10 @@ const ItemDetails = ({ itemID, search }: ItemDetailsProps) => {
     [fields, metadata],
   )
   // The entry's one picture; none when it has none, or several (those stay
-  // in the full details' band). It goes where it leaves the least empty
-  // glass in the hero: beside the fields, or above them where it stacks.
+  // in the full details' band). On the left beside the fields, or under the
+  // facts where the hero is one column.
   const picture = useMemo(() => heroPicture(fields), [fields])
-  const [heroLeft, setHeroLeft] = useState<HTMLDivElement | null>(null)
-  const [heroAside, setHeroAside] = useState<HTMLDivElement | null>(null)
-  const pictureSide = useHeroPictureSide(heroLeft, heroAside, !!picture)
+  const pictureSide = useHeroPictureSide(!!picture)
   const capitalizeFirst = (s: string | undefined) =>
     s ? s.charAt(0).toUpperCase() + s.slice(1) : ''
 
@@ -414,7 +412,7 @@ const ItemDetails = ({ itemID, search }: ItemDetailsProps) => {
   const fullSeoTitle =
     decodedItem && metadata
       ? `${seoName} · ${tcrTitle} | Kleros Curate`
-      : 'Kleros Curate'
+      : unnamedTitle('Entry', itemID)
   const truncatedSeoTitle = truncateAtWord(fullSeoTitle, 160)
 
   const fullSeoMetaDescription =
@@ -710,7 +708,7 @@ const ItemDetails = ({ itemID, search }: ItemDetailsProps) => {
       />
 
       <Hero label={`${entryName} overview`}>
-        <HeroLeft ref={setHeroLeft}>
+        <HeroLeft>
           <HeroMain>
             {loading ? (
               <SkeletonBlock $height="38px" $width="min(420px, 100%)" />
@@ -778,7 +776,7 @@ const ItemDetails = ({ itemID, search }: ItemDetailsProps) => {
             )}
           </HeroFields>
         </HeroLeft>
-        <HeroAside ref={setHeroAside}>
+        <HeroAside>
           <HeroSide>
             {item && request && facts && statusCode !== undefined ? (
               // Once one side is fully funded, the clock is the other's.
@@ -803,7 +801,7 @@ const ItemDetails = ({ itemID, search }: ItemDetailsProps) => {
             </HeroPolicyButton>
           </HeroPolicy>
           {picture && pictureSide === 'aside' && (
-            <HeroPicture {...HERO_PICTURE_MARK}>
+            <HeroPicture>
               <ImagePlate image={picture} layout="rail" />
             </HeroPicture>
           )}

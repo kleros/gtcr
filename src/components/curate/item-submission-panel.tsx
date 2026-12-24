@@ -22,11 +22,9 @@ import {
 import { CopyId } from './item-hero-facts'
 import { Notice } from './item-standard-notice'
 import {
-  HERO_FLOW_MARK,
   HERO_LEAD_BESIDE,
   HERO_LEAD_GAP,
   HERO_LEAD_ROW_MIN,
-  HERO_PICTURE_MARK,
   ImagePlate,
   PlateThumbs,
   ItemMediaBand,
@@ -203,8 +201,8 @@ export const ItemSubmissionPanel = ({
   kind?: 'standard' | 'stake'
   /**
    * Draw the entry's one picture here, first, ahead of the files and the
-   * rows: the page asks for it when the clock's column already stands
-   * taller than this region (useHeroPictureSide).
+   * rows: the page asks for it wherever the hero has two columns
+   * (useHeroPictureSide).
    */
   leadsWithPicture?: boolean
 }) => {
@@ -309,13 +307,11 @@ export const ItemSubmissionPanel = ({
           This entry does not pass the validation checks. Review it carefully.
         </Notice>
       )}
-      {/* Marked so the page can measure what would run beside the plate.
-          With nothing in it, it is not drawn, so it adds no gap. */}
+      {/* With nothing in it, it is not drawn, so it adds no gap. */}
       {(lead || besideContent) && (
-        <Flow {...HERO_FLOW_MARK} $beside={!!lead && besideContent}>
+        <Flow $beside={!!lead && besideContent}>
           {lead && (
-            // Marked so the page can measure it wherever it stands.
-            <div {...HERO_PICTURE_MARK}>
+            <div data-hero-picture="">
               <ImagePlate image={lead} layout="lead" />
               {extras.length > 0 && (
                 <PlateThumbs>

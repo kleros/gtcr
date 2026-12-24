@@ -1087,7 +1087,7 @@ export const FactoryStepPanel = ({
                     onClick={holdRepeatSubmit}
                   >
                     Back to review
-                    <CurateIcon name="submit" size={14} />
+                    <CurateIcon name="arrow" size={14} />
                   </Button>
                 ) : (
                   !isLast && (
@@ -1099,7 +1099,7 @@ export const FactoryStepPanel = ({
                       onClick={holdRepeatSubmit}
                     >
                       Next
-                      <CurateIcon name="submit" size={14} />
+                      <CurateIcon name="arrow" size={14} />
                     </Button>
                   )
                 )}

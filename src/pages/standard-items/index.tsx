@@ -36,6 +36,7 @@ import { sanitizeItemFile } from 'utils/item-file-guard'
 import { formatDurationLong } from 'utils/time'
 import { getAddressPage } from 'utils/network-utils'
 import { asSentence, capitalizeFirstLetter } from 'utils/string'
+import { unnamedTitle } from 'utils/page-title'
 import { truncateAtWord } from 'utils/truncate-at-word'
 import { klerosAddresses } from 'config/tcr-addresses'
 import useSeerMarketsData from 'components/custom-registries/seer/use-seer-markets-data'
@@ -814,7 +815,7 @@ const Items = () => {
 
   const fullSeoTitle = tcrTitle
     ? `${tcrTitle} | Kleros Curate`
-    : 'Kleros Curate'
+    : unnamedTitle('List', tcrAddress)
   const fullSeoMetaDescription = metadata
     ? `Explore the ${tcrTitle} list on Kleros Curate: ${normalizedDescription}`
     : 'Explore curated lists on Kleros Curate.'

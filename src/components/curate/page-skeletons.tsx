@@ -1,6 +1,9 @@
 import React from 'react'
+import { useParams } from 'react-router-dom'
 import styled from 'styled-components'
+import useDocumentHead from 'hooks/use-document-head'
 import useStoredLayout from 'hooks/use-stored-layout'
+import { unnamedTitle } from 'utils/page-title'
 import {
   ClockSkeleton,
   Hero,
@@ -165,6 +168,8 @@ const TAB_WIDTHS = [58, 156, 82, 128, 176]
 
 export const ListPageSkeleton = () => {
   const [layout] = useStoredLayout('entries', 'table')
+  const { tcrAddress } = useParams<{ tcrAddress: string }>()
+  useDocumentHead(unnamedTitle('List', tcrAddress))
   return (
     <Shell aria-busy="true">
       <VisuallyHidden role="status">Loading the list</VisuallyHidden>
@@ -224,37 +229,41 @@ const Field = styled.div`
 
 const FIELD_WIDTHS = ['68%', '34%', '26%', '18%', '46%']
 
-export const EntryPageSkeleton = () => (
-  <Shell aria-busy="true">
-    <VisuallyHidden role="status">Loading the entry</VisuallyHidden>
-    <div aria-hidden>
-      <Across $gap={10} $height={24} $top={0}>
-        <SkeletonBlock $width="120px" $height="12px" />
-        <SkeletonBlock $width="90px" $height="12px" />
-      </Across>
-      <Hero label="">
-        <HeroLeft>
-          <HeroMain>
-            <SkeletonBlock $height="38px" $width="min(420px, 100%)" />
-            <SkeletonBlock $height="18px" $width="min(320px, 100%)" />
-          </HeroMain>
-          <HeroFields>
-            <div>
-              {FIELD_WIDTHS.map((width) => (
-                <Field key={width}>
-                  <SkeletonBlock $width="96px" $height="12px" />
-                  <SkeletonBlock $width={width} $height="14px" />
-                </Field>
-              ))}
-            </div>
-          </HeroFields>
-        </HeroLeft>
-        <HeroAside>
-          <HeroSide>
-            <ClockSkeleton />
-          </HeroSide>
-        </HeroAside>
-      </Hero>
-    </div>
-  </Shell>
-)
+export const EntryPageSkeleton = () => {
+  const { itemID } = useParams<{ itemID: string }>()
+  useDocumentHead(unnamedTitle('Entry', itemID))
+  return (
+    <Shell aria-busy="true">
+      <VisuallyHidden role="status">Loading the entry</VisuallyHidden>
+      <div aria-hidden>
+        <Across $gap={10} $height={24} $top={0}>
+          <SkeletonBlock $width="120px" $height="12px" />
+          <SkeletonBlock $width="90px" $height="12px" />
+        </Across>
+        <Hero label="">
+          <HeroLeft>
+            <HeroMain>
+              <SkeletonBlock $height="38px" $width="min(420px, 100%)" />
+              <SkeletonBlock $height="18px" $width="min(320px, 100%)" />
+            </HeroMain>
+            <HeroFields>
+              <div>
+                {FIELD_WIDTHS.map((width) => (
+                  <Field key={width}>
+                    <SkeletonBlock $width="96px" $height="12px" />
+                    <SkeletonBlock $width={width} $height="14px" />
+                  </Field>
+                ))}
+              </div>
+            </HeroFields>
+          </HeroLeft>
+          <HeroAside>
+            <HeroSide>
+              <ClockSkeleton />
+            </HeroSide>
+          </HeroAside>
+        </Hero>
+      </div>
+    </Shell>
+  )
+}

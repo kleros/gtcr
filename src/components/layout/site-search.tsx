@@ -17,9 +17,9 @@ import { BarIconButton } from './app-bar-controls'
  * dialog that finds lists, entries on every list and an address's profile.
  * The magnifier is the first item inside the navigation pill, never lit
  * (Fortunato, 14 Dec); on phones, where the pill folds into the menu, it
- * stays in the bar beside the logo. The app bar holds one dialog
- * and one shortcut (useSiteSearch) for both buttons. The dialog's code
- * loads the first time it opens.
+ * leads the controls on the right. The app bar holds one dialog and one
+ * shortcut (useSiteSearch) for both buttons. The dialog's code loads the
+ * first time it opens.
  */
 
 const SiteSearchDialog = lazy(() => import('./site-search-dialog'))

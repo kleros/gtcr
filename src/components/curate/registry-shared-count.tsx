@@ -54,10 +54,6 @@ const formatToken = (token: Token, value: number) =>
       }).format(value)
     : value.toFixed(token.decimals)
 
-/** True when the text is a plain count such as "9,141". */
-export const isPlainCount = (value: unknown): value is string =>
-  typeof value === 'string' && /^\d[\d,]*$/.test(value.trim())
-
 /** The text with every number at `progress` (0..1) of its way up from zero. */
 const frameText = (text: string, targets: Token[], progress: number) => {
   let index = 0

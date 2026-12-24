@@ -93,13 +93,6 @@ const GLYPHS: Record<MedalKind, string> = {
     'M12 4.5v15M7.5 19.5h9M5 8h14M7 8l-2.8 6h5.6zM17 8l-2.8 6h5.6zM3.8 14a3.2 1.6 0 0 0 6.4 0M13.8 14a3.2 1.6 0 0 0 6.4 0',
 }
 
-export const MEDAL_NAMES: Record<MedalKind, string> = {
-  librarian: 'Librarian',
-  sheriff: 'Sheriff',
-  maintainer: 'Maintainer',
-  juror: 'Juror on Curate',
-}
-
 const tint = (hue: 1 | 2 | 3, share: number, glass: 'top' | 'bottom') =>
   `color-mix(in srgb, var(--mark-${hue}) ${share}%, var(--mark-${glass}))`
 

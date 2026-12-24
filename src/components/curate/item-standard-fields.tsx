@@ -5,6 +5,7 @@ import DisplaySelector, { WarnedLink } from 'components/display-selector'
 import useUrlChainId from 'hooks/use-url-chain-id'
 import { getAddressPage } from 'utils/network-utils'
 import { displayableValue } from 'utils/display-value'
+import { chainOfId, shortNetworkName } from 'utils/rich-address'
 import { V2FieldDisplay, type V2Field } from './v2'
 import { Data, Small, truncateMiddle } from './primitives'
 import { ChromeAddress } from './chrome-address'
@@ -112,6 +113,11 @@ const Plain = styled.span`
   white-space: pre-line;
 `
 
+/** After a chain id: the network it stands for. */
+const ChainOf = styled(Small)`
+  margin-left: 4px;
+`
+
 export const FieldValue = ({
   field,
   detailed = false,
@@ -127,6 +133,14 @@ export const FieldValue = ({
     return <V2FieldDisplay detailed={detailed} field={field} showStakeBadge />
   if (type === normalizeType(ItemTypes.BOOLEAN))
     return <Data>{String(value) === 'true' ? 'Yes' : 'No'}</Data>
+  const chain = chainOfId(field.label, value)
+  if (chain)
+    return (
+      <>
+        <Mono>{value}</Mono>{' '}
+        <ChainOf $muted>{shortNetworkName(chain.name)}</ChainOf>
+      </>
+    )
   if (type === normalizeType(ItemTypes.TEXT)) return <Plain>{value}</Plain>
   if (type === normalizeType(ItemTypes.NUMBER)) return <Mono>{value}</Mono>
   return (

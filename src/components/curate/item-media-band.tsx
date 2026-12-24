@@ -24,18 +24,11 @@ import { hasValue, isImageField, type EntryField } from './item-standard-fields'
  * not on it keeps its row in the fields below instead of a plate here.
  *
  * A single picture is the common case and the entry page draws it on its
- * own (`heroPicture`), in whichever of the hero's two columns it leaves the
- * least empty glass in (`useHeroPictureSide`): as a `rail` plate under the
- * clock and the action, or as a `lead` plate opening the full details,
- * with the first field rows running beside it. The band then renders only
- * the files. Round 5 of the design review asked for a better place than the
- * track beside the field list, which was reserved whether or not there was
- * a picture and left a 280px strip down every entry without one; a picture
- * fixed under the clock then left a block of empty glass beside it wherever
- * the action card stood taller than a short field list, and a 420px plate
- * alone at the top of the details left an empty block about 377 by 196
- * beside it. Two or more keep the band and its full measure, because a
- * gallery cannot live in a 312px column.
+ * own (`heroPicture`): a `lead` plate opening the full details, on the left
+ * with the first field rows running beside it, or, where the hero is one
+ * column, a `rail` plate under the facts (`useHeroPictureSide`). The band
+ * then renders only the files. Two or more keep the band and its full
+ * measure, because a gallery cannot live in a 312px column.
  */
 
 /**
@@ -308,33 +301,14 @@ export const heroPicture = (fields: EntryField[]): MediaImage | undefined => {
 export type HeroPictureSide = 'aside' | 'details'
 
 /**
- * Spread on the element that holds the hero's one picture, in either place,
- * so `useHeroPictureSide` can find and measure it.
+ * Which hero column takes the entry's one picture. Round 8 ("if present in
+ * the item page, the image should still be on the left in a sort of vertical
+ * organization"): always the left, opening the full details as a portrait
+ * plate with the field rows stacked beside it (Flow), wherever the hero has
+ * two columns. Where the hero stacks, the page's own order places it, under
+ * the facts, which is the clock's column's answer.
  */
-export const HERO_PICTURE_MARK = { 'data-hero-picture': '' }
-
-/**
- * Spread on the full details' flow (what follows the region's name: the
- * lead plate when it is there, the files, the linked list and the field
- * rows), so `useHeroPictureSide` can measure what would run beside it.
- */
-export const HERO_FLOW_MARK = { 'data-hero-flow': '' }
-
-/**
- * Which hero column takes the entry's one picture. Round 8, on trial ("if
- * present in the item page, the image should still be on the left in a
- * sort of vertical organization"): always the left, opening the full
- * details as a portrait plate with the field rows stacked beside it
- * (Flow), wherever the hero has two columns. Where the hero stacks, the
- * page's own order places it, under the facts, which is the clock's
- * column's answer. (Before the trial the picture went to whichever column
- * left the least empty glass; `git revert` of this trial restores it.)
- */
-export const useHeroPictureSide = (
-  _left: HTMLElement | null,
-  _aside: HTMLElement | null,
-  active: boolean,
-): HeroPictureSide => {
+export const useHeroPictureSide = (active: boolean): HeroPictureSide => {
   const [stacked, setStacked] = useState(
     () =>
       typeof window !== 'undefined' &&

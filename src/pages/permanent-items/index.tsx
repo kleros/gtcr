@@ -29,6 +29,7 @@ import {
   capitalizeFirstLetter,
   jurorsAndCourtIDFromExtraData,
 } from 'utils/string'
+import { unnamedTitle } from 'utils/page-title'
 import { truncateAtWord } from 'utils/truncate-at-word'
 import { formatDurationLong } from 'utils/time'
 import { getAddressPage } from 'utils/network-utils'
@@ -696,7 +697,10 @@ const StakeRegistry = () => {
     : undefined
 
   useDocumentHead(
-    truncateAtWord(title ? `${title} | Kleros Curate` : 'Kleros Curate', 60),
+    truncateAtWord(
+      title ? `${title} | Kleros Curate` : unnamedTitle('List', tcrAddress),
+      60,
+    ),
     truncateAtWord(
       title
         ? `Explore the ${title} list on Kleros Curate: ${normalizedDescription}`
@@ -1302,11 +1306,10 @@ const StakeRegistry = () => {
             emptyAction={
               <Button
                 type="button"
-                $variant="primary"
+                $variant="secondary"
                 $size="sm"
                 onClick={openSubmit}
               >
-                <CurateIcon name="submit" size={14} />
                 Submit {itemName}
               </Button>
             }

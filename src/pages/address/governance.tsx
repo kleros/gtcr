@@ -1759,7 +1759,7 @@ const MetaEvidenceInput = ({
             $size="sm"
             aria-disabled={disabled || uploading}
           >
-            <CurateIcon name="submit" size={14} />
+            <CurateIcon name="upload" size={14} />
             {uploading ? 'Uploading…' : 'Upload JSON'}
             <HiddenFileInput
               type="file"

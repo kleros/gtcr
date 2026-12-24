@@ -80,7 +80,7 @@ import {
  * the public Kleros documentation (and, for Stake Curate, the PermanentGTCR
  * contract). Deposits and periods are never given as figures, because each
  * list and court sets its own; the one figure is the live count of requests
- * open for verification.
+ * open to challenge.
  */
 
 const COPIED_FOR_MS = 1600
