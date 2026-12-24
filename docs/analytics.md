@@ -8,7 +8,7 @@ Nothing runs until `REACT_APP_POSTHOG_KEY` is set, and then only on `curate.kler
 | ------------------ | ------------------------------------------------------------------------------------------------------- |
 | What the app calls | `src/utils/analytics.ts`: `track(event, props)`                                                         |
 | PostHog's client   | `src/utils/event-sink.ts`, loaded late and only where analytics runs                                    |
-| Privacy rules      | `src/utils/analytics-privacy.ts` (paths, labels, versions), `src/utils/analytics-click.ts` (clicks)     |
+| Privacy rules      | `src/utils/analytics-privacy.ts` (paths, links, labels), `src/utils/analytics-click.ts` (clicks)        |
 | Relay to PostHog   | `netlify/edge-functions/event-relay.ts`: takes the browser's events at `/k7/e/` and cuts the IP address |
 | Agents' reads      | `netlify/edge-functions/agent-log.ts`, and `agent-log-signed.ts` for agents that look like a browser    |
 | Notice and opt-out | `src/pages/privacy/index.tsx`                                                                           |
@@ -49,17 +49,17 @@ curl https://curate.kleros.io/skills/kleros-curate/SKILL.md
 - Claude Code: "Read https://curate.kleros.io/llms.txt".
 - ChatGPT's agent, Claude in Chrome and a Playwright script. Note which are seen and as what: this is the test the plan's agent numbers rest on.
 
-The gate in `agent-log.ts` is wide on purpose: besides named agents it takes in scripts and anything Netlify cannot name, since Netlify documents `Claude-User/` and Claude Code sends `Claude-User (…`. After two to four weeks, look at `agent_category` against `$raw_user_agent` and drop the categories that hold no agents.
+The gate in `agent-log.ts` is wide on purpose: besides named agents it takes in scripts and anything Netlify cannot name, since Netlify documents `Claude-User/` and Claude Code sends `Claude-User (…`. Of those it cannot name (`other`, `none`), one that asks for a page the way a browser does is left out, because a person may be using it; so is anything that sends Do Not Track or Global Privacy Control. After two to four weeks, look at `agent_category` against `$raw_user_agent` and drop the categories that hold no agents.
 
 ## What is sent
 
-Every event from a browser carries `app: curate`, `actor` (`human`, or `agent` for a browser that says it is a bot, a search engine's included), the page as a route (`$pathname`: `/address/:address`, never the address), the chain where the page or the action has one, the referring host, and the browser, system and device type by name and main version. `event-sink.ts` lists every property; anything else PostHog's client adds is dropped before it leaves.
+Every event from a browser carries `app: curate`, `actor` (`human`, or `agent` for a browser that says it is a bot, a search engine's included), the page as a route (`$pathname`: `/address/:address`, never the address), the chain where the page or the action has one, the referring host, the browser by name and main version, and the system and device type by name. `event-sink.ts` lists every property; anything else PostHog's client adds is dropped before it leaves.
 
 | Event                   | When                                                                                           | Says also                                    |
 | ----------------------- | ---------------------------------------------------------------------------------------------- | -------------------------------------------- |
 | `$pageview`             | A page is opened (an old link counts once, as where it leads)                                  |                                              |
 | `$pageleave`            | The tab is closed or left. Time and scroll of the page before are also on the next `$pageview` |                                              |
-| `$autocapture`          | A button is pressed or a link followed                                                         | The label or destination                     |
+| `$autocapture`          | A button is pressed or a link followed                                                         | The label or the destination                 |
 | `list_viewed`           | A list's page knows which kind of list it is                                                   | `kind`, `registry`                           |
 | `entry_viewed`          | The same for an entry's page. Which entry is not sent                                          | `kind`, `registry`                           |
 | `submit_started`        | The submit page opens                                                                          | `kind`, `registry`                           |
@@ -73,7 +73,7 @@ Every event from a browser carries `app: curate`, `actor` (`human`, or `agent` f
 | `launch_started`        | A list wizard opens on a chain it runs on                                                      | `kind`                                       |
 | `guide_opened`          | The guide opens                                                                                |                                              |
 
-`kind` is `standard` or `stake`. `registry` is the list's contract, never a person's address. `action` is one of `submit`, `challenge`, `remove`, `evidence`, `appeal`, `withdraw`, `execute`, `rewards`, `approve`, `deploy` and `govern`.
+A destination is the route on this site, the host on another of Kleros's, and `external` anywhere else: an entry links to its own website, and that name would tell which entry was read. `kind` is `standard` or `stake`. `registry` is the list's contract, never a person's address. `action` is one of `submit`, `challenge`, `remove`, `evidence`, `appeal`, `withdraw`, `execute`, `rewards`, `approve`, `deploy` and `govern`.
 
 `$http_log` is an agent's read: the user agent as sent, the page or file (`$pathname`), `method`, `accept`, Netlify's `agent_category`, and `signature_agent_present`, which says that the request carries a `Signature-Agent` header, not that anyone verified it. No IP address is sent. PostHog works out the agent's name (`$virt_bot_name`) from the user agent.
 
@@ -95,7 +95,7 @@ Round what you publish to the nearest ten, never filter down to one visitor, and
 Also good to know:
 
 - People who opted out, send Do Not Track or Global Privacy Control, or block scripts are not counted, nor is a visit that ends before the page has settled (up to about five seconds after it loads).
-- A visitor is one browser on one network for one day. Two people behind the same office network with the same browser are one, and so are, now and then, two on neighbouring addresses, because the end of the address is cut. The same person tomorrow is a new visitor. Returning visitors, countries and replays are not available.
+- A visitor is one browser on one network for one day. Two people behind the same office network with the same kind of browser, system and device are one, and so are, now and then, two on neighbouring addresses, because the end of the address is cut. The same person tomorrow is a new visitor. Returning visitors, countries and replays are not available.
 - "Unique" on `$http_log` counts kinds of agent, not agents.
 - The free plan holds a million events a month for a year, for every Kleros site together. `$http_log` counts towards it.
 - Each event and each agent's read is one edge function call, which Netlify counts against its own monthly allowance.
@@ -129,6 +129,7 @@ It runs on a page where people sign transactions, so treat each release as new c
 ## Why it is built this way
 
 - **A relay of our own, not PostHog's managed proxy.** A CNAME would send PostHog the whole IP address. The CNIL's criteria want it cut first, and our edge function is the only place that can.
+- **No user agent for people.** PostHog needs one to tell visitors apart, but a phone's can name its model and build. So it gets one made up from the browser, its main version, the system and the device type, which the event holds anyway.
 - **Our own click and page tracking.** PostHog's sends each element with everything around it, attributes and text included. Ours sends a label or a destination.
 - **No IP address for agents.** With it PostHog could also spot agents that use a browser's user agent, by their network. Those are often a person's own computer, so less leaves this way.
 - **The landing page and both domains are counted.** They are the same site to a visitor.

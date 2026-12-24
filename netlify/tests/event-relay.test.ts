@@ -110,6 +110,13 @@ describe('the event relay', () => {
     expect(send).not.toHaveBeenCalled()
   })
 
+  it.each(['dnt', 'sec-gpc'])('keeps an event sent with %s', async (signal) => {
+    const answer = await relay(post(undefined, { [signal]: '1' }), context)
+
+    expect(answer.status).toBe(200)
+    expect(send).not.toHaveBeenCalled()
+  })
+
   it('refuses more than events ever weigh, announced or not', async () => {
     const announced = post(undefined, { 'content-length': '70000' })
     expect((await relay(announced, context)).status).toBe(413)

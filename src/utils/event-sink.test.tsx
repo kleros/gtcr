@@ -19,6 +19,11 @@ const ITEM = `0x${'ab'.repeat(32)}`
 const PERSON = '0xd8dA6BF26964aF9D7eEd9e03E53415D37aA96045'
 const CHROME =
   'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.7499.41 Safari/537.36'
+const SAFARI =
+  'Mozilla/5.0 (iPhone; CPU iPhone OS 17_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.5 Mobile/15E148 Safari/604.1'
+/** A wallet's own browser, which names the phone's model and build. */
+const WALLET =
+  'Mozilla/5.0 (Linux; Android 13; SM-S918B Build/TP1A.220624.014; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/116.0.5845.172 Mobile Safari/537.36'
 
 interface Sent {
   url: string
@@ -134,8 +139,7 @@ const COMMON = {
   $browser_version: 143,
   $os: 'Mac OS X',
   $device_type: 'Desktop',
-  $raw_user_agent:
-    'Mozilla/5 (Macintosh; Intel Mac OS X 10) AppleWebKit/537 (KHTML, like Gecko) Chrome/143 Safari/537',
+  $raw_user_agent: 'human Chrome 143 Mac OS X Desktop',
   $referring_domain: 'chatgpt.com',
   $geoip_disable: true,
   app: 'curate',
@@ -201,6 +205,7 @@ describe('what leaves the browser', () => {
     const clicked = [
       { label: 'Connect' },
       { destination: '/guide' },
+      { destination: 'external' },
       { destination: 'https://kleros.io' },
     ]
     const at = Date.now()
@@ -208,7 +213,7 @@ describe('what leaves the browser', () => {
       send(event({ name: 'click', click, at: at + second * 1000 })),
     )
 
-    const clicks = await arrived(3)
+    const clicks = await arrived(4)
     const place = {
       $pathname: '/browse',
       $current_url: 'https://curate.kleros.io/browse',
@@ -228,6 +233,11 @@ describe('what leaves the browser', () => {
         ...COMMON,
         ...place,
         $elements: [{ tag_name: 'a', attr__href: '/guide' }],
+      },
+      {
+        ...COMMON,
+        ...place,
+        $elements: [{ tag_name: 'a', attr__href: 'external' }],
       },
       {
         ...COMMON,
@@ -312,13 +322,38 @@ describe('what leaves the browser', () => {
     expect(told).not.toMatch(/utm_|gclid|secret|68a1/)
   })
 
+  it.each([
+    [WALLET, 'Chrome', 116, 'Android'],
+    [SAFARI, 'Mobile Safari', 17, 'iOS'],
+  ])('is no more of %s than this', async (agent, browser, version, system) => {
+    setAgent(agent)
+    const send = await open()
+    send(event({}))
+
+    const [view] = await arrived(1)
+    expect(view.properties).toEqual({
+      ...COMMON,
+      $browser: browser,
+      $browser_version: version,
+      $os: system,
+      $device_type: 'Mobile',
+      $raw_user_agent: `human ${browser} ${version} ${system} Mobile`,
+      $pathname: '/browse',
+      $current_url: 'https://curate.kleros.io/browse',
+    })
+  })
+
+  // On one computer the two would otherwise be one visitor.
   it('calls a visit from a known bot’s browser an agent’s', async () => {
     setAgent(`${CHROME} HeadlessChrome/143.0.0.0`)
     const send = await open()
     send(event({}))
 
     const [view] = await arrived(1)
-    expect(view.properties.actor).toBe('agent')
+    expect(view.properties).toMatchObject({
+      actor: 'agent',
+      $raw_user_agent: 'agent Chrome 143 Mac OS X Desktop',
+    })
   })
 
   it('is nothing once refused, not even as the tab closes', async () => {

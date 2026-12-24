@@ -1,10 +1,12 @@
 import React, { useState } from 'react'
 import styled from 'styled-components'
+import { PRIVATE_CLASS } from 'utils/analytics-privacy'
 import { isSafeNavigationUrl } from 'utils/url-validation'
 import { buttonReset } from 'styles/button-reset'
 import ExternalLinkWarning from './external-link-warning'
 
-const LinkButton = styled.button`
+/** Its words may be the name of someone's file. */
+const LinkButton = styled.button.attrs({ className: PRIVATE_CLASS })`
   ${buttonReset}
   display: inline-flex;
   align-items: center;

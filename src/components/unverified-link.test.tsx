@@ -2,6 +2,7 @@ import React from 'react'
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { clickOf } from 'utils/analytics-click'
 import UnverifiedLink from './unverified-link'
 
 vi.mock('./external-link-warning', () => ({
@@ -50,6 +51,16 @@ describe('UnverifiedLink', () => {
       'https://other.example/policy.pdf',
     )
     expect(open).not.toHaveBeenCalled()
+  })
+
+  // Its words can be a file's name (file-display.tsx).
+  it('is never counted by its words', () => {
+    render(
+      <UnverifiedLink value="https://other.example/a.pdf">
+        Alice Smith passport
+      </UnverifiedLink>,
+    )
+    expect(clickOf(screen.getByRole('button'))).toBeUndefined()
   })
 
   it.each(['javascript:alert(1)', '/ipfs/not-a-cid', 'http://other.example/x'])(

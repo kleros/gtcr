@@ -200,7 +200,8 @@ const Privacy = () => {
               </li>
               <li>
                 The buttons you press, by their words, and the links you follow,
-                by the page or the site they lead to.
+                by the kind of page they lead to. A link to another site is
+                noted without the site’s name, unless it is one of ours.
               </li>
               <li>
                 Steps such as starting a submission, connecting a wallet,
@@ -209,8 +210,8 @@ const Privacy = () => {
               </li>
               <li>The site you came from, by its name alone.</li>
               <li>
-                Your browser and system, by name and main version, and whether
-                you are on a phone, a tablet or a computer.
+                Your browser, by name and main version, your system by name, and
+                whether you are on a phone, a tablet or a computer.
               </li>
             </ul>
           </Text>
@@ -240,10 +241,11 @@ const Privacy = () => {
             <p>
               Every site you open sees your IP address. Before a count leaves
               Curate for our analytics service, the end of the address is cut
-              off. The service mixes the rest with your browser’s name and
-              version and a secret that changes every day, to tell one visitor
-              from another until the day is over. It does not store the address,
-              deletes the secret within days, and works out no location.
+              off. The service mixes the rest with the kind of browser, system
+              and device you use and a secret that changes every day, to tell
+              one visitor from another until the day is over. It does not store
+              the address, deletes the secret within days, and works out no
+              location.
             </p>
           </Text>
         </Topic>
@@ -297,8 +299,9 @@ const Privacy = () => {
           <Text>
             <p>
               When an AI agent or another program reads Curate, we note the name
-              it gives and the page it reads, to learn whether agents find the
-              files made for them. We do not note its IP address.
+              it gives, the page it reads and the format it asks for, to learn
+              whether agents find the files made for them. We do not note its IP
+              address.
             </p>
           </Text>
         </Topic>

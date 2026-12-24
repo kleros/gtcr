@@ -10,6 +10,7 @@ import EvidenceFileLink, {
 import { AddressLink } from 'components/curate/item-stake-address'
 import EvidenceText from 'components/curate/evidence-text'
 import { CONTRACT_STATUS, SUBGRAPH_RULING } from 'utils/permanent-item-status'
+import { PRIVATE_CLASS } from 'utils/analytics-privacy'
 import { capitalizeFirstLetter } from 'utils/string'
 import { getTxPage } from 'utils/network-utils'
 import { formatDate } from 'utils/time'
@@ -709,7 +710,8 @@ const Group = styled.section`
   }
 `
 
-const GroupToggle = styled.button`
+/** Its dates could tell which entry is being read. */
+const GroupToggle = styled.button.attrs({ className: PRIVATE_CLASS })`
   display: flex;
   width: 100%;
   align-items: center;

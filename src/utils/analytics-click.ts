@@ -22,7 +22,7 @@ const CONTROLS = [
 export const clickOf = (target: EventTarget | null): Click | undefined => {
   if (!(target instanceof Element) || target.closest(`.${PRIVATE_CLASS}`))
     return undefined
-  const control = target.closest(CONTROLS)
+  const control = target.closest<HTMLElement>(CONTROLS)
   if (!control) return undefined
 
   // A link's text is often what it leads to: an entry, a list, an address.
@@ -31,7 +31,11 @@ export const clickOf = (target: EventTarget | null): Click | undefined => {
     return { destination: destinationOf(href, window.location.href) }
 
   const label = cleanLabel(
-    control.getAttribute('aria-label') ?? control.textContent ?? '',
+    control.getAttribute('aria-label') ??
+      // eslint-disable-next-line unicorn/prefer-text-content -- the label as it shows: textContent adds hidden words and joins what stands apart
+      control.innerText ??
+      control.textContent ??
+      '',
   )
   return label ? { label } : undefined
 }

@@ -31,6 +31,16 @@ describe('clickOf', () => {
     ).toEqual({ label: 'Next page' })
   })
 
+  // "Export CSV" holds the word it shows while it runs, on top of its own.
+  it('takes the words a button shows, not those it hides', () => {
+    document.body.innerHTML =
+      '<button><span>Exporting…</span><span>Export CSV</span></button>'
+    const button = document.querySelector('button')
+    // jsdom draws nothing, so it cannot tell.
+    Object.defineProperty(button, 'innerText', { value: 'Export CSV\n' })
+    expect(clickOf(button)).toEqual({ label: 'Export CSV' })
+  })
+
   it.each(['button', 'menuitem', 'option', 'radio', 'switch', 'tab'])(
     'counts a control with the role %s',
     (role) => {
@@ -46,7 +56,7 @@ describe('clickOf', () => {
     ).toEqual({ destination: '/address/:address' })
     expect(
       clicked('<a href="https://etherscan.io/tx/0x1" data-hit>My tx</a>'),
-    ).toEqual({ destination: 'https://etherscan.io' })
+    ).toEqual({ destination: 'external' })
   })
 
   it('leaves the text of a link that acts as an option out too', () => {

@@ -5,7 +5,6 @@ import {
   UNKNOWN_PAGE,
   cleanLabel,
   destinationOf,
-  majorVersions,
   placeOf,
   referrerHost,
 } from './analytics-privacy'
@@ -143,8 +142,14 @@ describe('destinationOf', () => {
     ['?page=3', '/tcr/:chainId/:tcrAddress'],
     ['#history', '/tcr/:chainId/:tcrAddress'],
     ['/llms.txt', '/llms.txt'],
-    [`https://gnosisscan.io/address/${PERSON}`, 'https://gnosisscan.io'],
     ['https://court.kleros.io/cases/123?ref=me', 'https://court.kleros.io'],
+    ['https://kleros.io/', 'https://kleros.io'],
+    ['https://cdn.kleros.link/ipfs/Qm/a.pdf', 'https://cdn.kleros.link'],
+    // An entry's own website would tell which entry was being read.
+    ['https://aave.com/markets', 'external'],
+    [`https://gnosisscan.io/address/${PERSON}`, 'external'],
+    ['https://kleros.io.evil.example/', 'external'],
+    ['https://notkleros.io/', 'external'],
     ['mailto:someone@example.org', 'mailto:'],
     ['blob:https://curate.kleros.io/8a6e', 'blob:'],
     ['https://', UNKNOWN_PAGE],
@@ -189,17 +194,5 @@ describe('cleanLabel', () => {
 
   it('is short, whatever it is given', () => {
     expect(cleanLabel('word '.repeat(1000)).length).toBeLessThanOrEqual(60)
-  })
-})
-
-describe('majorVersions', () => {
-  it('leaves the browser and its major version', () => {
-    expect(
-      majorVersions(
-        'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.7499.41 Safari/537.36',
-      ),
-    ).toBe(
-      'Mozilla/5 (Macintosh; Intel Mac OS X 10) AppleWebKit/537 (KHTML, like Gecko) Chrome/143 Safari/537',
-    )
   })
 })

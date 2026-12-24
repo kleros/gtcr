@@ -91,17 +91,21 @@ export const placeOf = (pathname: string): Place => {
   return { page: UNKNOWN_PAGE }
 }
 
+/** Kleros's own sites, the only others a link may name. */
+const OWN_SITE = /(?:^|\.)kleros\.(?:io|builders|link)$/
+
 /**
- * Where a link leads: the route on this site, the host alone elsewhere, and
- * for a link that opens no page (mailto:, blob:) only what kind it is.
+ * Where a link leads: the route on this site, the host on another of
+ * Kleros's. Anyone else's site is only said to be one: an entry links to its
+ * own website, and that name would tell which entry was being read. A link
+ * that opens no page (mailto:, blob:) says what kind it is.
  */
 export const destinationOf = (href: string, from: string): string => {
   try {
     const url = new URL(href, from)
     if (!/^https?:$/.test(url.protocol)) return url.protocol
-    return url.origin === new URL(from).origin
-      ? placeOf(url.pathname).page
-      : url.origin
+    if (url.origin === new URL(from).origin) return placeOf(url.pathname).page
+    return OWN_SITE.test(url.hostname) ? url.origin : 'external'
   } catch {
     return UNKNOWN_PAGE
   }
@@ -115,6 +119,10 @@ export const referrerHost = (referrer: string): string | undefined => {
     return undefined
   }
 }
+
+/** Whether a request carries Do Not Track or Global Privacy Control. */
+export const asksNotToBeTracked = (headers: Headers): boolean =>
+  headers.get('dnt') === '1' || headers.get('sec-gpc') === '1'
 
 const LABEL_MAX = 60
 /** A hash or an id, whatever its format. No word of the app is this long. */
@@ -140,7 +148,3 @@ export const cleanLabel = (text: string): string =>
     )
     .join(' ')
     .slice(0, LABEL_MAX)
-
-/** Versions cut to the major one, as in Chrome/143 for Chrome/143.0.7499.41. */
-export const majorVersions = (userAgent: string): string =>
-  userAgent.replace(/(\d+)(?:[._]\d+)+/g, '$1')

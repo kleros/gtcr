@@ -4,13 +4,7 @@ import {
   type PostHogConfig,
 } from 'posthog-js/dist/module.slim.no-external'
 import type { AnalyticsEvent } from './analytics'
-import {
-  APP,
-  RELAY_PATH,
-  majorVersions,
-  placeOf,
-  referrerHost,
-} from './analytics-privacy'
+import { APP, RELAY_PATH, placeOf, referrerHost } from './analytics-privacy'
 
 /*
  * The one file that knows the analytics service, PostHog (EU cloud): to
@@ -75,6 +69,9 @@ export const minimise = (
   const { page, chain } = all.page
     ? { page: String(all.page), chain: all.chain }
     : placeOf(window.location.pathname)
+  // PostHog forgets the browser's name before it could tell an agent's.
+  const actor = all.$browser_type === 'bot' ? 'agent' : 'human'
+  const version = Math.trunc(all.$browser_version) || undefined
   return {
     uuid: event.uuid,
     event: event.event,
@@ -84,17 +81,23 @@ export const minimise = (
         KEPT.filter((name) => name in all).map((name) => [name, all[name]]),
       ),
       app: APP,
-      // PostHog forgets the browser's name before it could tell an agent's.
-      actor: all.$browser_type === 'bot' ? 'agent' : 'human',
+      actor,
       chain,
       $pathname: page,
       $current_url: `${window.location.origin}${page}`,
       ...(left &&
         '$prev_pageview_duration' in all && { $prev_pageview_pathname: left }),
       $referring_domain: referrerHost(document.referrer) ?? '$direct',
-      $browser_version: Math.trunc(all.$browser_version) || undefined,
+      $browser_version: version,
       // PostHog mixes it into the visitor's id for the day, then deletes it.
-      $raw_user_agent: majorVersions(String(all.$raw_user_agent)),
+      // Made of the facts above, because a phone's own can name its model.
+      $raw_user_agent: [
+        actor,
+        all.$browser,
+        version,
+        all.$os,
+        all.$device_type,
+      ].join(' '),
       // No profile of anyone is made, and no place is worked out from the
       // address the event came from.
       $process_person_profile: false,

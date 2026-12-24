@@ -2,6 +2,7 @@ import {
   ANALYTICS_HOSTS,
   INGESTION,
   RELAY_PATH,
+  asksNotToBeTracked,
   referrerHost,
 } from '../../src/utils/analytics-privacy.ts'
 
@@ -42,6 +43,10 @@ export default async (
     referrerHost(headers.get('origin') ?? '') !== hostname
   )
     return refuse(404)
+  // The app asks the browser this too, but an extension or a proxy may add
+  // only the header: the event ends here. PostHog's client would send it
+  // again if the answer were 204.
+  if (asksNotToBeTracked(headers)) return new Response(null, { status: 200 })
   if (Number(headers.get('content-length')) > MAX_BYTES) return refuse(413)
   const body = await request.arrayBuffer()
   if (body.byteLength > MAX_BYTES) return refuse(413)

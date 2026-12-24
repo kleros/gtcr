@@ -3,6 +3,7 @@ import {
   APP,
   INGESTION,
   UNKNOWN_PAGE,
+  asksNotToBeTracked,
   placeOf,
 } from '../../src/utils/analytics-privacy.ts'
 
@@ -14,8 +15,9 @@ import {
  *
  * Netlify runs it only for what the config below lets through: AI agents,
  * AI crawlers, scripts, and whatever names itself unclearly or not at all.
- * People never set it off, and no IP address is sent, not even an agent's.
- * docs/analytics.md says how to check the gate and when to narrow it.
+ * What may be a person's browser among those last two is left out, and no IP
+ * address is sent, not even an agent's. docs/analytics.md says how to check
+ * the gate and when to narrow it.
  */
 
 declare const Netlify: { env: { get(name: string): string | undefined } }
@@ -35,16 +37,22 @@ const agentLog = (
   const { page, chain, registry } = placeOf(pathname)
   if (!key || !ANALYTICS_HOSTS.includes(hostname) || page === UNKNOWN_PAGE)
     return
+  if (asksNotToBeTracked(headers)) return
 
   const header = (name: string) =>
     (headers.get(name) ?? '').slice(0, MAX_HEADER)
   const category = header('netlify-agent-category')
+  const accept = header('accept')
   const signed = headers.has('signature-agent')
-  // A browser opening a page counts itself (src/utils/analytics.ts), and
-  // whoever is using it can say no there: a rare one Netlify cannot name is
-  // left to that. An agent that says what it is, or signs, is counted here.
-  const named = signed || /^(?:ai-agent|crawler)/.test(category)
-  if (!named && headers.get('sec-fetch-mode') === 'navigate') return
+  // Netlify does not know what this is, and it asks for the page as a browser
+  // does (the second way is for those too old for the first): a person may be
+  // using it. A browser counts itself (src/utils/analytics.ts), and there
+  // they can say no.
+  const isProgram = signed || /^(?:ai-agent|crawler|tooling)/.test(category)
+  const asksAsABrowser =
+    headers.get('sec-fetch-mode') === 'navigate' ||
+    accept.includes('application/xhtml+xml')
+  if (!isProgram && asksAsABrowser) return
 
   const userAgent = header('user-agent')
   context.waitUntil(
@@ -64,7 +72,7 @@ const agentLog = (
           $pathname: page,
           $current_url: `https://${hostname}${page}`,
           method,
-          accept: header('accept'),
+          accept,
           agent_category: category,
           // Said, not checked: anyone can send the header.
           signature_agent_present: signed,
