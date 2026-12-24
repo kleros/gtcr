@@ -62,10 +62,7 @@ const Brand = styled.a`
 
   b {
     color: var(--color-text);
-    font-family: var(--font-display);
-    font-size: 15px;
-    font-weight: 600;
-    letter-spacing: -0.01em;
+    font-weight: 500;
   }
 
   &&:hover {

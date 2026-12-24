@@ -1,10 +1,12 @@
 import React from 'react'
-import styled from 'styled-components'
+import { Link } from 'react-router-dom'
+import styled, { css } from 'styled-components'
+import { CurateIcon } from 'components/curate/icons'
 import TelegramIcon from 'assets/icons/telegram.svg'
 import BugIcon from 'assets/icons/bug.svg'
 import EthIcon from 'assets/icons/eth.svg'
 
-/* The help menu: glass rows like SelectMenu's, external links only. */
+/* The help menu: rows like SelectMenu's. The guide first, then outside help. */
 const Container = styled.div`
   display: flex;
   flex-direction: column;
@@ -13,7 +15,7 @@ const Container = styled.div`
   padding: 6px;
 `
 
-const ListItem = styled.a`
+const row = css`
   display: flex;
   align-items: center;
   gap: 10px;
@@ -46,6 +48,14 @@ const ListItem = styled.a`
   }
 `
 
+const GuideRow = styled(Link)`
+  ${row}
+`
+
+const OutsideRow = styled.a`
+  ${row}
+`
+
 const Icon = styled.svg`
   width: 16px;
   height: 16px;
@@ -54,23 +64,51 @@ const Icon = styled.svg`
   transition: fill var(--motion);
 `
 
-const ITEMS = [
+const OUTSIDE = [
   {
-    text: 'Get Help',
+    text: 'Ask on Telegram',
     Icon: TelegramIcon,
     url: 'https://t.me/KlerosCurate',
   },
   {
-    text: 'Report a Bug',
+    text: 'Report a bug',
     Icon: BugIcon,
     url: 'https://github.com/kleros/gtcr/issues',
   },
   {
-    text: "Crypto Beginner's Guide",
+    text: 'What a wallet is',
     Icon: EthIcon,
     url: 'https://ethereum.org/wallets/',
   },
 ]
+
+/*
+ * The rows, for the bar's Help menu and, on phones, for the menu that takes
+ * its place there: menu items in the one, plain links in the other.
+ */
+export const HelpRows = ({ menu = false }: { menu?: boolean }) => {
+  const item = menu ? ({ role: 'menuitem', tabIndex: -1 } as const) : {}
+  return (
+    <>
+      <GuideRow to="/guide" {...item}>
+        <CurateIcon name="policy" size={16} />
+        How Curate works
+      </GuideRow>
+      {OUTSIDE.map(({ text, Icon: Glyph, url }) => (
+        <OutsideRow
+          href={url}
+          key={text}
+          target="_blank"
+          rel="noopener noreferrer"
+          {...item}
+        >
+          <Icon as={Glyph} aria-hidden />
+          {text}
+        </OutsideRow>
+      ))}
+    </>
+  )
+}
 
 /*
  * A menu of links: the Help button announces one, and ui/Dropdown gives
@@ -79,19 +117,7 @@ const ITEMS = [
  */
 const Help: React.FC = () => (
   <Container role="menu" aria-label="Help">
-    {ITEMS.map((item) => (
-      <ListItem
-        href={item.url}
-        key={item.text}
-        target="_blank"
-        rel="noopener noreferrer"
-        role="menuitem"
-        tabIndex={-1}
-      >
-        <Icon as={item.Icon} />
-        {item.text}
-      </ListItem>
-    ))}
+    <HelpRows menu />
   </Container>
 )
 

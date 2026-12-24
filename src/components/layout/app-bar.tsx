@@ -14,10 +14,10 @@ import { useAppKit } from '@reown/appkit/react'
 import { NETWORKS_INFO } from 'config/networks'
 import { SUPPORTED_CHAINS } from 'config/chains'
 import Identicon from 'components/identicon'
-import CurateWordmark from 'assets/images/curate-v2-wordmark.svg'
+import CurateMark from 'assets/images/curate-mark.svg'
 import AppMenu from 'components/layout/app-menu'
-import Help from 'components/layout/help'
-import ThemeMenu from 'components/layout/theme-menu'
+import Help, { HelpRows } from 'components/layout/help'
+import ThemeMenu, { ThemeSwitch } from 'components/layout/theme-menu'
 import { SiteSearchButton, useSiteSearch } from 'components/layout/site-search'
 import {
   BarAccountAddress,
@@ -47,8 +47,9 @@ import { saveChainId, useLaunchChainId, useSavedChainId } from './launch-chain'
  * fill of the page's own colour and a hairline bottom edge. It
  * never floats or turns into a pill. Logo, primary navigation (search's
  * magnifier first inside it; ⌘K anywhere), chain chip, Connect (or the
- * account pill), theme menu, help. On phones the navigation moves under the
- * menu button and the magnifier stays in the bar, beside the logo.
+ * account pill), theme menu, help. On phones the navigation, the theme and
+ * the help move under the menu button, which leaves the bar the name and the
+ * three things a phone reader reaches for: search, the chain, the wallet.
  */
 const Container = styled.header`
   position: sticky;
@@ -114,9 +115,9 @@ const LeftGroup = styled.div`
 `
 
 /*
- * Phones: the pill, and the magnifier inside it, fold away, so the
- * magnifier stands in the bar beside the logo; search stays one tap away.
- * Elsewhere the pill's own magnifier is the one.
+ * Phones: the pill, and the magnifier inside it, fold away, so a magnifier
+ * leads the bar's controls; search stays one tap away. Elsewhere the pill's
+ * own magnifier is the one.
  */
 const PhoneSearch = styled.span`
   display: none;
@@ -157,8 +158,43 @@ const MobileNavMenu = styled.nav`
   display: flex;
   flex-direction: column;
   gap: 2px;
-  min-width: 220px;
+  min-width: 252px;
   padding: 6px;
+`
+
+/* On phones the theme and the help live in the menu; elsewhere in the bar. */
+const BarExtras = styled.span`
+  display: contents;
+
+  @media (max-width: 600px) {
+    display: none;
+  }
+`
+
+const MenuExtras = styled.div`
+  display: none;
+
+  @media (max-width: 600px) {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    padding: 6px;
+    border-top: 1px solid var(--glass-border);
+  }
+`
+
+/* The theme's row: its name where the links start, the choices at the end. */
+const MenuTheme = styled.div`
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  min-height: 44px;
+  padding: 0 4px 0 12px;
+  color: var(--color-muted);
+  font-size: var(--fs-small);
+  line-height: var(--lh-small);
+  font-weight: 500;
 `
 
 /* Phone menu rows; the current section sits on the selectors' thumb. */
@@ -188,45 +224,57 @@ const MobileMenuLink = styled(Link)<{ $active?: boolean }>`
   }
 `
 
+/*
+ * The logo, exactly as Kleros draws it, and the name beside it in capitals.
+ * Only the logo is the brand: the name was once a drawing nearly three times
+ * as wide as the logo, thin and spaced until it read letter by letter. The
+ * capitals stay, since they make it a name and not one more menu word, now in
+ * the page's own face: a third of the logo's height, with strokes as heavy as
+ * its lines, spaced like the page's labels.
+ * 36px, so the logo sits level with the bar's 38px controls.
+ */
 const LogoLink = styled(Link)`
   display: flex;
   align-items: center;
+  flex: 0 0 auto;
+  gap: 10px;
   color: var(--color-text);
+  font-family: var(--font-sans);
+  font-size: 17px;
+  line-height: 1;
+  font-weight: 500;
+  white-space: nowrap;
+  text-decoration: none;
   transition: opacity var(--motion);
 
-  /* The logo dims; it never takes the link colour the global a:hover rule
-     would give it (that rule outranks the colour above). */
+  /* The logo dims; it never takes the link colour or line the global
+     a:hover rule would give it (that rule outranks the colour above). */
   &:hover {
     color: var(--color-text);
+    text-decoration: none;
     opacity: 0.8;
   }
 
-  /* 40px tall, the size Kleros v2 gives its header logo: a 40px mark and
-     16px capitals. */
   svg {
     display: block;
     flex: 0 0 auto;
-    height: 40px;
+    height: 36px;
     width: auto;
   }
+`
 
-  /* Phones: keep only the hexagon mark (the first 36 of 145 units). */
-  @media (max-width: 600px) {
-    width: 36px;
-    overflow: hidden;
-
-    svg {
-      width: 145px;
-      max-width: none;
-    }
-  }
+/* The space after the last letter is not part of the word. */
+const LogoName = styled.span`
+  margin-right: -0.1em;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
 `
 
 /*
  * The tag gives way where the bar is tight, as the chain chip's name does:
  * between 901 and 1099px the nav is back but the room beside the logo is
  * not (the tag slid under the nav), and on narrow tablets it pushed the
- * bar's last controls off the screen. Phones show only the logo's mark.
+ * bar's last controls off the screen.
  */
 const StakeTag = styled.span`
   margin-left: 8px;
@@ -478,53 +526,60 @@ const AppBar = () => {
   const account =
     web3Context.active && web3Context.account ? web3Context.account : null
 
+  const { pathname } = location
+  const menuLinks: { to: string; label: string; current: boolean }[] = [
+    { to: '/', label: 'Dashboard', current: isDashboard },
+    { to: '/review', label: 'Review', current: isReview },
+    {
+      to: '/browse',
+      label: 'Browse',
+      current: isBrowse || pathname.startsWith('/tcr/'),
+    },
+    {
+      to: `/launch/${launchChainId}`,
+      label: 'Launch a list',
+      current:
+        pathname.startsWith('/launch') || pathname.startsWith('/factory'),
+    },
+    ...(account
+      ? [
+          {
+            to: `/address/${account}`,
+            label: 'Your profile',
+            current:
+              pathname.toLowerCase() === `/address/${account}`.toLowerCase(),
+          },
+        ]
+      : []),
+  ]
+
   const mobileMenuOverlay = (
-    <MobileNavMenu aria-label="Main">
-      <MobileMenuLink
-        to="/"
-        $active={location.pathname === '/'}
-        onClick={() => setMobileMenuOpen(false)}
-      >
-        Dashboard
-      </MobileMenuLink>
-      <MobileMenuLink
-        to="/review"
-        $active={location.pathname === '/review'}
-        onClick={() => setMobileMenuOpen(false)}
-      >
-        Review
-      </MobileMenuLink>
-      <MobileMenuLink
-        to="/browse"
-        $active={
-          location.pathname === '/browse' ||
-          location.pathname.startsWith('/tcr/')
-        }
-        onClick={() => setMobileMenuOpen(false)}
-      >
-        Browse
-      </MobileMenuLink>
-      <MobileMenuLink
-        to={`/launch/${launchChainId}`}
-        $active={
-          location.pathname.startsWith('/launch') ||
-          location.pathname.startsWith('/factory')
-        }
-        onClick={() => setMobileMenuOpen(false)}
-        onMouseEnter={warmFactory}
-      >
-        Launch a list
-      </MobileMenuLink>
-      {account && (
-        <MobileMenuLink
-          to={`/address/${account}`}
-          $active={location.pathname.startsWith('/address/')}
-          onClick={() => setMobileMenuOpen(false)}
-        >
-          Your profile
-        </MobileMenuLink>
-      )}
-    </MobileNavMenu>
+    <>
+      <MobileNavMenu aria-label="Main">
+        {menuLinks.map(({ to, label, current }) => (
+          <MobileMenuLink
+            key={label}
+            to={to}
+            $active={current}
+            aria-current={current ? 'page' : undefined}
+            onMouseEnter={to.startsWith('/launch') ? warmFactory : undefined}
+          >
+            {label}
+          </MobileMenuLink>
+        ))}
+      </MobileNavMenu>
+      {/* Trying a theme leaves the menu open: the page behind it shows how
+          each looks. */}
+      <MenuExtras onClick={(event) => event.stopPropagation()}>
+        <MenuTheme>
+          Theme
+          <ThemeSwitch />
+        </MenuTheme>
+      </MenuExtras>
+      <MenuExtras>
+        <HelpRows />
+      </MenuExtras>
+    </>
   )
 
   return (
@@ -552,15 +607,16 @@ const AppBar = () => {
             </Dropdown>
           </MobileMenuWrapper>
           <LogoLink to="/" aria-label="Kleros Curate, dashboard">
-            <CurateWordmark aria-hidden />
+            <CurateMark aria-hidden />
+            <LogoName>Curate</LogoName>
             {isPermanent && <StakeTag>Stake</StakeTag>}
           </LogoLink>
-          <PhoneSearch>
-            <SiteSearchButton place="bar" onClick={search.show} />
-          </PhoneSearch>
         </LeftGroup>
         <AppMenu onSearch={search.show} />
         <RightGroup>
+          <PhoneSearch>
+            <SiteSearchButton place="bar" onClick={search.show} />
+          </PhoneSearch>
           {showChainMenu && (
             <ChainSlot>
               <SelectMenu<string>
@@ -601,24 +657,26 @@ const AppBar = () => {
               <ConnectLabel>Connect</ConnectLabel>
             </BarConnectButton>
           )}
-          <ThemeMenu />
-          <Dropdown
-            trigger={['click']}
-            visible={helpDropdownOpen}
-            onVisibleChange={setHelpDropdownOpen}
-            placement="bottomRight"
-            overlay={<Help />}
-          >
-            <BarIconButton
-              type="button"
-              aria-label="Help"
-              aria-haspopup="menu"
-              aria-expanded={helpDropdownOpen}
-              title="Help"
+          <BarExtras>
+            <ThemeMenu />
+            <Dropdown
+              trigger={['click']}
+              visible={helpDropdownOpen}
+              onVisibleChange={setHelpDropdownOpen}
+              placement="bottomRight"
+              overlay={<Help />}
             >
-              <CurateIcon name="help" size={19} />
-            </BarIconButton>
-          </Dropdown>
+              <BarIconButton
+                type="button"
+                aria-label="Help"
+                aria-haspopup="menu"
+                aria-expanded={helpDropdownOpen}
+                title="Help"
+              >
+                <CurateIcon name="help" size={19} />
+              </BarIconButton>
+            </Dropdown>
+          </BarExtras>
         </RightGroup>
       </Row>
       {search.dialog}

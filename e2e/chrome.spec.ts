@@ -62,7 +62,28 @@ test.describe('navigation', () => {
 })
 
 test.describe('theme', () => {
-  test('a chosen theme applies at once and is kept', async ({ page }) => {
+  test('phones choose the theme in the menu, which stays open', async ({
+    page,
+    isMobile,
+  }) => {
+    test.skip(!isMobile, 'the bar holds the theme menu elsewhere (next test)')
+    await page.goto('/browse')
+    await page.getByRole('button', { name: 'Open menu' }).click()
+    await page.getByRole('radio', { name: 'Light' }).click()
+    await expect(page.locator('body')).toHaveAttribute('data-theme', 'light')
+    await expect(
+      page.getByRole('link', { name: 'How Curate works' }),
+    ).toBeVisible()
+
+    await page.reload()
+    await expect(page.locator('body')).toHaveAttribute('data-theme', 'light')
+  })
+
+  test('a chosen theme applies at once and is kept', async ({
+    page,
+    isMobile,
+  }) => {
+    test.skip(isMobile, 'phones choose it in the menu (test above)')
     await page.goto('/browse')
     const menu = page.getByRole('combobox', { name: /^Theme:/ })
     await menu.click()

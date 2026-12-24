@@ -1,5 +1,5 @@
 import React from 'react'
-import { fireEvent, screen, waitFor } from '@testing-library/react'
+import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
 import { renderWithProviders } from 'test/render'
@@ -88,5 +88,61 @@ describe('AppBar search', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Close' }))
 
     await waitFor(() => expect(bar).toHaveFocus())
+  })
+})
+
+/*
+ * Phones fold the navigation, the theme and the help under one button. jsdom
+ * applies no media queries, so that button and its panel count as hidden.
+ */
+describe('AppBar on a phone', () => {
+  /** Opens the menu; its panel is the button's neighbour (ui/Dropdown). */
+  const openMenu = () => {
+    const button = screen.getByRole('button', {
+      name: 'Open menu',
+      hidden: true,
+    })
+    fireEvent.click(button)
+    const panel = button.nextElementSibling
+    if (!(panel instanceof HTMLElement)) throw new Error('No menu')
+    expect(panel).toHaveAttribute('aria-hidden', 'false')
+    return panel
+  }
+  const link = (panel: HTMLElement, name: string) =>
+    within(panel).getByRole('link', { name, hidden: true })
+
+  it('names the site beside its logo', () => {
+    renderWithProviders(<AppBar />)
+    const home = screen.getByRole('link', { name: 'Kleros Curate, dashboard' })
+    expect(home).toHaveTextContent('Curate')
+    expect(home.querySelector('svg')).toBeInTheDocument()
+  })
+
+  it('marks the section the reader is in', () => {
+    renderWithProviders(<AppBar />, { route: '/review' })
+    const panel = openMenu()
+    expect(link(panel, 'Review')).toHaveAttribute('aria-current', 'page')
+    expect(link(panel, 'Browse')).not.toHaveAttribute('aria-current')
+  })
+
+  it('stays open while themes are tried', () => {
+    renderWithProviders(<AppBar />)
+    const panel = openMenu()
+    const light = within(panel).getByRole('radio', {
+      name: 'Light',
+      hidden: true,
+    })
+    fireEvent.click(light)
+    expect(light).toHaveAttribute('aria-checked', 'true')
+    expect(panel).toHaveAttribute('aria-hidden', 'false')
+  })
+
+  it('leads to the guide, and closes on the way', () => {
+    renderWithProviders(<AppBar />)
+    const panel = openMenu()
+    const guide = link(panel, 'How Curate works')
+    expect(guide).toHaveAttribute('href', '/guide')
+    fireEvent.click(guide)
+    expect(panel).toHaveAttribute('aria-hidden', 'true')
   })
 })
