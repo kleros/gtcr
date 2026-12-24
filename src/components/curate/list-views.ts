@@ -1,3 +1,4 @@
+import type React from 'react'
 import type { StatusTone } from './primitives'
 import { FILTER_KEYS } from 'utils/filters'
 
@@ -13,6 +14,8 @@ export interface ListView {
   /** The status filters it turns on; none for every entry. */
   filters: string[]
   tone?: StatusTone
+  /** A mark before the label, where a dot is not what it needs. */
+  icon?: React.ReactNode
   /** How many entries it holds; none while unknown. */
   count?: number
   /** The count is a lower bound: "1,000+". */

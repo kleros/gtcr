@@ -1,7 +1,7 @@
 import React, { useLayoutEffect, useRef } from 'react'
 import styled from 'styled-components'
 import { Link } from 'react-router-dom'
-import { StatusDot } from './primitives'
+import { SkeletonBlock, StatusDot } from './primitives'
 import type { ListView } from './list-views'
 
 /*
@@ -109,6 +109,7 @@ export const ViewTabs = ({
   current,
   searchOf,
   label = 'Status',
+  counting = false,
 }: {
   views: ListView[]
   /** The current view's key. */
@@ -117,6 +118,8 @@ export const ViewTabs = ({
   searchOf: (view: ListView) => string
   /** What the tabs choose, for a screen reader. */
   label?: string
+  /** The counts are on their way: each tab keeps the place of its own. */
+  counting?: boolean
 }) => {
   const row = useRef<HTMLUListElement>(null)
   // A link into a view further along starts with its tab in sight. Only
@@ -148,7 +151,11 @@ export const ViewTabs = ({
               {view.tone && !!view.count && (
                 <StatusDot $tone={view.tone} aria-hidden />
               )}
+              {view.icon}
               {view.label}
+              {counting && view.count === undefined && (
+                <SkeletonBlock $height="10px" style={{ width: 20 }} />
+              )}
               {view.count !== undefined && (
                 <b>
                   {integer.format(view.count)}

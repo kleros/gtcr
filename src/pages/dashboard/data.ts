@@ -111,7 +111,10 @@ const LREGISTRY_FIELDS = `
   registrationMetaEvidence {
     uri
   }
-  requests(limit: 1, order_by: [{ submissionTime: asc }]) {
+  firstRequest: requests(limit: 1, order_by: [{ submissionTime: asc }]) {
+    submissionTime
+  }
+  lastRequest: requests(limit: 1, order_by: [{ submissionTime: desc }]) {
     submissionTime
   }
 `
@@ -454,6 +457,9 @@ const PERMANENT_DASHBOARD_QUERY = gql`
       numberOfDisputed
       submissionMinDeposit
       submissionPeriod
+      lastEntry: items(first: 1, orderBy: createdAt, orderDirection: desc) {
+        createdAt
+      }
       arbitrationSettings(first: 1, orderBy: timestamp, orderDirection: desc) {
         arbitratorExtraData
         metaEvidenceURI
@@ -654,6 +660,8 @@ interface DashboardRequestRow {
 interface PermanentRegistryRow extends SubgraphRegistry {
   submissionMinDeposit?: string
   createdAt?: string | number
+  /** Its newest entry, when it has one. */
+  lastEntry?: { createdAt?: string | number }[]
 }
 
 /** A permanent submission row. */
@@ -1128,8 +1136,8 @@ const normalizeEnvio = (payload: any, chainId: number): NormalizedChain => {
         toNumber(registry.numberOfChallengedClearing),
       // Envio does not expose registry deployment time. The first request is
       // the closest indexed creation signal available for legacy registries.
-      createdAt: toNumber(registry.requests?.[0]?.submissionTime),
-      lastActivityAt: 0,
+      createdAt: toNumber(registry.firstRequest?.[0]?.submissionTime),
+      lastActivityAt: toNumber(registry.lastRequest?.[0]?.submissionTime),
       trustStatus: verifiedAddresses.has(address) ? 'verified' : 'unverified',
     })
   }
@@ -1261,7 +1269,7 @@ const normalizePermanent = (
           registry.arbitrationSettings?.[0]?.arbitratorExtraData,
         metaEvidenceURI: registry.arbitrationSettings?.[0]?.metaEvidenceURI,
         createdAt: toNumber(registry.createdAt),
-        lastActivityAt: toNumber(registry.createdAt),
+        lastActivityAt: toNumber(registry.lastEntry?.[0]?.createdAt),
         trustStatus: verifiedRegistryAddresses.has(address)
           ? ('verified' as TrustStatus)
           : ('unverified' as TrustStatus),

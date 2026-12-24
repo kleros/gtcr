@@ -1,30 +1,25 @@
 import React, { useMemo, useState } from 'react'
 import styled from 'styled-components'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link } from 'react-router-dom'
 import {
   ChainChip,
   SegmentedControl,
   SkeletonBlock,
   Small,
-  Table,
   TableScroller,
-  VisuallyHidden,
 } from 'components/curate/primitives'
 import { CurateIcon } from 'components/curate/icons'
-import { VerifiedBadge } from 'components/curate/verified-badge'
-import { KindTag } from 'components/curate/stake-tag'
-import ChainLogo from 'components/chain-logo'
-import { Avatar as ListLogo } from 'pages/browse/avatar'
+import {
+  Count,
+  ListCell,
+  ListsGrid,
+  OpenCount,
+  useRowLink,
+} from 'components/curate/lists-grid'
 import { formatInt } from './board-rows'
 import { SectionHead, SectionTitle } from './section'
 import type { DashboardRegistry } from './types'
-import {
-  chainInfo,
-  entryCount,
-  newestVerified,
-  registryHref,
-  sortRegistries,
-} from './view'
+import { entryCount, mostActive, newestVerified } from './view'
 
 /*
  * The lists, as one table with two readings: the most active, and the ones
@@ -80,91 +75,6 @@ const All = styled(Link)`
   }
 `
 
-/*
- * A phone keeps the name, the entries and what is open: the chain goes under
- * the name, and nothing hides behind a sideways scroll.
- */
-const Lists = styled(Table)`
-  tbody td {
-    height: 56px;
-    font-size: 14px;
-  }
-
-  [data-phone] {
-    display: none;
-  }
-
-  @media (max-width: 720px) {
-    min-width: 0;
-    table-layout: fixed;
-
-    [data-wide] {
-      display: none;
-    }
-
-    th.num,
-    td.num {
-      width: 72px;
-      padding: 0 14px 0 4px;
-    }
-
-    th:first-child,
-    td:first-child {
-      padding: 0 4px 0 14px;
-    }
-
-    [data-phone] {
-      display: inline-flex;
-    }
-  }
-`
-
-const Name = styled.div`
-  display: grid;
-  grid-template-columns: 34px minmax(0, 1fr);
-  align-items: center;
-  gap: 12px;
-`
-
-const NameLine = styled.span`
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  min-width: 0;
-
-  > a {
-    min-width: 0;
-    overflow: hidden;
-    color: var(--color-text);
-    font-weight: 500;
-    text-decoration: none;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-
-  > a:hover {
-    color: var(--color-primary);
-  }
-`
-
-const PhoneMeta = styled.span`
-  align-items: center;
-  gap: 6px;
-  color: var(--color-muted);
-  font-size: 12px;
-  line-height: 16px;
-`
-
-/** Nothing to count is a dash the eye passes over, not a column of zeros. */
-const Count = ({ value }: { value?: number }) =>
-  value ? (
-    <>{formatInt(value)}</>
-  ) : (
-    <span style={{ color: 'var(--color-faint)' }}>
-      {value === undefined ? '—' : '0'}
-    </span>
-  )
-
 export const ListsTable = ({
   lists,
   open,
@@ -176,7 +86,7 @@ export const ListsTable = ({
   lists: DashboardRegistry[]
   /**
    * What can be challenged on each list, by chain and address; without the
-   * challenge periods, a list's requests nobody has executed yet stand in.
+   * challenge periods, a list's open requests not in court stand in.
    */
   open?: Map<string, number>
   loading: boolean
@@ -184,13 +94,10 @@ export const ListsTable = ({
   /** Chains whose lists did not load ("Gnosis"). */
   missing?: string
 }) => {
-  const navigate = useNavigate()
+  const rowLink = useRowLink()
   const [reading, setReading] = useState<Reading>('active')
   const verified = useMemo(() => newestVerified(lists), [lists])
-  const active = useMemo(
-    () => sortRegistries(lists, 'activity').slice(0, ACTIVE_ROWS),
-    [lists],
-  )
+  const active = useMemo(() => mostActive(lists).slice(0, ACTIVE_ROWS), [lists])
   const since = reading === 'verified'
   const rows = since ? verified.slice(0, VERIFIED_ROWS) : active
   const columns = since ? 6 : 5
@@ -225,7 +132,7 @@ export const ListsTable = ({
         <SkeletonBlock $height="492px" />
       ) : (
         <TableScroller>
-          <Lists>
+          <ListsGrid>
             <thead>
               <tr>
                 <th>List</th>
@@ -241,84 +148,39 @@ export const ListsTable = ({
               </tr>
             </thead>
             <tbody>
-              {rows.map((registry) => {
-                const href = registryHref(registry)
-                const chain = chainInfo(registry.chainId)?.name
-                return (
-                  <tr
-                    key={registry.id}
-                    data-href={href}
-                    onClick={(event) => {
-                      // A click on the name is its link's alone, so Cmd or
-                      // Ctrl+click opens a tab and nothing else.
-                      if ((event.target as HTMLElement).closest('a, button'))
-                        return
-                      navigate(href)
-                    }}
-                  >
-                    <td>
-                      <Name>
-                        <ListLogo
-                          uri={registry.logoURI}
-                          seed={registry.address}
-                          size={34}
-                        />
-                        <div style={{ minWidth: 0 }}>
-                          <NameLine>
-                            <Link to={href} title={registry.title}>
-                              {registry.title}
-                            </Link>
-                            {registry.trustStatus === 'verified' && (
-                              <VerifiedBadge size={16} />
-                            )}
-                            <KindTag kind={registry.kind} />
-                          </NameLine>
-                          <PhoneMeta data-phone="">
-                            <ChainLogo chainId={registry.chainId} size={14} />
-                            {chain}
-                          </PhoneMeta>
-                        </div>
-                      </Name>
-                    </td>
+              {rows.map((registry) => (
+                <tr key={registry.id} {...rowLink(registry)}>
+                  <td>
+                    <ListCell registry={registry} />
+                  </td>
+                  <td data-wide="">
+                    <ChainChip chainId={registry.chainId} size="sm" />
+                  </td>
+                  {since && (
                     <td data-wide="">
-                      <ChainChip chainId={registry.chainId} size="sm" />
+                      <Small $muted>
+                        {registry.verifiedAt
+                          ? monthYear.format(registry.verifiedAt * 1000)
+                          : '—'}
+                      </Small>
                     </td>
-                    {since && (
-                      <td data-wide="">
-                        <Small $muted>
-                          {registry.verifiedAt
-                            ? monthYear.format(registry.verifiedAt * 1000)
-                            : '—'}
-                        </Small>
-                      </td>
-                    )}
-                    <td className="num">{formatInt(entryCount(registry))}</td>
-                    <td className="num">
-                      {registry.kind === 'permanent' ? (
-                        <span title="A Stake list is open to challenge at any time">
-                          <Count />
-                          <VisuallyHidden>
-                            open to challenge at any time
-                          </VisuallyHidden>
-                        </span>
-                      ) : (
-                        <Count
-                          value={
-                            open
-                              ? (open.get(
-                                  `${registry.chainId}:${registry.address}`,
-                                ) ?? 0)
-                              : registry.pendingCount
-                          }
-                        />
-                      )}
-                    </td>
-                    <td className="num" data-wide="">
-                      <Count value={registry.disputeCount} />
-                    </td>
-                  </tr>
-                )
-              })}
+                  )}
+                  <td className="num">{formatInt(entryCount(registry))}</td>
+                  <td className="num">
+                    <OpenCount
+                      registry={registry}
+                      value={
+                        open &&
+                        (open.get(`${registry.chainId}:${registry.address}`) ??
+                          0)
+                      }
+                    />
+                  </td>
+                  <td className="num" data-wide="">
+                    <Count value={registry.disputeCount} />
+                  </td>
+                </tr>
+              ))}
               {(missing || rows.length === 0) && (
                 <tr>
                   <td colSpan={columns}>
@@ -331,7 +193,7 @@ export const ListsTable = ({
                 </tr>
               )}
             </tbody>
-          </Lists>
+          </ListsGrid>
         </TableScroller>
       )}
     </section>

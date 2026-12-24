@@ -59,13 +59,15 @@ const Pill = styled.span`
   display: inline-flex;
   align-items: center;
   gap: 10px;
-  height: 32px;
-  padding: 0 14px 0 12px;
+  min-height: 32px;
+  padding: 5px 14px 5px 12px;
   border: 1px solid var(--glass-border);
-  border-radius: var(--radius-pill);
+  /* A pill on one line, a rounded box where a long message takes two. */
+  border-radius: 16px;
   background: var(--color-raised);
   color: var(--color-muted);
   font-size: 13px;
+  line-height: 20px;
   font-weight: 500;
 
   b {

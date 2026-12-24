@@ -33,10 +33,12 @@ import {
   scopedRulings,
   scopedSeries,
   scopedWins,
-  sortRegistries,
   toAmount,
   validChain,
   windowsPending,
+  byActivity,
+  mostActive,
+  openToChallenge,
 } from './view'
 
 const ETHEREUM = 1
@@ -854,19 +856,15 @@ describe('scopedSeries', () => {
   })
 })
 
-describe('sortRegistries', () => {
+describe('byActivity', () => {
   const lists = [
-    registry({
-      address: A,
-      title: 'Community',
-      itemCount: 900,
-      pendingCount: 1,
-    }),
+    registry({ address: A, title: 'Large', itemCount: 900 }),
     registry({
       address: B,
-      title: 'Verified',
-      trustStatus: 'verified',
+      title: 'In court',
       itemCount: 1,
+      pendingCount: 1,
+      disputeCount: 1,
     }),
     registry({
       address: C,
@@ -874,45 +872,42 @@ describe('sortRegistries', () => {
       kind: 'permanent',
       itemCount: 50,
       pendingCount: 40,
-      disputeCount: 1,
       lastActivityAt: 500,
     }),
     registry({
       address: D,
       title: 'Busy',
       pendingCount: 5,
+      disputeCount: 1,
       lastActivityAt: 100,
     }),
   ]
-  const titles = (sort: Parameters<typeof sortRegistries>[1]) =>
-    sortRegistries(lists, sort).map((list) => list.title)
 
-  it('leads with Verified lists by signal', () => {
-    expect(titles('signal')[0]).toBe('Verified')
-  })
-
-  it('ranks by open requests, a Stake list’s listed entries counting as none', () => {
-    expect(titles('activity')).toEqual([
+  it('ranks by what can be challenged, then court, then the latest request', () => {
+    expect([...lists].sort(byActivity).map((list) => list.title)).toEqual([
       'Busy',
-      'Community',
+      'In court',
       'Stake',
-      'Verified',
+      'Large',
     ])
   })
 
-  it('ranks by entries and by the latest activity', () => {
-    expect(titles('items')).toEqual(['Community', 'Stake', 'Busy', 'Verified'])
-    expect(titles('recent').slice(0, 2)).toEqual(['Stake', 'Busy'])
+  it('leaves the Kleros lists of lists, now or before, to Browse', () => {
+    const own = [
+      '0x5f688a4bac5e2787ef1d9de325831e537ee4cffa',
+      '0x2418d887d0d0fe03b793a6af4321fa488226a0b5',
+    ].map((address) => registry({ address, chainId: 100, pendingCount: 9 }))
+    expect(mostActive([...own, ...lists]).map((list) => list.title)).toEqual([
+      'Busy',
+      'In court',
+      'Stake',
+      'Large',
+    ])
   })
 
-  it('leaves the input as it was', () => {
-    sortRegistries(lists, 'items')
-    expect(lists.map((list) => list.title)).toEqual([
-      'Community',
-      'Verified',
-      'Stake',
-      'Busy',
-    ])
+  it('counts what can be challenged as the list’s own page does', () => {
+    // Five open, one of them in court; a Stake list has no requests.
+    expect(lists.map(openToChallenge)).toEqual([0, 0, 0, 4])
   })
 })
 

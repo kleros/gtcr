@@ -60,10 +60,8 @@ import {
   type RegistryFact,
   type RegistryParameter,
 } from 'components/curate/registry-header'
-import {
-  RegistryToolbar,
-  scrollToToolbar,
-} from 'components/curate/registry-toolbar'
+import { RegistryToolbar } from 'components/curate/registry-toolbar'
+import { scrollToToolbar } from 'components/curate/toolbar'
 import { ViewTabs } from 'components/curate/view-tabs'
 import {
   viewOf,

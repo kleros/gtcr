@@ -33,6 +33,7 @@ export interface DashboardRegistry {
   createdAt?: number
   /** True when createdAt is the list's creation block, false when it is only its first request. */
   createdAtExact?: boolean
+  /** Its latest request, or a Stake list's latest entry or challenge; 0 when it never had one. */
   lastActivityAt?: number
   trustStatus: TrustStatus
   /**

@@ -1,59 +1,28 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react'
-import styled, { css, keyframes } from 'styled-components'
+import styled from 'styled-components'
 import { Link, useSearchParams } from 'react-router-dom'
-import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import useDocumentHead from 'hooks/use-document-head'
 import useNow from 'hooks/use-now'
-import useStoredLayout from 'hooks/use-stored-layout'
-import { formatAbsolute, formatAgo } from 'utils/time'
-import type { EntryLine } from 'utils/entry-name'
-import ChainLogo from 'components/chain-logo'
-import { NETWORKS } from 'config/networks'
-import { countsAsVerifiedList } from 'components/curate/verified-rule'
-import { CurateIcon } from 'components/curate/icons'
+import { formatAgo } from 'utils/time'
 import {
   Button,
-  ChainChip,
   EmptyState,
-  Label,
   Page,
-  SearchField,
-  SegmentedControl,
   SelectMenu,
   SkeletonBlock,
   Small,
-  StatusDot,
   Surface,
-  ToggleGroup,
-  truncateMiddle,
-  type SegmentOption,
-  type StatusTone,
+  VisuallyHidden,
 } from 'components/curate/primitives'
-import { AnimatedNumber } from 'components/curate/motion/animated-number'
-import { reveal } from 'components/curate/motion/reveal'
-import { Pagination } from 'components/ui'
-import Tooltip from 'components/ui/Tooltip'
+import type { ListView } from 'components/curate/list-views'
+import { ViewTabs } from 'components/curate/view-tabs'
 import {
-  fetchDashboardData,
-  fetchTestnetDashboardData,
-  withTestnetLists,
-} from 'pages/dashboard/data'
+  Toolbar,
+  ToolbarEnd,
+  ToolbarSearch,
+  scrollToToolbar,
+} from 'components/curate/toolbar'
 import {
-  DASHBOARD_QUERY_KEY,
-  dashboardRefreshIn,
-  DASHBOARD_STALE_MS,
-  TESTNET_DASHBOARD_QUERY_KEY,
-  isLiveLoad,
-} from 'pages/dashboard/query'
-import { useSavedLoadsReady } from 'pages/dashboard/saved-load'
-import {
-  applyCreationTimes,
-  fetchRegistryCreationTimes,
-} from 'utils/registry-creation'
-import type { DashboardRegistry, RegistryKind } from 'pages/dashboard/types'
-import { TESTNET_CHAIN_IDS } from 'pages/dashboard/view'
-import {
-  COMMUNITY_EXPLANATION,
   COMMUNITY_LABEL,
   COMMUNITY_LISTS_LABEL,
   VERIFIED_EXPLANATION,
@@ -61,1184 +30,203 @@ import {
   VERIFIED_LISTS_LABEL,
   VerifiedBadge,
 } from 'components/curate/verified-badge'
-import { KindTag } from 'components/curate/stake-tag'
-import {
-  useVerifiedSets,
-  withVerified,
-} from 'components/curate/registry-shared-verified'
-import { useMediaQuery } from 'pages/guide/hooks'
-import { Avatar } from './avatar'
-import { entryKey, fetchEntryImages, type EntryRef } from './entry-images'
-import {
-  BROWSE_LAYOUT_OPTIONS,
-  browseLayout,
-  layoutFromView,
-  type BrowseLayout,
-} from './layout'
-import { useCompletedRegistries, useNamedRegistries } from './metadata'
+import { Pagination } from 'components/ui'
+import { formatInt } from 'pages/dashboard/board-rows'
+import { LoadStatePill, loadState } from 'pages/dashboard/live-pill'
+import { isLiveLoad } from 'pages/dashboard/query'
+import type { RegistryKind } from 'pages/dashboard/types'
+import { TESTNET_CHAIN_IDS } from 'pages/dashboard/view'
+import { ListRows, ListRowsSkeleton } from './lists'
+import { useCompletedRegistries } from './metadata'
+import { useLists } from './use-lists'
 import {
   KIND_OPTIONS,
   PAGE_SIZE,
   SORT_OPTIONS,
-  SUPPORTED_CHAIN_IDS,
   VERIFICATION_CHAIN_IDS,
-  activityTone,
   chainName,
-  entryCount,
   filterRegistries,
-  hasAddressTitle,
-  inScope,
-  openRequests,
   parseChains,
   parseKinds,
   parsePage,
   parseSort,
   parseTrust,
-  pendingLabel,
-  registryBlurb,
-  registryHref,
   scopeChainIds,
   scopeText,
-  shownCreation,
   sortRegistries,
   summarize,
   trustParam,
   verificationHref,
-  listOfListsHref,
-  verifiedShowcase,
   type BrowseSort,
   type TrustMode,
 } from './view'
 
 /*
- * Browse (/browse): every registry the indexers know, across chains. A
- * compact title, one panel of figures for the chosen chain scope, then the
- * explorer: which lists (Kleros Verified, Community or all) with what that
- * means, one toolbar row (search, type, sort, layout), the registries as
- * rows or cards, and pagination. Kleros Verified lists carry the
- * seal wherever they appear; Community lists carry no mark. The rail holds
- * the way to earn the badge and the latest requests. The chain is chosen in
+ * Browse (/browse): every list the indexers know, across chains. The figures
+ * of the chosen chains in one line, then which lists as tabs with their
+ * counts (Kleros Verified, Community or all) and what that means, one
+ * toolbar, and the lists as a table. The counts follow the search, so a name
+ * that is only a Community list shows where it is. The chain is chosen in
  * the app bar through ?chain. Every figure is read from the data.
  */
 
-const integer = new Intl.NumberFormat('en-US')
-const formatInt = (value: number) => integer.format(Math.round(value))
-
-const dateParts = new Intl.DateTimeFormat('en-US', {
-  day: 'numeric',
-  month: 'short',
-  year: 'numeric',
-  timeZone: 'UTC',
-})
-
-/**
- * "7 Sep 2026" (UTC), day first with the three-letter month. Not
- * utils/time formatDate: its en-GB format writes September as "Sept", which
- * breaks the three-letter rhythm of the created date.
- */
-const formatDay = (timestamp: number): string => {
-  const parts = Object.fromEntries(
-    dateParts
-      .formatToParts(new Date(timestamp * 1000))
-      .map((part) => [part.type, part.value]),
-  )
-  return `${parts.day} ${parts.month} ${parts.year}`
-}
-
-const pulse = keyframes`
-  0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--status-registered) 55%, transparent); }
-  70% { box-shadow: 0 0 0 8px transparent; }
-  100% { box-shadow: 0 0 0 0 transparent; }
-`
-
-const displayFigure = css`
-  color: var(--color-text);
-  font-family: var(--font-figure);
-  font-weight: 500;
-  font-variant-numeric: tabular-nums;
-  letter-spacing: -0.03em;
-`
-
-const ellipsis = css`
-  display: block;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-`
-
-/* ---------- Header ---------- */
-
-const Header = styled.header`
+const Head = styled.header`
   display: flex;
-  align-items: flex-end;
-  justify-content: space-between;
   flex-wrap: wrap;
-  gap: 16px 32px;
-
-  > * {
-    ${reveal}
-  }
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px 16px;
+  margin-bottom: 14px;
 `
 
 const Title = styled.h1`
   margin: 0;
   color: var(--color-text);
   font-family: var(--font-display);
-  font-size: clamp(36px, 1.6vw + 24px, 48px);
-  line-height: 1;
+  font-size: 32px;
+  line-height: 36px;
   font-weight: 500;
-  letter-spacing: -0.035em;
+  letter-spacing: -0.03em;
+
+  @media (max-width: 720px) {
+    font-size: 26px;
+    line-height: 32px;
+  }
 `
 
-const Lede = styled.p`
-  margin: 12px 0 0;
+/*
+ * The figures, a dot between them. A figure that starts a line has its dot in
+ * the strip that is clipped off, so no line begins with one.
+ */
+const Facts = styled.p`
+  display: flex;
+  flex: 1 0 100%;
+  flex-wrap: wrap;
+  align-items: center;
+  min-height: 24px;
+  margin: 0 0 0 -20px;
   color: var(--color-muted);
-  font-size: var(--fs-subheading);
+  font-size: var(--fs-body);
   line-height: 24px;
-`
-
-const LivePill = styled.span`
-  display: inline-flex;
-  align-items: center;
-  gap: 10px;
-  height: 32px;
-  padding: 0 14px 0 12px;
-  border: 1px solid var(--glass-border);
-  border-radius: var(--radius-pill);
-  background: var(--color-raised);
-  color: var(--color-muted);
-  font-size: var(--fs-small);
-  font-weight: 500;
-  white-space: nowrap;
-
-  /* The hover tone: --color-primary sits just under 4.5:1 on this raised
-     fill in dark; the hover tone clears it in every theme. */
-  b {
-    color: var(--color-primary-hover);
-    font-weight: 500;
-  }
-
-  /* Some indexer did not answer: the figures are partial, not live. The
-     longer line may wrap on a phone. */
-  &[data-partial] {
-    height: auto;
-    min-height: 32px;
-    padding-block: 5px;
-    white-space: normal;
-
-    b {
-      color: var(--color-warning);
-    }
-  }
-`
-
-/** The pulsing dot: only while the data is present and the last fetch worked. */
-const Pulse = styled.i`
-  flex: 0 0 auto;
-  width: 7px;
-  height: 7px;
-  border-radius: var(--radius-pill);
-  background: var(--status-registered);
-  animation: ${pulse} 2.4s infinite;
-
-  @media (prefers-reduced-motion: reduce) {
-    animation: none;
-  }
-`
-
-/* ---------- Figures ---------- */
-
-/*
- * One panel of figures for the chain scope. Kleros Verified leads, as a
- * count with the logos of its largest lists: most lists are Community lists
- * and always will be, so the verified ones are shown as the set that earned
- * the badge, never as a share of every list. The other counts follow as a
- * strip split by hairlines. Every figure appears once.
- */
-/*
- * The figures as three boxes in a row (round 8: "separate the first on the
- * left in a box 'Kleros Verified', then another 'Community', then the
- * rest"): Kleros Verified with its count and logos, on the page's lit rim;
- * Community lists; and the entries and open requests together. Below
- * 1100px Kleros Verified takes a row of its own; on phones they stack.
- */
-const FiguresRow = styled.section`
-  display: grid;
-  grid-template-columns: minmax(0, 1.5fr) minmax(0, 0.6fr) minmax(0, 1.1fr);
-  align-items: stretch;
-  gap: 16px;
-  margin-top: 28px;
-  ${reveal}
-
-  @media (max-width: 1100px) {
-    grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr);
-
-    > :first-of-type {
-      grid-column: 1 / -1;
-    }
-  }
-
-  @media (max-width: 720px) {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 12px;
-  }
-`
-
-const FigureBox = styled(Surface)<{ $silver?: boolean }>`
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  gap: 14px;
-  min-width: 0;
-  padding: 22px 26px;
-
-  /* Community (round 9): a lit edge too, in a neutral silver light rather
-     than Kleros's own blue, violet and amber, which stay the Verified box's,
-     so the two read apart and Kleros's colours keep their meaning. */
-  ${({ $silver }) =>
-    $silver &&
-    css`
-      border-color: transparent;
-      border-width: 1.5px;
-      background:
-        linear-gradient(var(--color-surface), var(--color-surface)) padding-box,
-        linear-gradient(
-            120deg,
-            color-mix(in srgb, var(--color-text) 46%, transparent),
-            color-mix(in srgb, var(--color-text) 8%, transparent) 40%,
-            color-mix(in srgb, var(--color-text) 30%, transparent) 72%,
-            color-mix(in srgb, var(--color-text) 10%, transparent)
-          )
-          border-box;
-    `}
-
-  @media (max-width: 720px) {
-    padding: 18px 16px;
-  }
-`
-
-/* Label on top, figure at the bottom, level with the strip beside it. */
-const VerifiedFigure = styled.div`
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  gap: 10px;
-  min-width: 0;
-`
-
-const FigureHead = styled.span`
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-`
-
-/* The figure and the logos' caption share the panel's bottom line, level
-   with the other figures. */
-const FigureLine = styled.div`
-  display: flex;
-  align-items: flex-end;
-  flex-wrap: wrap;
-  gap: 12px 24px;
-`
-
-const BigFigure = styled.b`
-  display: inline-flex;
-  align-items: baseline;
-  gap: 8px;
-  ${displayFigure}
-  font-size: 44px;
-  line-height: 46px;
-
-  small {
-    color: var(--color-muted);
-    font-family: var(--font-sans);
-    font-size: var(--fs-body);
-    line-height: var(--lh-body);
-    font-weight: 400;
-    letter-spacing: 0;
-  }
-
-  @media (max-width: 720px) {
-    font-size: 36px;
-    line-height: 40px;
-  }
-`
-
-/**
- * The Kleros Verified lists in scope, in the dashboard's order: each logo
- * leads to its list (its name and figure on hover and focus), then how many
- * more, with the order said underneath.
- */
-const Showcase = styled.div`
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  min-width: 0;
-`
-
-const LogoRow = styled.ul`
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 6px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-
-  > li {
-    display: inline-flex;
-  }
-`
-
-const LogoLink = styled(Link)`
-  display: inline-flex;
-  border-radius: 10px;
-  transition:
-    transform var(--motion),
-    filter var(--motion);
-
-  &:hover {
-    transform: translateY(-2px);
-    filter: drop-shadow(
-      0 6px 10px color-mix(in srgb, var(--stage) 55%, transparent)
-    );
-  }
-
-  &:focus-visible {
-    outline: 2px solid var(--color-primary);
-    outline-offset: 2px;
-  }
-
-  @media (prefers-reduced-motion: reduce) {
-    transition: none;
-
-    &:hover {
-      transform: none;
-    }
-  }
-`
-
-const MoreLists = styled.span`
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-width: 32px;
-  height: 32px;
-  padding: 0 8px;
-  border: 1px solid var(--glass-border);
-  border-radius: 10px;
-  color: var(--color-muted);
-  font-family: var(--font-figure);
-  font-size: 12px;
-  font-weight: 500;
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
-`
-
-const ShowcaseNote = styled.span`
-  color: var(--color-faint);
-  font-size: 12px;
-  line-height: 16px;
-`
-
-/* The tip on a logo: the list's name, then its figure. */
-const TipName = styled.span`
-  display: block;
-  font-weight: 500;
-`
-
-const TipFigure = styled.span`
-  display: block;
-  color: var(--color-muted);
-  font-variant-numeric: tabular-nums;
-`
-
-/** The other counts as a strip, split by hairlines; it takes the free width. */
-const InlineStats = styled.div`
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  height: 100%;
-`
-
-/* Label on top, figure at the bottom: the figures share a baseline even when
-   a label wraps at phone width. */
-const InlineStat = styled.div`
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  gap: 8px;
-  min-width: 0;
-  min-height: 64px;
-  padding: 0 24px;
-  border-left: 1px solid var(--glass-border);
-
-  /* In its own box, the first figure starts at the box's edge. */
-  &:first-child {
-    padding-left: 0;
-    border-left: 0;
-  }
+  clip-path: inset(-4px -4px -4px 14px);
 
   b {
-    ${displayFigure}
-    font-size: 36px;
-    line-height: 40px;
-  }
-
-  /* The marked cell: open requests are the live work on these lists, so the
-     figure takes the status role for an open window, a size up, behind a
-     haloed dot. The dot is what keeps a blue figure from reading as a link. */
-  b[data-accent] {
-    display: inline-flex;
-    align-items: center;
-    gap: 10px;
-    color: var(--status-window);
-    font-size: 40px;
-    line-height: 42px;
-  }
-
-  @media (max-width: 1100px) {
-    min-height: 0;
-  }
-
-  @media (max-width: 720px) {
-    padding: 0 12px;
-
-    b {
-      font-size: 20px;
-      line-height: 24px;
-    }
-
-    b[data-accent] {
-      gap: 8px;
-      font-size: 24px;
-      line-height: 28px;
-    }
-  }
-`
-
-/* ---------- Layout ---------- */
-
-const Split = styled.div`
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 320px;
-  gap: 24px;
-  align-items: start;
-  margin-top: 40px;
-
-  @media (max-width: 1240px) {
-    grid-template-columns: minmax(0, 1fr);
-  }
-`
-
-const Explorer = styled.section`
-  min-width: 0;
-  ${reveal}
-`
-
-/* ---------- Toolbar ---------- */
-
-const Toolbar = styled.div`
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px;
-  margin-bottom: 14px;
-
-  /* The search takes its own line when the column is too narrow for one row. */
-  @media (max-width: 780px) {
-    > label:first-child {
-      flex-basis: 100%;
-    }
-  }
-
-  .browse-layout {
-    margin-left: auto;
-  }
-
-  /* On a phone the type filter and the layout share a line and sort goes
-     under: the markup puts the layout before the sort there (PHONE_TOOLBAR),
-     so Tab follows the lines, where CSS order would only move the picture. */
-`
-
-/** Where the toolbar's type filter and layout share a line, sort under them. */
-const PHONE_TOOLBAR = '(max-width: 600px)'
-
-/* ---------- Which lists ---------- */
-
-/* Its own line above the toolbar, with a line saying what the choice means. */
-const StandingBar = styled.div`
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 10px 18px;
-  margin-bottom: 12px;
-`
-
-const StandingNote = styled.p`
-  flex: 1 1 280px;
-  min-width: 0;
-  margin: 0;
-  color: var(--color-muted);
-  font-size: var(--fs-small);
-  line-height: var(--lh-small);
-  text-wrap: pretty;
-
-  > span[role='img'],
-  > span[aria-hidden] {
-    margin: 0 2px;
-    vertical-align: -3px;
-  }
-`
-
-const Search = styled(SearchField)`
-  flex: 1 1 170px;
-  height: 38px;
-  padding: 0 6px 0 14px;
-  border-radius: var(--radius-pill);
-
-  input {
-    width: 0;
-    font-size: var(--fs-small);
-  }
-
-  /* The field itself shows focus (primary border and ring). */
-  input:focus-visible {
-    outline: none;
-  }
-`
-
-const ClearButton = styled.button`
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 26px;
-  height: 26px;
-  border: 0;
-  border-radius: var(--radius-pill);
-  background: transparent;
-  color: var(--color-faint);
-  cursor: pointer;
-  transition:
-    background var(--motion),
-    color var(--motion);
-
-  &:hover {
-    background: var(--color-surface);
     color: var(--color-text);
-  }
-`
-
-/* ---------- Registry identity ---------- */
-
-const Name = styled.span`
-  ${ellipsis}
-  color: var(--color-text);
-  font-size: var(--fs-body-lg);
-  line-height: 20px;
-  font-weight: 500;
-  letter-spacing: -0.005em;
-  transition: color var(--motion);
-`
-
-/** A list's name, then its Kleros Verified seal; the name gives way first. */
-const NameLine = styled.span`
-  display: flex;
-  align-items: center;
-  gap: 7px;
-  min-width: 0;
-
-  > :first-child {
-    flex: 0 1 auto;
-    min-width: 0;
-  }
-`
-
-const Meta = styled.span`
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 6px;
-  min-width: 0;
-  margin-top: 6px;
-`
-
-/** A card's line under the name: when the lists are ranked by age, the date. */
-const SubLine = styled.span`
-  ${ellipsis}
-  min-width: 0;
-  color: var(--color-faint);
-  font-size: 12px;
-  line-height: 16px;
-`
-
-const Created = styled.span`
-  color: var(--color-faint);
-  font-size: 12px;
-  line-height: 16px;
-  white-space: nowrap;
-`
-
-/* ---------- Rows ---------- */
-
-const List = styled.div`
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-`
-
-const RowLink = styled(Link)`
-  display: grid;
-  grid-template-columns: 44px minmax(0, 1fr) 112px 112px 92px 16px;
-  grid-template-areas: 'logo id entries open court go';
-  align-items: center;
-  column-gap: 16px;
-  min-height: 78px;
-  padding: 14px 18px;
-  border: 1px solid var(--glass-border);
-  border-radius: var(--radius);
-  background: var(--color-surface);
-  box-shadow: inset 0 1px 0 var(--glass-highlight);
-  color: inherit;
-  text-decoration: none;
-  /* The lift uses translate, not transform: the entrance animation keeps its
-     final transform applied (fill-mode both), which would cancel it. */
-  transition:
-    border-color var(--motion),
-    background var(--motion),
-    translate var(--motion);
-  ${reveal}
-
-  &:hover {
-    border-color: var(--color-border-strong);
-    background: var(--color-raised);
-    translate: 0 -1px;
-  }
-
-  &:hover ${Name} {
-    color: var(--color-primary);
-  }
-
-  &:hover [data-go] {
-    color: var(--color-primary);
-    transform: translateX(2px);
-  }
-
-  @media (max-width: 760px) {
-    grid-template-columns: 40px minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1fr);
-    grid-template-areas:
-      'logo id id id'
-      'entries entries open court';
-    row-gap: 14px;
-    column-gap: 12px;
-    padding: 14px;
-  }
-`
-
-const RowId = styled.span`
-  grid-area: id;
-  min-width: 0;
-`
-
-const RowStat = styled.span<{ $area: string }>`
-  grid-area: ${({ $area }) => $area};
-  display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-  gap: 4px;
-  min-width: 0;
-  text-align: right;
-
-  @media (max-width: 760px) {
-    align-items: flex-start;
-    text-align: left;
-  }
-`
-
-const StatValue = styled.span<{ $large?: boolean; $zero?: boolean }>`
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  ${displayFigure}
-  font-size: ${({ $large }) => ($large ? '24px' : '18px')};
-  line-height: ${({ $large }) => ($large ? '26px' : '22px')};
-  /* Zeros recede so the lists with something going on stand out. */
-  color: ${({ $zero }) => ($zero ? 'var(--color-faint)' : 'var(--color-text)')};
-`
-
-const StatLabel = styled.span`
-  color: var(--color-faint);
-  font-size: 12px;
-  line-height: 16px;
-  white-space: nowrap;
-`
-
-const Go = styled.span`
-  grid-area: go;
-  display: inline-flex;
-  color: var(--color-faint);
-  transition:
-    color var(--motion),
-    transform var(--motion);
-
-  @media (max-width: 760px) {
-    display: none;
-  }
-`
-
-/* ---------- Cards ---------- */
-
-const CardGrid = styled.div`
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
-  gap: 12px;
-`
-
-const CardLink = styled(Link)`
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
-  min-height: 220px;
-  padding: 18px;
-  border: 1px solid var(--glass-border);
-  border-radius: var(--radius-lg);
-  background: var(--color-surface);
-  box-shadow: inset 0 1px 0 var(--glass-highlight);
-  color: inherit;
-  text-decoration: none;
-  transition:
-    border-color var(--motion),
-    background var(--motion),
-    translate var(--motion);
-  ${reveal}
-
-  &:hover {
-    border-color: var(--color-border-strong);
-    background: var(--color-raised);
-    translate: 0 -2px;
-  }
-
-  &:hover ${Name} {
-    color: var(--color-primary);
-  }
-`
-
-const CardTop = styled.span`
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  min-width: 0;
-`
-
-const CardDescription = styled.span`
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
-  color: var(--color-muted);
-  font-size: var(--fs-small);
-  line-height: var(--lh-small);
-
-  code {
-    font-family: var(--font-mono);
-    font-size: 12px;
-  }
-`
-
-const CardStats = styled.span`
-  display: flex;
-  align-items: flex-end;
-  justify-content: space-between;
-  gap: 12px;
-  margin-top: auto;
-  padding-top: 14px;
-  border-top: 1px solid var(--glass-border);
-
-  > span {
-    display: flex;
-    flex-direction: column;
-    gap: 4px;
-    min-width: 0;
-  }
-`
-
-/** "71 Open requests" over "0 In court", right-aligned. */
-const CardSide = styled.span`
-  align-items: flex-end;
-
-  > span {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    color: var(--color-faint);
-    font-size: 12px;
-    line-height: 18px;
-    white-space: nowrap;
-  }
-
-  b {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    ${displayFigure}
-    font-size: var(--fs-body);
-  }
-
-  b[data-zero='true'] {
-    color: var(--color-faint);
-  }
-`
-
-/* ---------- Footer ---------- */
-
-const Footer = styled.div`
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 12px;
-  margin-top: 18px;
-`
-
-/* ---------- Rail ---------- */
-
-const Rail = styled.aside`
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-  min-width: 0;
-
-  /* Under the list, the two panels sit side by side until phone width. */
-  @media (min-width: 761px) and (max-width: 1240px) {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    align-items: start;
+    font-weight: 500;
+    font-variant-numeric: tabular-nums;
   }
 
   > * {
-    ${reveal}
-  }
-`
-
-const RailTitle = styled.h2`
-  margin: 0;
-  color: var(--color-text);
-  font-family: var(--font-display);
-  font-size: 20px;
-  line-height: 24px;
-  font-weight: 500;
-  letter-spacing: -0.02em;
-`
-
-const RailHead = styled.div`
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 12px;
-  margin-bottom: 6px;
-`
-
-const VerifyLinks = styled.div`
-  display: flex;
-  flex-direction: column;
-  margin-top: 14px;
-  border-top: 1px solid var(--glass-border);
-`
-
-/* A chain's row: its list of lists (the lists on it), and Submit. */
-const VerifyRow = styled.div`
-  display: grid;
-  grid-template-columns: 20px minmax(0, 1fr) auto;
-  align-items: stretch;
-  gap: 10px;
-  min-height: 46px;
-  border-bottom: 1px solid var(--glass-border);
-
-  &:last-child {
-    border-bottom: 0;
+    margin-left: 20px;
   }
 
-  > :first-child {
-    align-self: center;
+  > * + * {
+    position: relative;
   }
 
-  > a {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    min-width: 0;
-    text-decoration: none;
-  }
-`
-
-const VerifyList = styled(Link)`
-  color: var(--color-text);
-  font-size: var(--fs-body);
-  font-weight: 500;
-
-  > small {
-    color: var(--color-muted);
-    font-size: var(--fs-small);
-    font-weight: 400;
-    white-space: nowrap;
-  }
-
-  &:hover > span {
-    color: var(--color-primary);
-  }
-`
-
-const VerifySubmit = styled(Link)`
-  color: var(--color-primary);
-  font-size: var(--fs-small);
-  font-weight: 500;
-
-  > svg {
-    transition: transform var(--motion);
-  }
-
-  &:hover > svg {
-    transform: translateX(2px);
-  }
-`
-
-const Feed = styled.ol`
-  margin: 8px 0 0;
-  padding: 0;
-  list-style: none;
-`
-
-const FeedItem = styled.li`
-  position: relative;
-
-  /* A hairline strings each picture to the next one. */
-  &:not(:last-child)::before {
-    content: '';
+  > * + *::before {
+    content: '·';
     position: absolute;
-    top: 54px;
-    bottom: -6px;
-    left: 18px;
-    width: 1px;
-    background: var(--glass-border);
+    left: -12px;
+    color: var(--color-faint);
   }
 
   a {
-    display: grid;
-    grid-template-columns: 36px minmax(0, 1fr) auto;
-    align-items: start;
-    gap: 12px;
-    padding: 12px 0;
     color: inherit;
     text-decoration: none;
   }
 
-  a:hover strong {
-    color: var(--color-primary);
+  a > span {
+    text-decoration: underline;
+    text-decoration-color: var(--color-border-strong);
+    text-underline-offset: 4px;
+    transition: text-decoration-color var(--motion);
   }
 
-  strong {
-    ${ellipsis}
+  a:hover > span {
     color: var(--color-text);
-    font-size: var(--fs-small);
-    line-height: var(--lh-small);
-    font-weight: 500;
-    transition: color var(--motion);
+    text-decoration-color: currentColor;
   }
 
-  em {
-    ${ellipsis}
-    margin-top: 2px;
-    color: var(--color-muted);
-    font-size: 12px;
-    font-style: normal;
-    line-height: 16px;
-  }
-
-  em code {
-    font-family: var(--font-mono);
-  }
-
-  time {
-    flex: 0 0 auto;
-    color: var(--color-faint);
-    font-size: 12px;
-    line-height: 16px;
-    white-space: nowrap;
+  a:focus-visible {
+    outline: 2px solid var(--color-primary);
+    outline-offset: 2px;
+    border-radius: 4px;
   }
 `
 
-/** The entry's picture (else its list's logo) with the status dot on its corner. */
-const FeedThumb = styled.span`
-  position: relative;
-  display: inline-flex;
+/* The figures to come: the lines they will take. */
+const FactsSkeleton = styled.div`
+  display: grid;
+  flex: 1 0 100%;
+  align-items: center;
+  height: 24px;
+
+  > :last-child {
+    display: none;
+  }
+
+  @media (max-width: 580px) {
+    height: 48px;
+
+    > :last-child {
+      display: block;
+    }
+  }
 `
 
-const FeedDot = styled(StatusDot)`
-  position: absolute;
-  right: -3px;
-  bottom: -3px;
-  box-shadow: 0 0 0 2.5px var(--color-surface);
+/* What the chosen lists are, and how to be one of them. */
+const Note = styled.p`
+  margin: 14px 0 0;
+  color: var(--color-muted);
+  font-size: 13px;
+  line-height: 20px;
+  text-wrap: pretty;
+
+  a {
+    color: var(--color-text);
+    text-decoration: underline;
+    text-decoration-color: var(--color-border-strong);
+    text-underline-offset: 3px;
+  }
+
+  a:hover {
+    text-decoration-color: currentColor;
+  }
+
+  svg {
+    vertical-align: -3px;
+  }
 `
 
-/** What names the entry; an address in mono, with its network after it. */
-const Identifier = ({ entry }: { entry: EntryLine }) => {
-  if (!entry.name) return null
-  const { text, address, network } = entry.name
-  return (
-    <em title={entry.fields?.join('\n')}>
-      {address ? <code>{text}</code> : text}
-      {network && ` · ${network}`}
-    </em>
-  )
-}
-
-/**
- * The list's name, then how long ago: a name gives way first; an address
- * stays whole and the time gives way instead.
- */
-const FeedFoot = styled.span`
+const Missing = styled.p`
   display: flex;
-  align-items: baseline;
-  gap: 6px;
-  min-width: 0;
-  margin-top: 2px;
-  color: var(--color-faint);
-  font-size: 12px;
-  line-height: 16px;
-
-  > span,
-  > time {
-    min-width: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-
-  > span {
-    flex: 0 1 auto;
-  }
-
-  > code {
-    flex: 0 0 auto;
-    font-family: var(--font-mono);
-    font-size: 12px;
-    white-space: nowrap;
-  }
-
-  > time {
-    flex: 0 0 auto;
-  }
-
-  > code + time {
-    flex: 0 1 auto;
-  }
-
-  > time::before {
-    content: '·';
-    margin-right: 6px;
-    color: var(--color-faint);
-  }
-
-  > span[role='img'] {
-    flex: 0 0 auto;
-    overflow: visible;
-    align-self: center;
-  }
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+  margin: 0 0 14px;
+  color: var(--color-text);
+  font-size: var(--fs-small);
+  line-height: 32px;
 `
 
-/** Read by screen readers, not shown. */
-const VisuallyHidden = styled.span`
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  margin: -1px;
-  padding: 0;
-  border: 0;
-  overflow: hidden;
-  clip: rect(0 0 0 0);
-  white-space: nowrap;
+const Footer = styled.div`
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 16px;
+  margin-top: 16px;
 `
-
-/* ---------- Pieces ---------- */
-
-/** The list's logo from its metadata, else its gem (see Avatar). */
-const RegistryLogo = ({
-  registry,
-  size = 44,
-}: {
-  registry: DashboardRegistry
-  size?: number
-}) => (
-  <Avatar
-    uri={registry.logoURI}
-    seed={registry.address}
-    size={size}
-    style={{ gridArea: 'logo' }}
-  />
-)
-
-/** The Kleros Verified seal for a verified list; Community lists carry none. */
-const ListSeal = ({
-  registry,
-  size = 16,
-}: {
-  registry?: DashboardRegistry
-  size?: number
-}) =>
-  registry?.trustStatus === 'verified' ? <VerifiedBadge size={size} /> : null
-
-const TitleSeal = styled(VerifiedBadge)`
-  margin-right: 8px;
-  vertical-align: -2px;
-`
-
-/**
- * A list's name in the rail. A list known only by its address shows the
- * address, whole and in mono ("0x0391…ad67"), not "List 0x0391…".
- */
-const ListName = ({ title, address }: { title: string; address: string }) =>
-  /^(Stake list|List) 0x/i.test(title) ? (
-    <code title={address}>{truncateMiddle(address)}</code>
-  ) : (
-    <span>{title}</span>
-  )
-
-/**
- * A chain mark that stays visible on a dark surface: the Gnosis mark is a
- * dark green, so on the dark themes it sits on a light plate.
- */
-const ChainMark = styled.span`
-  display: inline-flex;
-  flex: 0 0 auto;
-
-  body:not([data-theme='light']) &[data-plate] > span {
-    background: color-mix(in srgb, var(--color-text) 86%, var(--color-surface));
-  }
-`
-
-const RailChain = ({ chainId, size }: { chainId: number; size: number }) => (
-  <ChainMark data-plate={chainId === NETWORKS.gnosis || undefined}>
-    <ChainLogo chainId={chainId} size={size} />
-  </ChainMark>
-)
-
-const STAKE_PENDING_TITLE =
-  'Stake lists report the entries currently listed, not open requests'
-
-/** Open requests, or for Stake lists the entries currently listed. */
-const pendingTitle = (registry: DashboardRegistry) =>
-  registry.kind === 'permanent' ? STAKE_PENDING_TITLE : undefined
 
 const conjunction = new Intl.ListFormat('en-GB', {
   style: 'long',
   type: 'conjunction',
 })
-const listFormat = (names: string[]) => conjunction.format(names)
+const listNames = (chainIds: number[]) =>
+  conjunction.format([...new Set(chainIds)].map(chainName))
 
-/** A list's key across chains: "<chainId>:<address>". */
-const listKey = (chainId: number, address: string) =>
-  `${chainId}:${address.toLowerCase()}`
-
-/** "Kleros Verified lists", "Community list", "lists": the badge's words. */
+/** "Kleros Verified lists", "Community list", "lists". */
 const listsLabel = (mode: TrustMode, count: number): string => {
   const one = count === 1
   if (mode === 'verified')
@@ -1260,135 +248,24 @@ const otherTrustModes = (mode: TrustMode): TrustMode[] =>
       ? ['verified', 'all']
       : []
 
-/** The default first; the seal names what Kleros Verified lists earned. */
-const TRUST_OPTIONS: SegmentOption<TrustMode>[] = [
-  {
-    value: 'verified',
-    label: VERIFIED_LABEL,
-    icon: <VerifiedBadge size={15} decorative />,
-  },
-  { value: 'community', label: COMMUNITY_LABEL },
-  { value: 'all', label: 'All' },
-]
+const TRUST_MODES: TrustMode[] = ['verified', 'community', 'all']
 
-/** What the chosen lists are, in one line. */
-const standingNote = (mode: TrustMode): React.ReactNode =>
-  mode === 'verified' ? (
-    VERIFIED_EXPLANATION
-  ) : mode === 'community' ? (
-    COMMUNITY_EXPLANATION
-  ) : (
-    <>
-      Every list, with <VerifiedBadge size={15} decorative />
-      <VisuallyHidden>the seal</VisuallyHidden> on the {VERIFIED_LABEL} ones.
-    </>
-  )
-
-/** How many verified lists' logos the figures panel shows. */
-const SHOWCASE_SIZE = 6
-
-/** A logo's figure: open requests, or the entries of a Stake list. */
-const showcaseFigure = (registry: DashboardRegistry): string => {
-  if (registry.kind === 'permanent') {
-    const entries = entryCount(registry)
-    return `Stake · ${formatInt(entries)} ${entries === 1 ? 'entry' : 'entries'}`
-  }
-  const open = openRequests(registry)
-  return `${formatInt(open)} open ${open === 1 ? 'request' : 'requests'}`
-}
-
-const prefersReducedMotion = () =>
-  typeof window !== 'undefined' &&
-  !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
-
-/** "In court" with an amber haloed dot when something is in court. */
-const CourtValue = ({ count }: { count: number }) => (
+/** "Ethereum or Gnosis", each the form that submits a list there. */
+const SubmitLinks = ({ chains }: { chains: number[] }) => (
   <>
-    {count > 0 && <StatusDot $tone="contested" aria-hidden />}
-    {formatInt(count)}
+    {chains.map((chainId, index) => (
+      <React.Fragment key={chainId}>
+        {index > 0 && (index === chains.length - 1 ? ' or ' : ', ')}
+        <Link
+          to={verificationHref(chainId) ?? '#'}
+          aria-label={`Submit your list on ${chainName(chainId)}`}
+        >
+          {chainName(chainId)}
+        </Link>
+      </React.Fragment>
+    ))}
   </>
 )
-
-const CreatedOn = ({ timestamp }: { timestamp: number }) => (
-  <Created title={formatAbsolute(timestamp)}>
-    Created {formatDay(timestamp)}
-  </Created>
-)
-
-const ArrowIcon = ({ size = 16 }: { size?: number }) => (
-  <svg width={size} height={size} viewBox="0 0 24 24" fill="none" aria-hidden>
-    <g
-      stroke="currentColor"
-      strokeWidth="1.85"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    >
-      <path d="M5 12h14" />
-      <path d="m13 6 6 6-6 6" />
-    </g>
-  </svg>
-)
-
-type Freshness = 'live' | 'partial' | 'stale' | 'aged' | 'connecting' | 'down'
-
-const FRESHNESS_TONE: Record<Exclude<Freshness, 'live'>, StatusTone> = {
-  partial: 'contested',
-  stale: 'contested',
-  aged: 'neutral',
-  connecting: 'neutral',
-  down: 'off',
-}
-
-/**
- * The data's state, said plainly: a pulsing "Live" only while the figures are
- * loaded, recent and the last fetch worked; a still dot otherwise. "aged" is
- * a load older than the refresh interval (the tab was in the background).
- */
-const FreshnessPill = ({
-  state,
-  missing,
-  updatedAt,
-  refreshing,
-  now,
-  index,
-}: {
-  state: Freshness
-  /** The chains whose data did not load, named, when `state` is partial. */
-  missing?: string
-  updatedAt?: number
-  /** A newer load is on its way. */
-  refreshing?: boolean
-  now: number
-  index: number
-}) => {
-  const ago = updatedAt ? `Updated ${formatAgo(updatedAt, now)}` : ''
-  return (
-    <LivePill
-      style={{ ['--i' as string]: index }}
-      data-partial={state === 'partial' ? '' : undefined}
-    >
-      {state === 'live' ? (
-        <Pulse aria-hidden />
-      ) : (
-        <StatusDot $tone={FRESHNESS_TONE[state]} aria-hidden />
-      )}
-      {state === 'live' && <b>Live</b>}
-      {state === 'partial' && <b>Partial</b>}
-      {state === 'aged' && <b>{refreshing ? 'Refreshing' : 'Not live'}</b>}
-      {state === 'live' || state === 'aged'
-        ? ago
-        : state === 'partial'
-          ? `Some ${missing} data did not load`
-          : state === 'stale'
-            ? `${ago} · last refresh failed`
-            : state === 'connecting'
-              ? 'Connecting to the indexers'
-              : 'Indexers not answering'}
-    </LivePill>
-  )
-}
-
-/* ---------- Page ---------- */
 
 const BrowsePage = () => {
   useDocumentHead(
@@ -1404,85 +281,48 @@ const BrowsePage = () => {
   const sort = parseSort(searchParams.get('sort'))
   const search = searchParams.get('q') || ''
   const requestedPage = parsePage(searchParams.get('page'))
-  const [layout, setLayout] = useStoredLayout('browse', 'rows')
-  const shown = browseLayout(layout)
-  const phoneToolbar = useMediaQuery(PHONE_TOOLBAR)
   const now = useNow(30_000)
 
-  // A load saved by an earlier page load is looked up first (saved-load.ts).
-  const savedReady = useSavedLoadsReady()
-  const mainnets = useQuery({
-    queryKey: DASHBOARD_QUERY_KEY,
-    queryFn: fetchDashboardData,
-    enabled: savedReady,
-    staleTime: DASHBOARD_STALE_MS,
-    refetchInterval: dashboardRefreshIn,
-    // Back from another tab: refresh only a load older than the stale time.
-    refetchOnWindowFocus: true,
-  })
-  // The Sepolia testnet is a load of its own, read when the scope includes
-  // it, or when a choice finds nothing on the mainnets (so the page can say
-  // whether the testnet has it).
-  const scopeHasTestnet = chains.some((chainId) =>
+  // The testnet is also asked once when a choice finds nothing on the
+  // mainnets, so the page can say whether the testnet has it.
+  const testnetShown = chains.some((chainId) =>
     TESTNET_CHAIN_IDS.includes(chainId),
   )
   const [testnetAsked, setTestnetAsked] = useState(false)
-  const wantsTestnet = scopeHasTestnet || testnetAsked
-  const testnet = useQuery({
-    queryKey: TESTNET_DASHBOARD_QUERY_KEY,
-    queryFn: fetchTestnetDashboardData,
-    staleTime: DASHBOARD_STALE_MS,
-    refetchInterval: dashboardRefreshIn,
-    refetchOnWindowFocus: true,
-    enabled: savedReady && wantsTestnet,
-  })
-  const data = useMemo(
-    () =>
-      mainnets.data && wantsTestnet && testnet.data
-        ? withTestnetLists(mainnets.data, testnet.data)
-        : mainnets.data,
-    [mainnets.data, testnet.data, wantsTestnet],
-  )
-  // The two loads as one: the testnet's only counts when the scope shows it.
-  const query = {
-    isLoading: mainnets.isLoading || (scopeHasTestnet && testnet.isLoading),
-    isError: mainnets.isError || (scopeHasTestnet && testnet.isError),
-    isFetching: mainnets.isFetching || (wantsTestnet && testnet.isFetching),
-    refetch: () =>
-      Promise.all([
-        mainnets.refetch(),
-        wantsTestnet ? testnet.refetch() : undefined,
-      ]),
-  }
+  const {
+    lists,
+    mainnetsLoaded,
+    generatedAt,
+    unanswered,
+    loading,
+    failed: loadFailed,
+    refreshing,
+    listsMissing,
+    standingMissing,
+    retry,
+  } = useLists({ chains, testnetShown, testnetAsked })
 
-  // Real creation blocks (factory NewGTCR events): the shipped snapshot plus
-  // the blocks since, read once per chain and shared with the dashboard
-  // load's own read (utils/registry-creation.ts). The dashboard data already
-  // carries what was known when it loaded.
-  const creation = useQuery({
-    queryKey: ['registryCreationTimes'],
-    queryFn: () => fetchRegistryCreationTimes(SUPPORTED_CHAIN_IDS),
-    staleTime: 10 * 60_000,
-  })
-
-  const setParam = (updates: Record<string, string | null>) => {
+  const paramsWith = (updates: Record<string, string | null>) => {
     const next = new URLSearchParams(searchParams)
     Object.entries(updates).forEach(([key, value]) => {
       if (value) next.set(key, value)
       else next.delete(key)
     })
-    setSearchParams(next, { replace: true })
+    return next
   }
+  const setParam = (updates: Record<string, string | null>) =>
+    setSearchParams(paramsWith(updates), { replace: true })
+  const setSort = (value: BrowseSort) =>
+    setParam({
+      sort: value === 'recent-submission' ? null : value,
+      page: null,
+    })
 
-  // A new page starts at the top of the list, not at the pager just used
-  // (the rows change under it, the viewport stayed at the bottom).
-  const explorerRef = useRef<HTMLElement>(null)
+  // A new page starts at the top of the table, not at the pager just used.
+  const toolbarRef = useRef<HTMLDivElement>(null)
   const goToPage = (page: number) => {
     setParam({ page: page === 1 ? null : String(page) })
-    explorerRef.current?.scrollIntoView({
-      block: 'start',
-      behavior: prefersReducedMotion() ? 'auto' : 'smooth',
-    })
+    scrollToToolbar(toolbarRef.current)
   }
 
   // Any filter change returns to the first page, including changes made
@@ -1498,77 +338,40 @@ const BrowsePage = () => {
     setSearchParams(next, { replace: true })
   }, [filterKey, searchParams, setSearchParams])
 
-  // A table remembered from before it was dropped is rewritten once, so the
-  // stored choice and the control agree instead of being coerced for ever.
-  useEffect(() => {
-    if (layout !== shown) setLayout(shown)
-  }, [layout, shown, setLayout])
-
-  // Old links carried the layout in the URL (?view=list or ?view=cards, and
-  // ?view=table, which now opens rows). The layout is remembered per device,
-  // so adopt it once and drop the param.
-  useEffect(() => {
-    const view = searchParams.get('view')
-    if (view === null) return
-    const fromLink = layoutFromView(view)
-    if (fromLink) setLayout(fromLink)
-    const next = new URLSearchParams(searchParams)
-    next.delete('view')
-    setSearchParams(next, { replace: true })
-  }, [searchParams, setLayout, setSearchParams])
-
-  const dated = useMemo(
-    () =>
-      data
-        ? creation.data
-          ? applyCreationTimes(data.registries, creation.data)
-          : data.registries
-        : [],
-    [data, creation.data],
+  // What each tab would show, with the search and the type as they are.
+  const found = useMemo(() => {
+    const by = (mode: TrustMode) =>
+      filterRegistries(lists, { chains, trust: mode, kinds, search })
+    return {
+      verified: by('verified'),
+      community: by('community'),
+      all: by('all'),
+    }
+  }, [lists, chains, kinds, search])
+  const shown = useMemo(
+    () => sortRegistries(found[trust], sort),
+    [found, trust, sort],
   )
-  // Lists the indexer knew only by their address get their real title
-  // before filtering and sorting, so search and "Name A to Z" use the name
-  // each row shows.
-  const named = useNamedRegistries(dated)
-  // Kleros Verified by the shared rule (the chain's Kleros list of lists
-  // and the lists registered on it), read apart from the dashboard load: a
-  // list whose chain has not answered is neither Verified nor Community yet.
-  const verifiedSets = useVerifiedSets(SUPPORTED_CHAIN_IDS)
-  const trusted = useMemo(
-    () => withVerified(named, verifiedSets.sets),
-    [named, verifiedSets.sets],
-  )
-  const registries = useMemo(
-    () =>
-      sortRegistries(
-        filterRegistries(trusted, { chains, trust, kinds, search }),
-        sort,
-      ),
-    [trusted, chains, trust, kinds, search, sort],
-  )
-  // With nothing in this choice, where the search does match: a search for
-  // a Community list from Kleros Verified should say where it is, and so
-  // should one for a Kleros list of lists, which only All shows. The other
-  // choice when it holds every match, else All: a Community list named like
-  // the list of lists must not stand in for it.
+  // With nothing in this choice, where the search does match: the other
+  // choice when it holds every match, else All (a Community list named like
+  // the list of lists must not stand in for it).
   const elsewhere = useMemo(() => {
-    if (registries.length > 0) return null
-    const found = otherTrustModes(trust).map((mode) => ({
+    if (shown.length > 0) return null
+    const others = otherTrustModes(trust).map((mode) => ({
       trust: mode,
-      count: filterRegistries(trusted, { chains, trust: mode, kinds, search })
-        .length,
+      count: found[mode].length,
     }))
-    const most = Math.max(0, ...found.map((match) => match.count))
+    const most = Math.max(0, ...others.map((match) => match.count))
     return most > 0
-      ? (found.find((match) => match.count === most) ?? null)
+      ? (others.find((match) => match.count === most) ?? null)
       : null
-  }, [trusted, registries.length, chains, trust, kinds, search])
+  }, [found, shown.length, trust])
   // "All chains" leaves the testnet out: a search that matches only there
   // says so and offers it, in this choice first, else in the others.
-  const testnetHint = useMemo(() => {
-    if (registries.length > 0 || elsewhere || chains.length > 0) return null
+  const onTestnet = useMemo(() => {
+    if (shown.length > 0 || elsewhere || chains.length > 0) return null
     for (const mode of [trust, ...otherTrustModes(trust)]) {
-      const count = filterRegistries(trusted, {
+      const count = filterRegistries(lists, {
         chains: TESTNET_CHAIN_IDS,
         trust: mode,
         kinds,
@@ -1577,779 +380,298 @@ const BrowsePage = () => {
       if (count > 0) return { trust: mode, count }
     }
     return null
-  }, [
-    trusted,
-    registries.length,
-    elsewhere,
-    chains.length,
-    trust,
-    kinds,
-    search,
-  ])
-  // The testnet's lists are not loaded with "All chains": a choice that
-  // finds nothing on the mainnets reads them once, so the hint above can say
-  // whether the testnet has a match.
+  }, [lists, shown.length, elsewhere, chains.length, trust, kinds, search])
   const nothingOnMainnets =
-    !!mainnets.data &&
-    chains.length === 0 &&
-    registries.length === 0 &&
-    !elsewhere
+    mainnetsLoaded && chains.length === 0 && shown.length === 0 && !elsewhere
   useEffect(() => {
     if (nothingOnMainnets) setTestnetAsked(true)
   }, [nothingOnMainnets])
-  const pageCount = Math.max(1, Math.ceil(registries.length / PAGE_SIZE))
-  const currentPage = Math.min(requestedPage, pageCount)
-  const visible = registries.slice(
-    (currentPage - 1) * PAGE_SIZE,
-    currentPage * PAGE_SIZE,
-  )
 
-  const figures = useMemo(() => summarize(trusted, chains), [trusted, chains])
-  const showcase = useMemo(
-    () => verifiedShowcase(trusted, chains, SHOWCASE_SIZE),
-    [trusted, chains],
+  const pageCount = Math.max(1, Math.ceil(shown.length / PAGE_SIZE))
+  const page = Math.min(requestedPage, pageCount)
+  const visible = useMemo(
+    () => shown.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE),
+    [shown, page],
   )
-  // A chain in scope whose list of lists did not answer: its lists are in
-  // neither count, so neither count is given.
-  const trustFailed = verifiedSets.failed.filter((chainId) =>
-    inScope(chains, chainId),
-  )
-  const trustUnknown = trustFailed.length > 0
-  // A chain in scope whose lists did not load: its lists and entries are
-  // missing, so no count is given rather than a low one.
-  const listsMissing = (data?.listFailedChains ?? []).filter((chainId) =>
-    inScope(chains, chainId),
-  )
-  const countsUnknown = trustUnknown || listsMissing.length > 0
-  const partialChains = [...new Set([...listsMissing, ...trustFailed])]
-  // The chains the list below lacks: their lists, or (for Kleros Verified
-  // or Community) which of their lists are which.
-  const missingChains = trust === 'all' ? listsMissing : partialChains
-  const missingNames = listFormat(missingChains.map(chainName))
-  const retryMissing = () => {
-    if (listsMissing.length > 0) void query.refetch()
-    verifiedSets.retry()
-  }
+  // The lists on screen, completed from their own metadata where the load
+  // left out a logo or a description.
+  const complete = useCompletedRegistries(visible)
+  const rows = visible.map(complete)
 
-  const latest = useMemo(
-    () =>
-      (data?.activities ?? [])
-        .filter((activity) => inScope(chains, activity.chainId))
-        .slice(0, 5),
-    [data, chains],
-  )
+  const figures = useMemo(() => summarize(lists, chains), [lists, chains])
+  const scope = scopeText(chains)
+  const failed = (loadFailed && generatedAt === undefined) || unanswered
+  // What the table lacks: a chain's lists, or (for Kleros Verified and
+  // Community) which of its lists are which.
+  const standingUnknown = [...listsMissing, ...standingMissing]
+  const missing = trust === 'all' ? listsMissing : standingUnknown
 
-  // The lists on screen, rows and rail, completed from their own metadata
-  // where the dashboard load left out a logo or a title.
-  const registryByKey = useMemo(
-    () =>
-      new Map(
-        trusted.map((registry) => [
-          listKey(registry.chainId, registry.address),
-          registry,
-        ]),
-      ),
-    [trusted],
-  )
-  const onScreen = useMemo(() => {
-    const rail = latest
-      .map((activity) =>
-        registryByKey.get(listKey(activity.chainId, activity.registryAddress)),
-      )
-      .filter((registry): registry is DashboardRegistry => !!registry)
-    return [...new Set([...visible, ...rail, ...showcase])]
-  }, [visible, latest, registryByKey, showcase])
-  const complete = useCompletedRegistries(onScreen)
-  const shownRows = visible.map(complete)
-  const shownShowcase = showcase.map(complete)
-
-  // The entries in the rail with their own image field (Standard and Stake).
-  const entryRefs = useMemo(
-    () =>
-      latest.flatMap((activity): EntryRef[] => {
-        const registry = registryByKey.get(
-          listKey(activity.chainId, activity.registryAddress),
-        )
-        return activity.itemID && registry
-          ? [
-              {
-                chainId: activity.chainId,
-                registryAddress: activity.registryAddress,
-                itemID: activity.itemID,
-                kind: registry.kind,
-              },
-            ]
-          : []
-      }),
-    [latest, registryByKey],
-  )
-  const entryImages = useQuery({
-    queryKey: [
-      'browseEntryImages',
-      entryRefs.map((entry) => `${entry.chainId}:${entryKey(entry)}`),
-    ],
-    queryFn: () => fetchEntryImages(entryRefs),
-    enabled: entryRefs.length > 0,
-    staleTime: 10 * 60_000,
-    // A new entry in the rail keeps the pictures already shown.
-    placeholderData: keepPreviousData,
+  const views = TRUST_MODES.map((mode): ListView & { mode: TrustMode } => {
+    // A count that may be short is not given.
+    const unknown =
+      mode === 'all' ? listsMissing.length > 0 : standingUnknown.length > 0
+    return {
+      key: mode,
+      mode,
+      label:
+        mode === 'verified'
+          ? VERIFIED_LABEL
+          : mode === 'community'
+            ? COMMUNITY_LABEL
+            : 'All',
+      icon: mode === 'verified' && <VerifiedBadge size={15} decorative />,
+      filters: [],
+      count: loading || failed || unknown ? undefined : found[mode].length,
+    }
   })
 
-  // Where a list can be put forward for verification: the chains in scope
-  // with a Standard Kleros list of lists, where new lists are submitted.
-  const scopedVerification = scopeChainIds(chains).filter((chainId) =>
-    VERIFICATION_CHAIN_IDS.includes(chainId),
+  const verificationChains = VERIFICATION_CHAIN_IDS.filter((chainId) =>
+    scopeChainIds(chains).includes(chainId),
   )
-  const verificationChains =
-    scopedVerification.length > 0 ? scopedVerification : VERIFICATION_CHAIN_IDS
-  const scope = scopeText(chains)
-
-  const loading =
-    query.isLoading || (!data && !query.isError) || verifiedSets.pending
-  // fetchDashboardData swallows indexer errors and answers with empty lists,
-  // so an answer without a single registry means the indexers did not answer
-  // (every supported chain has registries, its list of lists at least).
-  const unanswered = !!data && data.registries.length === 0
-  const failed = (query.isError && !data) || unanswered
-  const freshness: Freshness =
-    data && !unanswered
-      ? query.isError
-        ? 'stale'
-        : partialChains.length > 0
-          ? 'partial'
-          : isLiveLoad(data.generatedAt, now)
-            ? 'live'
-            : 'aged'
-      : failed
-        ? 'down'
-        : 'connecting'
-  const clearFilters = () =>
-    setParam({ q: null, trust: null, kind: null, chain: null, page: null })
-  const sortMenu = (
-    <SelectMenu<BrowseSort>
-      key="sort"
-      className="browse-sort"
-      label="Sort"
-      value={sort}
-      menuWidth={248}
-      onChange={(value) =>
-        setParam({
-          sort: value === 'recent-submission' ? null : value,
-          page: null,
-        })
-      }
-      options={SORT_OPTIONS}
-    />
+  const empty = (
+    title: string,
+    action: React.ReactNode,
+    text?: string,
+    icon: 'filter' | 'registry' = 'filter',
+  ): React.ReactNode => (
+    <Surface $padding="none">
+      <EmptyState icon={icon} title={title} action={action}>
+        {text}
+      </EmptyState>
+    </Surface>
   )
-  const layoutControl = (
-    <SegmentedControl<BrowseLayout>
-      key="layout"
-      className="browse-layout"
-      ariaLabel="Layout"
-      value={shown}
-      onChange={setLayout}
-      options={BROWSE_LAYOUT_OPTIONS.map((option) => ({
-        value: option.value,
-        label: option.label,
-        icon: option.icon,
-        hideLabel: true,
-      }))}
-    />
+  const tryAgain = (
+    <Button type="button" $variant="secondary" $size="sm" onClick={retry}>
+      Try again
+    </Button>
   )
 
   return (
     <Page>
-      <Header>
-        <div style={{ ['--i' as string]: 0 }}>
-          <Title>Lists</Title>
-          <Lede>Every Curate list on {scope}.</Lede>
-        </div>
-        <FreshnessPill
-          state={freshness}
-          missing={listFormat(partialChains.map(chainName))}
-          updatedAt={data ? Math.floor(data.generatedAt / 1000) : undefined}
-          refreshing={query.isFetching}
-          now={now}
-          index={1}
+      <Head>
+        <Title>Lists</Title>
+        <LoadStatePill
+          state={loadState({
+            loaded: generatedAt !== undefined,
+            failed: loadFailed,
+            unanswered,
+            partial: standingUnknown.length > 0,
+            live: generatedAt !== undefined && isLiveLoad(generatedAt, now),
+          })}
+          refreshing={refreshing}
+          partialNames={listNames(standingUnknown)}
+          updated={
+            generatedAt !== undefined &&
+            !unanswered &&
+            standingUnknown.length === 0
+              ? `Updated ${formatAgo(Math.floor(generatedAt / 1000), now)}`
+              : undefined
+          }
         />
-      </Header>
+        {loading ? (
+          <FactsSkeleton aria-hidden>
+            <SkeletonBlock $height="12px" $width="min(400px, 78%)" />
+            <SkeletonBlock $height="12px" $width="66%" />
+          </FactsSkeleton>
+        ) : (
+          <Facts>
+            {failed || listsMissing.length > 0 ? (
+              <span>Every Curate list on {scope}</span>
+            ) : (
+              <>
+                <span>
+                  <b>{formatInt(figures.entries)}</b>{' '}
+                  {figures.entries === 1 ? 'entry' : 'entries'} on {scope}
+                </span>
+                {figures.open > 0 ? (
+                  <Link
+                    to={`/review${chainParam ? `?chain=${chainParam}` : ''}`}
+                  >
+                    <span>
+                      <b>{formatInt(figures.open)}</b> open to challenge
+                    </span>
+                  </Link>
+                ) : (
+                  <span>none open to challenge</span>
+                )}
+                {figures.inCourt > 0 && (
+                  <span>
+                    <b>{formatInt(figures.inCourt)}</b> in court
+                  </span>
+                )}
+              </>
+            )}
+          </Facts>
+        )}
+      </Head>
 
-      <FiguresRow
-        aria-labelledby="browse-figures-title"
-        style={{ ['--i' as string]: 2 }}
-      >
-        <VisuallyHidden as="h2" id="browse-figures-title">
-          List figures for {scope}
-        </VisuallyHidden>
-        {failed ? (
-          <FigureBox $padding="none" style={{ gridColumn: '1 / -1' }}>
-            <Small $muted>No figures until the indexers answer.</Small>
-          </FigureBox>
+      <ViewTabs
+        label="Which lists"
+        views={views}
+        current={trust}
+        counting={loading}
+        searchOf={(view) =>
+          paramsWith({
+            trust: trustParam(view.key as TrustMode),
+            page: null,
+          }).toString()
+        }
+      />
+      <Note aria-live="polite">
+        {trust === 'verified' ? (
+          <>
+            {VERIFIED_EXPLANATION}
+            {verificationChains.length > 0 && (
+              <>
+                {' '}
+                Submit yours on <SubmitLinks chains={verificationChains} />.
+              </>
+            )}
+          </>
+        ) : trust === 'community' ? (
+          <>
+            Not on the Kleros list of lists. Anyone can{' '}
+            <Link to="/launch">launch a list</Link>, so read its policy before
+            you rely on it.
+          </>
         ) : (
           <>
-            <FigureBox $padding="none">
-              <VerifiedFigure>
-                <FigureHead>
-                  <VerifiedBadge size={18} decorative />
-                  <Label $tone="faint">{VERIFIED_LISTS_LABEL}</Label>
-                </FigureHead>
-                <FigureLine>
-                  <BigFigure>
-                    <AnimatedNumber
-                      loading={loading}
-                      value={countsUnknown ? undefined : figures.verified}
-                    />
-                    {!loading && !countsUnknown && (
-                      <small>{figures.verified === 1 ? 'list' : 'lists'}</small>
-                    )}
-                  </BigFigure>
-                  {!loading && shownShowcase.length > 0 && (
-                    <Showcase>
-                      <LogoRow
-                        aria-label={`${VERIFIED_LISTS_LABEL}, most open requests first`}
-                      >
-                        {shownShowcase.map((registry) => (
-                          <li key={registry.id}>
-                            <Tooltip
-                              title={
-                                <>
-                                  <TipName>{registry.title}</TipName>
-                                  <TipFigure>
-                                    {showcaseFigure(registry)}
-                                  </TipFigure>
-                                </>
-                              }
-                            >
-                              <LogoLink
-                                to={registryHref(registry)}
-                                aria-label={registry.title}
-                              >
-                                <Avatar
-                                  uri={registry.logoURI}
-                                  seed={registry.address}
-                                  size={32}
-                                />
-                              </LogoLink>
-                            </Tooltip>
-                          </li>
-                        ))}
-                        {!countsUnknown &&
-                          figures.verified > shownShowcase.length && (
-                            <li>
-                              <MoreLists>
-                                +
-                                {formatInt(
-                                  figures.verified - shownShowcase.length,
-                                )}
-                                <VisuallyHidden> more</VisuallyHidden>
-                              </MoreLists>
-                            </li>
-                          )}
-                      </LogoRow>
-                      <ShowcaseNote aria-hidden>
-                        Most open requests first
-                      </ShowcaseNote>
-                    </Showcase>
-                  )}
-                </FigureLine>
-              </VerifiedFigure>
-            </FigureBox>
-            <FigureBox $padding="none" $silver>
-              <Label $tone="faint">{COMMUNITY_LISTS_LABEL}</Label>
-              <BigFigure>
-                <AnimatedNumber
-                  loading={loading}
-                  value={countsUnknown ? undefined : figures.community}
-                />
-                {!loading && !countsUnknown && (
-                  <small>{figures.community === 1 ? 'list' : 'lists'}</small>
-                )}
-              </BigFigure>
-            </FigureBox>
-            <FigureBox $padding="none">
-              <InlineStats>
-                {[
-                  {
-                    label: 'Entries',
-                    value:
-                      listsMissing.length > 0 ? undefined : figures.entries,
-                  },
-                  {
-                    label: 'Open requests',
-                    value:
-                      listsMissing.length > 0
-                        ? undefined
-                        : figures.openRequests,
-                    accent: true,
-                  },
-                ].map((figure) => (
-                  <InlineStat key={figure.label}>
-                    <Label $tone="faint">{figure.label}</Label>
-                    <b data-accent={figure.accent || undefined}>
-                      {figure.accent && !!figure.value && (
-                        <StatusDot $tone="window" aria-hidden />
-                      )}
-                      <AnimatedNumber loading={loading} value={figure.value} />
-                    </b>
-                  </InlineStat>
-                ))}
-              </InlineStats>
-            </FigureBox>
+            Every list, with <VerifiedBadge size={15} decorative />
+            <VisuallyHidden>a seal</VisuallyHidden> on the {VERIFIED_LABEL}{' '}
+            ones.
           </>
         )}
-      </FiguresRow>
+      </Note>
 
-      <Split>
-        <Explorer
-          ref={explorerRef}
-          aria-labelledby="browse-explorer-title"
-          style={{ ['--i' as string]: 3 }}
-        >
-          <VisuallyHidden as="h2" id="browse-explorer-title">
-            All lists
-          </VisuallyHidden>
-          <StandingBar>
-            <SegmentedControl<TrustMode>
-              ariaLabel="Which lists"
-              value={trust}
-              onChange={(value) =>
-                setParam({ trust: trustParam(value), page: null })
-              }
-              options={TRUST_OPTIONS}
+      <section aria-label="Lists">
+        <Toolbar ref={toolbarRef} role="region" aria-label="Filters">
+          <ToolbarSearch
+            value={search}
+            onChange={(value) => setParam({ q: value || null, page: null })}
+            placeholder="Search name, address or chain"
+          />
+          <SelectMenu<RegistryKind | 'all'>
+            label="Type"
+            value={kinds.length === 1 ? kinds[0] : 'all'}
+            options={KIND_OPTIONS}
+            menuWidth={296}
+            onChange={(value) =>
+              setParam({ kind: value === 'all' ? null : value, page: null })
+            }
+          />
+          <ToolbarEnd>
+            <SelectMenu<BrowseSort>
+              label="Sort"
+              value={sort}
+              options={SORT_OPTIONS}
+              menuWidth={248}
+              align="end"
+              onChange={setSort}
             />
-            <StandingNote aria-live="polite">
-              {standingNote(trust)}
-            </StandingNote>
-          </StandingBar>
-          <Toolbar>
-            <Search>
-              <CurateIcon name="search" size={16} />
-              <input
-                aria-label="Search lists"
-                placeholder="Search name, address or chain"
-                value={search}
-                onChange={(event) =>
-                  setParam({
-                    q: event.currentTarget.value || null,
-                    page: null,
-                  })
-                }
-              />
-              {search && (
-                <ClearButton
-                  type="button"
-                  aria-label="Clear search"
-                  onClick={() => setParam({ q: null, page: null })}
-                >
-                  <CurateIcon name="close" size={14} />
-                </ClearButton>
-              )}
-            </Search>
-            <ToggleGroup<RegistryKind>
-              className="browse-kind"
-              ariaLabel="List type"
-              value={kinds}
-              onChange={(value) =>
-                setParam({ kind: value.join(',') || null, page: null })
+          </ToolbarEnd>
+        </Toolbar>
+        <VisuallyHidden role="status">
+          {search && !loading && !failed
+            ? `${formatInt(shown.length)} ${listsLabel(trust, shown.length)} found`
+            : ''}
+        </VisuallyHidden>
+
+        {!loading && !failed && missing.length > 0 && shown.length > 0 && (
+          <Missing>
+            Some lists on {listNames(missing)} did not load. {tryAgain}
+          </Missing>
+        )}
+
+        {loading ? (
+          <ListRowsSkeleton />
+        ) : failed ? (
+          empty(
+            'Lists could not be loaded',
+            tryAgain,
+            'The indexers did not answer. Check your connection and try again.',
+            'registry',
+          )
+        ) : shown.length > 0 ? (
+          <ListRows lists={rows} sort={sort} onSort={setSort} now={now} />
+        ) : missing.length > 0 ? (
+          empty(
+            `The lists on ${listNames(missing)} did not load`,
+            tryAgain,
+            undefined,
+            'registry',
+          )
+        ) : elsewhere ? (
+          empty(
+            `No ${listsLabel(trust, 2)} match`,
+            <Button
+              type="button"
+              $size="sm"
+              onClick={() =>
+                setParam({ trust: trustParam(elsewhere.trust), page: null })
               }
-              options={KIND_OPTIONS}
-            />
-            {/* Phones draw the layout beside the type filter and the sort on
-                the line under them: the markup follows, so Tab does too. */}
-            {phoneToolbar
-              ? [layoutControl, sortMenu]
-              : [sortMenu, layoutControl]}
-          </Toolbar>
+            >
+              Show {formatInt(elsewhere.count)}{' '}
+              {listsLabel(elsewhere.trust, elsewhere.count)}
+            </Button>,
+          )
+        ) : onTestnet ? (
+          empty(
+            'None on Ethereum or Gnosis',
+            <Button
+              type="button"
+              $size="sm"
+              onClick={() =>
+                setParam({
+                  chain: TESTNET_CHAIN_IDS.join(','),
+                  trust: trustParam(onTestnet.trust),
+                  page: null,
+                })
+              }
+            >
+              Show {formatInt(onTestnet.count)}{' '}
+              {listsLabel(onTestnet.trust, onTestnet.count)} on the{' '}
+              {listNames(TESTNET_CHAIN_IDS)} testnet
+            </Button>,
+          )
+        ) : (
+          empty(
+            'No lists match',
+            <Button
+              type="button"
+              $variant="secondary"
+              $size="sm"
+              onClick={() =>
+                setParam({
+                  q: null,
+                  trust: null,
+                  kind: null,
+                  chain: null,
+                  page: null,
+                })
+              }
+            >
+              Clear filters
+            </Button>,
+            'Change the search, the chain or a filter.',
+          )
+        )}
 
-          {loading ? (
-            <List aria-busy="true">
-              {Array.from({ length: 6 }).map((_, index) => (
-                <SkeletonBlock
-                  key={index}
-                  $height="78px"
-                  style={{ borderRadius: 'var(--radius)' }}
-                />
-              ))}
-            </List>
-          ) : failed ? (
-            <Surface $padding="none">
-              <EmptyState
-                icon="registry"
-                title="Lists could not be loaded"
-                action={
-                  <Button
-                    type="button"
-                    $variant="secondary"
-                    $size="sm"
-                    onClick={() => query.refetch()}
-                  >
-                    Try again
-                  </Button>
-                }
-              >
-                The indexers did not answer. Check your connection and try
-                again.
-              </EmptyState>
-            </Surface>
-          ) : registries.length === 0 && missingChains.length > 0 ? (
-            <Surface $padding="none">
-              <EmptyState
-                icon="registry"
-                title={`${missingNames} lists did not load`}
-                action={
-                  <Button
-                    type="button"
-                    $variant="secondary"
-                    $size="sm"
-                    onClick={retryMissing}
-                  >
-                    Try again
-                  </Button>
-                }
-              />
-            </Surface>
-          ) : registries.length === 0 && elsewhere ? (
-            <Surface $padding="none">
-              <EmptyState
-                icon="filter"
-                title={`No ${listsLabel(trust, 2)} match`}
-                action={
-                  <Button
-                    type="button"
-                    $size="sm"
-                    onClick={() =>
-                      setParam({
-                        trust: trustParam(elsewhere.trust),
-                        page: null,
-                      })
-                    }
-                  >
-                    Show {formatInt(elsewhere.count)}{' '}
-                    {listsLabel(elsewhere.trust, elsewhere.count)}
-                  </Button>
-                }
-              />
-            </Surface>
-          ) : registries.length === 0 && testnetHint ? (
-            <Surface $padding="none">
-              <EmptyState
-                icon="filter"
-                title="None on Ethereum or Gnosis"
-                action={
-                  <Button
-                    type="button"
-                    $size="sm"
-                    onClick={() =>
-                      setParam({
-                        chain: TESTNET_CHAIN_IDS.join(','),
-                        trust: trustParam(testnetHint.trust),
-                        page: null,
-                      })
-                    }
-                  >
-                    Show {formatInt(testnetHint.count)}{' '}
-                    {listsLabel(testnetHint.trust, testnetHint.count)} on the{' '}
-                    {listFormat(TESTNET_CHAIN_IDS.map(chainName))} testnet
-                  </Button>
-                }
-              />
-            </Surface>
-          ) : registries.length === 0 ? (
-            <Surface $padding="none">
-              <EmptyState
-                icon="filter"
-                title="No lists match"
-                action={
-                  <Button
-                    type="button"
-                    $variant="secondary"
-                    $size="sm"
-                    onClick={clearFilters}
-                  >
-                    Clear filters
-                  </Button>
-                }
-              >
-                Change the search, the chain or a filter.
-              </EmptyState>
-            </Surface>
-          ) : shown === 'cards' ? (
-            <CardGrid>
-              {shownRows.map((registry, index) => {
-                const created = shownCreation(registry, sort)
-                const blurb = registryBlurb(registry)
-                return (
-                  <CardLink
-                    key={registry.id}
-                    to={registryHref(registry)}
-                    style={{ ['--i' as string]: Math.min(index, 12) }}
-                  >
-                    <CardTop>
-                      <RegistryLogo registry={registry} size={40} />
-                      <span style={{ minWidth: 0 }}>
-                        <NameLine>
-                          <Name>{registry.title}</Name>
-                          <ListSeal registry={registry} />
-                          <KindTag kind={registry.kind} />
-                        </NameLine>
-                        {created && (
-                          <SubLine>
-                            <CreatedOn timestamp={created} />
-                          </SubLine>
-                        )}
-                      </span>
-                    </CardTop>
-                    {blurb ? (
-                      <CardDescription>{blurb}</CardDescription>
-                    ) : (
-                      !hasAddressTitle(registry) && (
-                        <CardDescription>
-                          List at{' '}
-                          <code>{truncateMiddle(registry.address)}</code>
-                        </CardDescription>
-                      )
-                    )}
-                    <Meta style={{ marginTop: 0 }}>
-                      <ChainChip chainId={registry.chainId} size="sm" />
-                    </Meta>
-                    <CardStats>
-                      <span>
-                        <StatValue $large $zero={entryCount(registry) === 0}>
-                          {formatInt(entryCount(registry))}
-                        </StatValue>
-                        <StatLabel>Entries</StatLabel>
-                      </span>
-                      <CardSide>
-                        <span title={pendingTitle(registry)}>
-                          <b data-zero={registry.pendingCount === 0}>
-                            {formatInt(registry.pendingCount)}
-                          </b>
-                          {pendingLabel(registry.kind)}
-                        </span>
-                        <span>
-                          <b data-zero={registry.disputeCount === 0}>
-                            <CourtValue count={registry.disputeCount} />
-                          </b>
-                          In court
-                        </span>
-                      </CardSide>
-                    </CardStats>
-                  </CardLink>
-                )
-              })}
-            </CardGrid>
-          ) : (
-            <List>
-              {shownRows.map((registry, index) => {
-                const created = shownCreation(registry, sort)
-                return (
-                  <RowLink
-                    key={registry.id}
-                    to={registryHref(registry)}
-                    title={`${registry.title} · ${registry.address}`}
-                    style={{ ['--i' as string]: Math.min(index, 12) }}
-                  >
-                    <RegistryLogo registry={registry} />
-                    <RowId>
-                      <NameLine>
-                        <Name>{registry.title}</Name>
-                        <ListSeal registry={registry} />
-                        <KindTag kind={registry.kind} />
-                      </NameLine>
-                      <Meta>
-                        <ChainChip chainId={registry.chainId} size="sm" />
-                        {/* The date belongs to the chosen sort, so it comes
-                            after the chain, which is the list's identity
-                            whatever the order. */}
-                        {created && <CreatedOn timestamp={created} />}
-                      </Meta>
-                    </RowId>
-                    <RowStat $area="entries">
-                      <StatValue $large $zero={entryCount(registry) === 0}>
-                        {formatInt(entryCount(registry))}
-                      </StatValue>
-                      <StatLabel>Entries</StatLabel>
-                    </RowStat>
-                    <RowStat $area="open" title={pendingTitle(registry)}>
-                      <StatValue $zero={registry.pendingCount === 0}>
-                        {formatInt(registry.pendingCount)}
-                      </StatValue>
-                      <StatLabel>{pendingLabel(registry.kind)}</StatLabel>
-                    </RowStat>
-                    <RowStat $area="court">
-                      <StatValue $zero={registry.disputeCount === 0}>
-                        <CourtValue count={registry.disputeCount} />
-                      </StatValue>
-                      <StatLabel>In court</StatLabel>
-                    </RowStat>
-                    <Go data-go aria-hidden>
-                      <ArrowIcon />
-                    </Go>
-                  </RowLink>
-                )
-              })}
-            </List>
-          )}
-
-          {!loading && !failed && registries.length > 0 && (
-            <Footer>
-              <Small $muted>
-                {formatInt((currentPage - 1) * PAGE_SIZE + 1)}–
-                {formatInt(
-                  Math.min(currentPage * PAGE_SIZE, registries.length),
-                )}{' '}
-                of {formatInt(registries.length)}{' '}
-                {listsLabel(trust, registries.length)}
-              </Small>
-              {registries.length > PAGE_SIZE && (
-                <Pagination
-                  current={currentPage}
-                  pageSize={PAGE_SIZE}
-                  total={registries.length}
-                  onChange={goToPage}
-                />
-              )}
-            </Footer>
-          )}
-        </Explorer>
-
-        <Rail aria-label="Verification and activity">
-          <Surface
-            as="section"
-            $padding="standard"
-            aria-labelledby="browse-verify-title"
-            style={{ ['--i' as string]: 4 }}
-          >
-            <RailTitle id="browse-verify-title">
-              <TitleSeal size={20} decorative />
-              Get {VERIFIED_LABEL}
-            </RailTitle>
-            <Small $muted as="p" style={{ margin: '6px 0 0' }}>
-              Submit your list to the Kleros list of lists on its chain.
+        {!loading && !failed && shown.length > PAGE_SIZE && (
+          <Footer>
+            <Small $muted>
+              {formatInt((page - 1) * PAGE_SIZE + 1)}–
+              {formatInt(Math.min(page * PAGE_SIZE, shown.length))} of{' '}
+              {formatInt(shown.length)} {listsLabel(trust, shown.length)}
             </Small>
-            <VerifyLinks>
-              {verificationChains.map((chainId) => {
-                const submit = verificationHref(chainId)
-                const list = listOfListsHref(chainId)
-                if (!submit || !list) return null
-                const name = chainName(chainId)
-                // The Kleros Verified lists on that chain: the Verified tab's
-                // own count, once the chain's lists and its set are in (a
-                // list of lists' entry count would add rejected entries).
-                const onChain = trusted.filter(
-                  (registry) => registry.chainId === chainId,
-                )
-                const count =
-                  onChain.length > 0 &&
-                  onChain.every(
-                    (registry) => registry.trustStatus !== 'unknown',
-                  )
-                    ? onChain.filter(countsAsVerifiedList).length
-                    : undefined
-                const counted =
-                  count === undefined
-                    ? ''
-                    : `${formatInt(count)} ${count === 1 ? 'list' : 'lists'}`
-                return (
-                  <VerifyRow key={chainId}>
-                    <RailChain chainId={chainId} size={20} />
-                    <VerifyList
-                      to={list}
-                      aria-label={`The Kleros list of lists on ${name}${counted ? `: ${counted}` : ''}`}
-                    >
-                      <span>{name}</span>
-                      {counted && <small>{counted}</small>}
-                    </VerifyList>
-                    <VerifySubmit
-                      to={submit}
-                      aria-label={`Submit a list to the Kleros list of lists on ${name}`}
-                    >
-                      Submit <ArrowIcon size={14} />
-                    </VerifySubmit>
-                  </VerifyRow>
-                )
-              })}
-            </VerifyLinks>
-          </Surface>
-
-          <Surface
-            as="section"
-            $padding="standard"
-            aria-labelledby="browse-activity-title"
-            style={{ ['--i' as string]: 5 }}
-          >
-            <RailHead>
-              <RailTitle id="browse-activity-title">Recent activity</RailTitle>
-              <Label $tone="faint">Latest 5</Label>
-            </RailHead>
-            {loading ? (
-              <SkeletonBlock $height="220px" style={{ marginTop: 10 }} />
-            ) : failed ? (
-              <Small $muted>No activity until the indexers answer.</Small>
-            ) : latest.length === 0 ? (
-              <Small $muted>No recent requests in this scope.</Small>
-            ) : (
-              <Feed>
-                {latest.map((activity) => {
-                  const found = registryByKey.get(
-                    listKey(activity.chainId, activity.registryAddress),
-                  )
-                  const registry = found && complete(found)
-                  const image = activity.itemID
-                    ? entryImages.data?.[
-                        entryKey({
-                          registryAddress: activity.registryAddress,
-                          itemID: activity.itemID,
-                        })
-                      ]
-                    : undefined
-                  return (
-                    <FeedItem key={activity.id}>
-                      <Link to={activity.href}>
-                        <FeedThumb>
-                          <Avatar
-                            uri={[image, registry?.logoURI]}
-                            seed={activity.registryAddress}
-                            size={36}
-                          />
-                          <FeedDot $tone={activityTone(activity)} aria-hidden />
-                        </FeedThumb>
-                        <span style={{ minWidth: 0 }}>
-                          <strong>{activity.status}</strong>
-                          {activity.entry?.name && (
-                            <Identifier entry={activity.entry} />
-                          )}
-                          <FeedFoot>
-                            <ListName
-                              title={registry?.title ?? activity.registryTitle}
-                              address={activity.registryAddress}
-                            />
-                            <ListSeal registry={registry} size={12} />
-                            <time
-                              dateTime={new Date(
-                                activity.timestamp * 1000,
-                              ).toISOString()}
-                              title={formatAbsolute(activity.timestamp)}
-                            >
-                              {formatAgo(activity.timestamp, now)}
-                            </time>
-                          </FeedFoot>
-                        </span>
-                        <span title={chainName(activity.chainId)}>
-                          <RailChain chainId={activity.chainId} size={18} />
-                          <VisuallyHidden>
-                            {chainName(activity.chainId)}
-                          </VisuallyHidden>
-                        </span>
-                      </Link>
-                    </FeedItem>
-                  )
-                })}
-              </Feed>
-            )}
-          </Surface>
-        </Rail>
-      </Split>
+            <Pagination
+              current={page}
+              pageSize={PAGE_SIZE}
+              total={shown.length}
+              onChange={goToPage}
+            />
+          </Footer>
+        )}
+      </section>
     </Page>
   )
 }

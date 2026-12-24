@@ -84,4 +84,31 @@ describe('ViewTabs', () => {
     expect(dot('Open to challenge 71')).not.toBeNull()
     expect(dot('In court 0')).toBeNull()
   })
+
+  it('keeps a place for a count on its way, and draws a view’s own mark', () => {
+    renderWithProviders(
+      <ViewTabs
+        label="Which lists"
+        views={[
+          {
+            key: 'verified',
+            label: 'Kleros Verified',
+            filters: [],
+            icon: <svg data-testid="seal" />,
+          },
+          { key: 'all', label: 'All', filters: [], count: 183 },
+        ]}
+        current="all"
+        searchOf={(view) => `trust=${view.key}`}
+        counting
+      />,
+    )
+    const [verified, all] = within(
+      screen.getByRole('navigation', { name: 'Which lists' }),
+    ).getAllByRole('link')
+    expect(within(verified).getByTestId('seal')).toBeInTheDocument()
+    expect(verified.querySelector('div')).not.toBeNull()
+    expect(all.querySelector('div')).toBeNull()
+    expect(all).toHaveTextContent('All183')
+  })
 })

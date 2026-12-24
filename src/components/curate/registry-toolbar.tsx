@@ -6,7 +6,6 @@ import Switch from 'components/ui/Switch'
 import { quietButton } from 'components/ui/kit-styles'
 import { useMediaQuery } from 'pages/guide/hooks'
 import {
-  SearchField,
   SegmentedControl,
   SelectMenu,
   VisuallyHidden,
@@ -14,6 +13,7 @@ import {
   type SelectMenuOption,
 } from './primitives'
 import { CurateIcon } from './icons'
+import { TOOLBAR_NARROW, Toolbar, ToolbarEnd, ToolbarSearch } from './toolbar'
 import { NETWORK_OPTIONS, networkSummary } from './registry-shared-network'
 
 /*
@@ -33,80 +33,7 @@ import { NETWORK_OPTIONS, networkSummary } from './registry-shared-network'
 
 const integer = new Intl.NumberFormat('en-US')
 
-const NARROW = '(max-width: 720px)'
-
-const Bar = styled.div`
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 10px;
-  margin: 16px 0;
-
-  @media ${NARROW} {
-    gap: 10px 8px;
-    margin: 14px 0;
-  }
-`
-
-const Search = styled(SearchField)`
-  flex: 1 1 180px;
-  min-width: 0;
-  max-width: 420px;
-  height: 38px;
-  padding: 0 10px 0 14px;
-
-  input {
-    text-overflow: ellipsis;
-  }
-
-  /* The button beside it clears the field; the browser's own would too. */
-  input::-webkit-search-cancel-button {
-    display: none;
-  }
-
-  @media ${NARROW} {
-    flex-basis: 100%;
-    max-width: none;
-    height: 44px;
-  }
-`
-
-const Found = styled.span`
-  flex: 0 0 auto;
-  color: var(--color-muted);
-  font-size: 13px;
-  line-height: 18px;
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
-`
-
-const Clear = styled.button`
-  display: inline-flex;
-  flex: 0 0 auto;
-  align-items: center;
-  justify-content: center;
-  width: 26px;
-  height: 26px;
-  padding: 0;
-  border: 0;
-  border-radius: var(--radius-pill);
-  background: transparent;
-  color: var(--color-muted);
-  cursor: pointer;
-
-  &:hover {
-    background: var(--color-surface);
-    color: var(--color-text);
-  }
-`
-
-/* The order and the display, at the end of the line they are on. */
-const End = styled.div`
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  margin-left: auto;
-`
+const NARROW = TOOLBAR_NARROW
 
 /*
  * "Export CSV": the hairline pill the status and network menus are (the
@@ -248,29 +175,6 @@ export interface RequestSplit {
 
 export type ListSort = 'newest' | 'oldest'
 
-/**
- * After a page change, the list's top (its toolbar) back in view: the pager
- * at the foot of a long list would otherwise leave the reader at the bottom
- * of the new rows. Only when the toolbar is out of view under the app bar
- * (html's scroll-padding-top, which scrollIntoView keeps clear too); instant
- * under reduced motion.
- */
-export const scrollToToolbar = (toolbar: HTMLElement | null) => {
-  if (!toolbar) return
-  const clearance =
-    Number.parseFloat(
-      getComputedStyle(document.documentElement).scrollPaddingTop,
-    ) || 0
-  if (toolbar.getBoundingClientRect().top >= clearance) return
-  const reduced = window.matchMedia?.(
-    '(prefers-reduced-motion: reduce)',
-  ).matches
-  toolbar.scrollIntoView({
-    behavior: reduced ? 'auto' : 'smooth',
-    block: 'start',
-  })
-}
-
 const count = (value?: number) =>
   value === undefined ? undefined : integer.format(value)
 
@@ -363,45 +267,14 @@ export function RegistryToolbar<L extends ListLayout>({
   )
 
   return (
-    <Bar role="region" aria-label="Filters">
-      <Search>
-        <CurateIcon name="search" size={16} />
-        <input
-          type="search"
-          aria-label={placeholder}
-          placeholder={placeholder}
-          value={search}
-          autoComplete="off"
-          spellCheck={false}
-          onChange={(event) => onSearch(event.currentTarget.value)}
-        />
-        {/* Kept in place while empty, so a screen reader hears it change. */}
-        <Found role="status">
-          {search.trim() && found !== undefined && (
-            <>
-              {integer.format(found)}
-              {foundCapped ? '+' : ''}
-              <VisuallyHidden> found</VisuallyHidden>
-            </>
-          )}
-        </Found>
-        {search && (
-          <Clear
-            type="button"
-            aria-label="Clear the search"
-            onClick={(event) => {
-              // The button goes with the text: the field keeps the focus.
-              event.currentTarget
-                .closest('label')
-                ?.querySelector('input')
-                ?.focus()
-              onSearch('')
-            }}
-          >
-            <CurateIcon name="close" size={13} />
-          </Clear>
-        )}
-      </Search>
+    <Toolbar role="region" aria-label="Filters">
+      <ToolbarSearch
+        value={search}
+        onChange={onSearch}
+        placeholder={placeholder}
+        found={found}
+        foundCapped={foundCapped}
+      />
       {requests && (
         <SelectMenu<RequestSplit['value']>
           label="Requests"
@@ -445,7 +318,7 @@ export function RegistryToolbar<L extends ListLayout>({
           menuWidth={180}
         />
       )}
-      <End>
+      <ToolbarEnd>
         {!narrow && (
           <SegmentedControl<ListSort>
             ariaLabel="Order"
@@ -511,8 +384,8 @@ export function RegistryToolbar<L extends ListLayout>({
             {narrow ? <VisuallyHidden>Display</VisuallyHidden> : 'Display'}
           </DisplayButton>
         </Popover>
-      </End>
-    </Bar>
+      </ToolbarEnd>
+    </Toolbar>
   )
 }
 

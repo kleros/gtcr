@@ -3,6 +3,7 @@ import { getNativeCurrency } from 'config/chains'
 import type { StatusTone } from 'components/curate/primitives'
 import { formatAgo } from 'utils/time'
 import type { EntryLine } from 'utils/entry-name'
+import { isListOfLists, succeededListOfLists } from 'config/list-of-lists'
 import { countsAsVerifiedList } from 'components/curate/verified-rule'
 import type {
   DashboardActivity,
@@ -16,7 +17,6 @@ import type {
 /* Pure view helpers for the dashboard: scopes, figures and board mapping. */
 
 export type ChainFilter = 'all' | number
-export type RegistrySort = 'signal' | 'activity' | 'items' | 'recent'
 
 export const SUPPORTED_CHAIN_IDS = Object.values(NETWORKS_INFO).map((info) =>
   Number(info.chainId),
@@ -537,46 +537,43 @@ export const scopedSeries = (
     return sum
   })
 
-const signalScore = (registry: DashboardRegistry): number => {
-  const trust = registry.trustStatus === 'verified' ? 100000 : 0
-  const kind = registry.kind === 'standard' ? 16000 : 7000
-  const recent = registry.lastActivityAt
-    ? Math.min(6000, registry.lastActivityAt / 1000000)
-    : 0
-  return (
-    trust +
-    kind +
-    Math.min(registry.activeCount, 300) * 150 +
-    Math.min(registry.pendingCount, 200) * 80 +
-    Math.min(entryCount(registry), 12000) +
-    recent
-  )
-}
+/**
+ * The requests of a list that can still be challenged, counted as its own
+ * page counts them: open, and not in court. A Stake list has no requests
+ * (its entries can be challenged at any time), so it has none to count.
+ */
+export const openToChallenge = (registry: DashboardRegistry): number =>
+  registry.kind === 'permanent'
+    ? 0
+    : Math.max(0, registry.pendingCount - registry.disputeCount)
 
-/* Stake Curate has no requests: its "submitted" state is not an open request. */
-const openRequests = (registry: DashboardRegistry) =>
-  registry.kind === 'permanent' ? 0 : registry.pendingCount
+/**
+ * The most active lists first: what can be challenged on them, what is in
+ * court, their latest request, then their size.
+ */
+export const byActivity = (
+  a: DashboardRegistry,
+  b: DashboardRegistry,
+): number =>
+  openToChallenge(b) - openToChallenge(a) ||
+  b.disputeCount - a.disputeCount ||
+  (b.lastActivityAt || 0) - (a.lastActivityAt || 0) ||
+  entryCount(b) - entryCount(a)
 
-export const sortRegistries = (
+/**
+ * The most active lists of a scope, without the Kleros lists of lists, now
+ * or before: their entries are lists, and Browse has them under All.
+ */
+export const mostActive = (
   registries: DashboardRegistry[],
-  sort: RegistrySort,
 ): DashboardRegistry[] =>
-  [...registries].sort((a, b) => {
-    if (sort === 'items')
-      return entryCount(b) - entryCount(a) || signalScore(b) - signalScore(a)
-    if (sort === 'recent')
-      return (
-        (b.lastActivityAt || 0) - (a.lastActivityAt || 0) ||
-        signalScore(b) - signalScore(a)
-      )
-    if (sort === 'activity')
-      return (
-        openRequests(b) - openRequests(a) ||
-        b.disputeCount - a.disputeCount ||
-        signalScore(b) - signalScore(a)
-      )
-    return signalScore(b) - signalScore(a)
-  })
+  registries
+    .filter(
+      ({ chainId, address }) =>
+        !isListOfLists(chainId, address) &&
+        !succeededListOfLists(chainId, address),
+    )
+    .sort(byActivity)
 
 /** One row of the Happening now board. */
 export interface DashboardCard {

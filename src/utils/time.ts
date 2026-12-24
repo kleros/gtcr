@@ -53,6 +53,23 @@ export const formatAgo = (timestamp: number, now?: number): string => {
   return `${formatDuration(delta)} ago`
 }
 
+/**
+ * How long ago in one unit, for a column read down: "just now", "12 min ago",
+ * "3 hours ago", "29 days ago", "10 months ago", "2 years ago".
+ */
+export const formatAgoRough = (timestamp: number, now: number): string => {
+  const delta = now - timestamp
+  const ago = (count: number, unit: string) =>
+    `${count} ${unit}${count === 1 ? '' : 's'} ago`
+  if (delta < MINUTE) return 'just now'
+  if (delta < HOUR) return `${Math.floor(delta / MINUTE)} min ago`
+  if (delta < DAY) return ago(Math.floor(delta / HOUR), 'hour')
+  const days = Math.floor(delta / DAY)
+  if (days < 60) return ago(days, 'day')
+  if (days < 365) return ago(Math.min(11, Math.floor(days / 30)), 'month')
+  return ago(Math.floor(days / 365), 'year')
+}
+
 const timeFormatter = new Intl.DateTimeFormat('en-GB', {
   hour: '2-digit',
   minute: '2-digit',

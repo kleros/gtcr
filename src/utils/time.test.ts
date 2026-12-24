@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import {
   formatAbsolute,
   formatAgo,
+  formatAgoRough,
   formatDate,
   formatDuration,
   formatDurationLong,
@@ -170,6 +171,25 @@ describe('formatAgo', () => {
 
   it('reads a time ahead of the clock as "just now"', () => {
     expect(formatAgo(NOW + HOUR, NOW)).toBe('just now')
+  })
+})
+
+describe('formatAgoRough', () => {
+  it.each([
+    [0, 'just now'],
+    [12 * MINUTE + 30, '12 min ago'],
+    [HOUR, '1 hour ago'],
+    [3 * HOUR + 32 * MINUTE, '3 hours ago'],
+    [DAY, '1 day ago'],
+    [5 * DAY + HOUR, '5 days ago'],
+    [59 * DAY, '59 days ago'],
+    [60 * DAY, '2 months ago'],
+    // Twelve times thirty days is not a year yet.
+    [362 * DAY, '11 months ago'],
+    [365 * DAY, '1 year ago'],
+    [3 * 365 * DAY, '3 years ago'],
+  ])('reads %i seconds back in one unit: "%s"', (delta, text) => {
+    expect(formatAgoRough(NOW - delta, NOW)).toBe(text)
   })
 })
 

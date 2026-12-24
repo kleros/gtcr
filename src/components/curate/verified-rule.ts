@@ -225,7 +225,7 @@ export const withVerified = <
  * grant the badge and carry it on their own pages and rows, but counting
  * them with the lists they accepted counts the verifier among its verdicts
  * (13 "Kleros Verified lists" where Kleros vouched for 11). Browse shows
- * them under All and links them from its "Get Kleros Verified" panel.
+ * them under All.
  */
 export const countsAsVerifiedList = (registry: {
   chainId: number

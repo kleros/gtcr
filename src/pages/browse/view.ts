@@ -5,16 +5,12 @@ import {
   countsAsCommunityList,
   countsAsVerifiedList,
 } from 'components/curate/verified-rule'
-import type {
-  DashboardActivity,
-  DashboardRegistry,
-  RegistryKind,
-} from 'pages/dashboard/types'
-import type { StatusTone } from 'components/curate/primitives'
+import type { DashboardRegistry, RegistryKind } from 'pages/dashboard/types'
 import {
   MAINNET_CHAIN_IDS,
   TESTNET_CHAIN_IDS,
-  sortRegistries as rankRegistries,
+  byActivity,
+  openToChallenge,
 } from 'pages/dashboard/view'
 
 /*
@@ -38,20 +34,14 @@ export type BrowseSort =
   | 'disputes'
   | 'name'
 
-export const PAGE_SIZE = 15
+export const PAGE_SIZE = 20
 
 /**
- * The creation date a row may show: only while sorting by newest, and only
- * when it is the list's real creation block (the factory event), not its
- * first request.
+ * The creation date a list may show: its real creation block (the factory
+ * event), never its first request standing in for it.
  */
-export const shownCreation = (
-  registry: DashboardRegistry,
-  sort: BrowseSort,
-): number | null =>
-  sort === 'recent-creation' && registry.createdAtExact && registry.createdAt
-    ? registry.createdAt
-    : null
+export const createdOn = (registry: DashboardRegistry): number | undefined =>
+  (registry.createdAtExact && registry.createdAt) || undefined
 
 export const SUPPORTED_CHAIN_IDS = Object.values(NETWORKS_INFO).map((info) =>
   Number(info.chainId),
@@ -154,9 +144,23 @@ export const trustParam = (mode: TrustMode): string | null =>
 const isKind = (value: string): value is RegistryKind =>
   value === 'standard' || value === 'permanent'
 
-export const KIND_OPTIONS: { value: RegistryKind; label: string }[] = [
-  { value: 'standard', label: 'Standard' },
-  { value: 'permanent', label: 'Stake' },
+/** The type menu: every list, or one kind, with what sets each apart. */
+export const KIND_OPTIONS: {
+  value: RegistryKind | 'all'
+  label: string
+  hint?: string
+}[] = [
+  { value: 'all', label: 'All' },
+  {
+    value: 'standard',
+    label: 'Standard',
+    hint: 'Open to challenge for a set period, then listed',
+  },
+  {
+    value: 'permanent',
+    label: 'Stake',
+    hint: 'Open to challenge for as long as it is listed',
+  },
 ]
 
 /**
@@ -184,21 +188,6 @@ export const entryCount = (registry: DashboardRegistry): number =>
     ? registry.itemCount + registry.pendingCount
     : registry.itemCount
 
-/**
- * What a registry's `pendingCount` counts: open requests for Standard lists,
- * but the entries currently listed for Stake lists (the
- * subgraph's numberOfSubmitted), which are not requests.
- */
-export const pendingLabel = (kind: RegistryKind): string =>
-  kind === 'permanent' ? 'Listed' : 'Open requests'
-
-/**
- * Open requests, the same measure the dashboard ranks by: Stake lists have no
- * requests, so their `pendingCount` (entries listed) counts as none.
- */
-export const openRequests = (registry: DashboardRegistry): number =>
-  registry.kind === 'permanent' ? 0 : registry.pendingCount
-
 /** A list whose title is only its address (the indexer had no name for it). */
 export const hasAddressTitle = (registry: DashboardRegistry): boolean =>
   /^(Stake list|List) 0x[0-9a-f]{4}(\.\.\.|…)[0-9a-f]{4}$/i.test(registry.title)
@@ -208,7 +197,8 @@ export const hasAddressTitle = (registry: DashboardRegistry): boolean =>
  * or "..." are not descriptions.
  */
 export const registryBlurb = (registry: DashboardRegistry): string | null => {
-  const description = registry.description?.trim()
+  // "…the domains they are used from ." loses the space before its stop.
+  const description = registry.description?.trim().replace(/\s+([.,;:])/g, '$1')
   return description && !/^[\s.\-–—]*$/.test(description) ? description : null
 }
 
@@ -220,17 +210,17 @@ export const SORT_OPTIONS: {
 }[] = [
   {
     value: 'recent-submission',
-    label: 'Latest activity',
-    hint: 'Most recent request first',
+    label: 'Latest request',
+    hint: 'Used most recently',
   },
-  { value: 'recent-creation', label: 'Newest lists', hint: 'By creation date' },
   {
     value: 'activity',
-    label: 'Most open requests',
-    hint: 'Unresolved requests now',
+    label: 'Most to review',
+    hint: 'Requests open to challenge now',
   },
   { value: 'items', label: 'Most entries', hint: 'Entries of any status' },
   { value: 'disputes', label: 'Most in court', hint: 'Disputes open now' },
+  { value: 'recent-creation', label: 'Newest lists', hint: 'By creation date' },
   { value: 'name', label: 'Name A to Z' },
 ]
 
@@ -300,17 +290,10 @@ export const sortRegistries = (
       if (empty) return empty
     }
     // 'activity' keeps its URL value; it ranks by open requests right now.
-    if (sort === 'activity')
-      return (
-        openRequests(b) - openRequests(a) ||
-        b.disputeCount - a.disputeCount ||
-        (b.lastActivityAt || 0) - (a.lastActivityAt || 0)
-      )
+    if (sort === 'activity') return byActivity(a, b)
     if (sort === 'items') return entryCount(b) - entryCount(a)
     if (sort === 'disputes')
-      return (
-        b.disputeCount - a.disputeCount || openRequests(b) - openRequests(a)
-      )
+      return b.disputeCount - a.disputeCount || byActivity(a, b)
     if (sort === 'name') return a.title.localeCompare(b.title)
     if (sort === 'recent-creation')
       return (
@@ -318,17 +301,12 @@ export const sortRegistries = (
         (b.lastActivityAt || 0) - (a.lastActivityAt || 0) ||
         entryCount(b) - entryCount(a)
       )
-    return (
-      (b.lastActivityAt || 0) - (a.lastActivityAt || 0) ||
-      openRequests(b) - openRequests(a) ||
-      entryCount(b) - entryCount(a)
-    )
+    return (b.lastActivityAt || 0) - (a.lastActivityAt || 0) || byActivity(a, b)
   })
 
 /**
- * Counts for the chain scope the app bar chose; every figure is a sum of the
- * data. Stake lists are left out of openRequests because their pendingCount
- * is the entries currently listed, not requests.
+ * The figures of the chain scope the app bar chose: every one is a sum over
+ * its lists.
  */
 export const summarize = (
   registries: DashboardRegistry[],
@@ -337,42 +315,11 @@ export const summarize = (
   const scoped = registries.filter((registry) =>
     inScope(chains, registry.chainId),
   )
+  const sum = (count: (registry: DashboardRegistry) => number) =>
+    scoped.reduce((total, registry) => total + count(registry), 0)
   return {
-    verified: scoped.filter(countsAsVerifiedList).length,
-    community: scoped.filter(countsAsCommunityList).length,
-    entries: scoped.reduce((sum, registry) => sum + entryCount(registry), 0),
-    openRequests: scoped.reduce(
-      (sum, registry) => sum + openRequests(registry),
-      0,
-    ),
+    entries: sum(entryCount),
+    open: sum(openToChallenge),
+    inCourt: sum((registry) => registry.disputeCount),
   }
 }
-
-/**
- * The Kleros Verified lists in scope for the figures panel's logos, in the
- * dashboard's order: most open requests first (then disputes, then the
- * dashboard's own ranking), so both pages show them the same way.
- */
-export const verifiedShowcase = (
-  registries: DashboardRegistry[],
-  chains: number[],
-  count: number,
-): DashboardRegistry[] =>
-  rankRegistries(
-    registries.filter(
-      (registry) =>
-        countsAsVerifiedList(registry) && inScope(chains, registry.chainId),
-    ),
-    'activity',
-  ).slice(0, count)
-
-export const activityTone = (activity: DashboardActivity): StatusTone =>
-  activity.kind === 'challenge'
-    ? 'contested'
-    : activity.kind === 'resolution'
-      ? activity.outcome === 'registered' || activity.outcome === 'kept'
-        ? 'registered'
-        : activity.outcome === 'no-ruling'
-          ? 'neutral'
-          : 'off'
-      : 'window'
