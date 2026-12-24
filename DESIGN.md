@@ -198,6 +198,7 @@ others are named by their label and icon (`THEME_MODES` in `contexts/theme-conte
 - Nothing on a page paints its own full-bleed background or grid.
 - **Footer.** The app bar carries no guide link: the footer's does, and it reads "Guide & Skills",
   since the guide also holds the skill for agent builders (an explainer may link it in context).
+  "Privacy" stands beside it, on every page, the landing page's footer included.
 
 # Colors
 
@@ -1184,6 +1185,15 @@ way (dashboard, Browse, registry pages, the profile, the landing page).
   this app: `verify-your-list.md`, whose Gnosis row upstream still names the list of lists Kleros
   replaced on 17 Nov 2026. `src/pages/guide/agent-files.test.ts` holds every agent file to the
   app's list-of-lists config; drop the copy once upstream names the current list.
+
+## Privacy
+
+- **The switch comes first.** `/privacy` is a plain reading page (one 760px column, 16px text at a
+  68ch measure, no drawing). Under its one-sentence lede a panel holds "Count my visits" with one
+  line that says what holds right now in this browser: on, off by choice, off because the browser
+  asks not to be tracked, off because the choice could not be kept, or not counting at all.
+- **Every sentence is a promise** the code or the analytics project keeps (`docs/analytics.md`).
+  It says what is counted in the words a visitor would use, and states its limits openly.
 
 # Do's and Don'ts
 
