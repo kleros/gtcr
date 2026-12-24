@@ -439,7 +439,8 @@ follows the narrow order, never CSS `order` alone.
 - **Time left is seen before it is read.** While a challenge period runs, an entry's status dot is a
   small ring that empties with it (`components/curate/entry-status.tsx`), so the rows about to close
   stand out in a long table. On the entry's own page the clock is a figure over a bar with both dates
-  (`components/curate/window-meter.tsx`).
+  (`components/curate/window-meter.tsx`). Every time bar draws what is left, coloured, and empties
+  toward its end on the right, the periods of a court case included.
 - **The jury tally** (`components/curate/dispute-jury.tsx`) is a `LaneBar` and leads its round.
   The submitter's run in `viz-1` and the challenger's in `viz-2` each start from their own end. A
   refusal (or any other choice) is a neutral run beside the leading side's run, and the seats with
@@ -648,7 +649,7 @@ way (dashboard, Browse, registry pages, the profile, the landing page).
   sentence. The accent marks that word and "earn". The hero is left-aligned (a centred first line slid
   sideways at each word).
 - **Under it, the ways in**: a search over every list (`HeroSearch`, which opens the app's own search
-  dialog), then Review open entries, Browse lists and Launch a list. A newcomer reads what this is; a
+  dialog), then Browse lists, Review open entries and Launch a list. A newcomer reads what this is; a
   returning reader is one key or one press from what they came for.
 - **The money beside it** (`HeroFigures`, `pages/dashboard/figures.tsx`): Passed through Curate, Bounties
   won, Up for grabs now, under each other with hairlines between. They are set from the left: they
@@ -711,7 +712,10 @@ Every request that can still be challenged, on every list, one after another
   everything there is to judge, in reading order: the name (up to 42px), one line of status and facts,
   every field with the picture beside them, then what a machine could check. Right, everything there is
   to do: the one clock, the action with its amount, the policy. At 1000px and below both dissolve into
-  one order: name, clock, picture, fields, checks, action, policy.
+  one order: name, clock, policy, picture, fields, checks, action.
+- **Why it was challenged** (`components/curate/challenge-reason.tsx`). While an entry is in court, the
+  opening words of the evidence filed by the challenge's own transaction stand beside the clock, as plain
+  text, with a button to the whole of it. A challenge filed without words shows nothing.
 - **The address is whole**, with copy and explorer. It is what a reader verifies.
 - **What could be checked** (`components/curate/entry-checks.tsx`, `utils/contract-facts.ts`): is there a
   contract at the address, does the token answer with the same name, symbol and decimals, is the address
@@ -754,7 +758,8 @@ Every request that can still be challenged, on every list, one after another
 - **The action stays in reach.** A bar carries the status and the one action
   (`components/curate/item-standard-action-bar.tsx`): on phones and wherever the hero stacks, a
   bottom bar with the action full width; wider, a slim bar floating 16px above the bottom edge, at
-  most 680px, the status left and the action at its natural width right. It shows only while the
+  most 680px, the status left and the action at its natural width right. While a challenge is open
+  it also says what one pays ("Earn 30 xDAI"): the button says what one takes. It shows only while the
   card's own action (its button, or the case panel's action group, marked `data-entry-action`) is
   not at least half on screen, counting what sits under the sticky app bar as off screen; it stays
   away while the evidence composer is on screen when its action is "Add evidence", and, wide,
