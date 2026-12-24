@@ -595,7 +595,7 @@ way (dashboard, Browse, registry pages, the profile, the landing page).
   answer are in the tooltip the figure already carries. Per coin, only the
   collateral behind the requests open to challenge carries dollars (its exact coin amounts in the
   figure's tooltip); the bounties, what has passed through
-  Curate and, in the hero only, that same collateral are totals across coins (below). Never a
+  Curate and that same collateral, in the hero and in the queue's head, are totals across coins (below). Never a
   figure somebody is about to sign for (an entry page, a launch or stake deposit, a board or ruling
   row): there the coin amount is the obligation. A token that never answered a symbol is unitised by
   its shortened contract in Geist Mono, never left bare. The prices are read on chain in their own
@@ -710,8 +710,9 @@ way (dashboard, Browse, registry pages, the profile, the landing page).
   won, Up for grabs now, under each other with hairlines between. The words stand on the left and the
   sum at the right end, as in the rows of "Top curators" in the panel below, whose two edges the
   column shares. Each has one line that says what it means; its label carries the rest as a tooltip,
-  and a dotted line under the label says so. Between 561 and 1000px they stand in one row, each sum
-  under its words. The line over the title says "Live" and how old the load is. "Up for grabs now" leads to Review and shows whenever something is open and every coin has a
+  and a small question mark after it says so, never a dotted line: that cut the label from the line
+  below. The label is in the text ink, the line under it muted. Between 561 and 1000px they stand in
+  one row, each sum under its words. The line over the title says "Live" and how old the load is. "Up for grabs now" leads to Review and shows whenever something is open and every coin has a
   price; it no longer waits for a fixed amount.
 - **What the lists hold** (`HoldFigures`): the entries as the page's largest figure, then lists, open
   requests and cases in court, each a link to what it counts, over the chart. Its range switch,
@@ -725,7 +726,9 @@ way (dashboard, Browse, registry pages, the profile, the landing page).
   queue shows the newest requests, every row led by the entry's own name and logo, with its bounty and
   its age (the ring beside it is the time left), and chips to narrow it by list; "Review all" opens the
   rest. Requests of one submitter that share a name on one list, the same contract on several networks,
-  are one row that says "2 entries" and opens them in Review. A row that waits for its name keeps its height.
+  are one row that says "2 entries" and opens them in Review. Its head says what the open entries are
+  worth, to the dollar ("≈$10,734 up for grabs", the exact coins in the tooltip), and with a list
+  picked it is that list's; the hero's short figure is the same sum. On a phone it has its own line. A row that waits for its name keeps its height.
   With nothing open the queue is not drawn and the court takes the width.
 - **Your case.** With a wallet connected, the cases it is a side of come first in the court panel and
   say so.

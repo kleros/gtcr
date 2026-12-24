@@ -31,6 +31,8 @@ import {
   type HappeningFigures,
   type OpenListChip,
 } from './board-rows'
+import { openMoney } from './figures'
+import type { UsdPrice } from './prices'
 import {
   REWARDS_ASK,
   REWARDS_PAGE,
@@ -114,6 +116,51 @@ const Head = styled.div`
 
   @media (max-width: 720px) {
     padding: 14px 14px 10px;
+  }
+`
+
+/* What the open requests are worth to whoever finds a mistake in them. */
+const Prize = styled.span`
+  display: inline-flex;
+  align-items: baseline;
+  gap: 6px;
+  border-radius: 3px;
+  color: var(--color-muted);
+  font-size: 13px;
+  line-height: 20px;
+  white-space: nowrap;
+
+  &[tabindex] {
+    cursor: help;
+  }
+
+  > strong {
+    color: var(--color-text);
+    font-family: var(--font-figure);
+    font-size: 18px;
+    line-height: 26px;
+    font-weight: 500;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: -0.02em;
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--color-primary);
+    outline-offset: 3px;
+  }
+`
+
+/* A phone gives the money a line of its own under the title. */
+const QueueHead = styled(Head)`
+  @media (max-width: 560px) {
+    > [data-prize] {
+      flex: 1 0 100%;
+      margin-left: 0;
+    }
+
+    &:has(> [data-prize]) > [data-order] {
+      margin-left: auto;
+    }
   }
 `
 
@@ -419,6 +466,8 @@ const Queue = ({
   open,
   lists,
   figures,
+  prices,
+  pricesSettled,
   periods,
   checking,
   now,
@@ -428,6 +477,8 @@ const Queue = ({
   open: DashboardCard[]
   lists: OpenListChip[]
   figures?: HappeningFigures
+  prices?: Record<string, UsdPrice>
+  pricesSettled: boolean
   periods: Record<number, Record<string, number>>
   checking: boolean
   now: number
@@ -484,9 +535,17 @@ const Queue = ({
   const drawn = shown.reduce((sum, group) => sum + group.count, 0)
   const count = chosen?.count ?? total
 
+  // The picked list's money with its rows, every list's with every row.
+  const deposits =
+    chosen?.deposits !== undefined
+      ? { [Number(chosen.key.split(':')[0])]: chosen.deposits }
+      : figures?.inWindowDeposits
+  const prize =
+    known && pricesSettled && deposits ? openMoney(deposits, prices) : undefined
+
   return (
     <Panel as="section" $padding="none" aria-labelledby={titleId}>
-      <Head>
+      <QueueHead>
         <Title id={titleId}>
           {known || !figures ? 'Open to challenge' : 'Unchallenged requests'}
         </Title>
@@ -497,14 +556,38 @@ const Queue = ({
             {plus}
           </Total>
         )}
-        <Small $muted role={checking ? 'status' : undefined}>
+        <Small $muted data-order="" role={checking ? 'status' : undefined}>
           {checking
             ? 'Checking challenge periods…'
             : unloaded
               ? `${unloaded} requests did not load`
               : 'Newest first'}
         </Small>
-      </Head>
+        {prize ? (
+          <span data-prize="">
+            <Tooltip
+              quiet
+              title={`The deposits behind these entries: ${prize.tip}. A challenge that wins takes its entry’s.`}
+            >
+              <Prize tabIndex={0}>
+                <strong>
+                  {prize.exact}
+                  {plus}
+                </strong>
+                up for grabs
+              </Prize>
+            </Tooltip>
+          </span>
+        ) : (
+          known &&
+          !pricesSettled &&
+          total > 0 && (
+            <span data-prize="">
+              <SkeletonBlock $height="26px" $width="152px" />
+            </span>
+          )
+        )}
+      </QueueHead>
       {chips.length > 0 && (
         <Chips
           label="Show one list's requests"
@@ -841,6 +924,8 @@ export const LiveBoard = ({
   live,
   rulings,
   figures,
+  prices,
+  pricesSettled,
   periods,
   checking,
   now,
@@ -858,6 +943,9 @@ export const LiveBoard = ({
   rulings: RulingsView
   /** Undefined while the load runs. */
   figures?: HappeningFigures
+  prices?: Record<string, UsdPrice>
+  /** False while the first price read is held for. */
+  pricesSettled: boolean
   /** Each list's challenge period, per chain and lowercase address. */
   periods?: Record<number, Record<string, number>>
   /** The challenge periods are being read again. */
@@ -883,6 +971,8 @@ export const LiveBoard = ({
             open={open}
             lists={openLists}
             figures={figures}
+            prices={prices}
+            pricesSettled={pricesSettled}
             periods={periods ?? {}}
             checking={checking}
             now={now}

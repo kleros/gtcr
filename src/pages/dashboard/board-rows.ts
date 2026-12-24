@@ -90,5 +90,7 @@ export interface OpenListChip {
   title: string
   logo?: string | null
   count: number
+  /** The deposits behind those requests, in the chain coin's wei. */
+  deposits?: bigint
   href: string
 }

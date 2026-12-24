@@ -73,6 +73,7 @@ describe('openMoney', () => {
       { '100:native': price(1), '1:native': price(2_000) },
     )
     expect(money?.text).toBe('$1.09K')
+    expect(money?.exact).toBe('≈$1,090')
     expect(money?.tip).toMatch(/0\.5 ETH on Ethereum and 90 xDAI on Gnosis, at/)
   })
 
@@ -80,6 +81,12 @@ describe('openMoney', () => {
     expect(
       openMoney({ 100: 90n * XDAI, 1: XDAI }, { '100:native': price(1) })?.text,
     ).toBe('1 ETH + 90 xDAI')
+  })
+
+  it('shows cents under a hundred dollars, and coins when it is no money', () => {
+    const prices = { '100:native': price(1) }
+    expect(openMoney({ 100: 30n * XDAI }, prices)?.exact).toBe('≈$30.00')
+    expect(openMoney({ 100: XDAI / 1000n }, prices)?.exact).toBe('0.001 xDAI')
   })
 
   it('is nothing when nothing is open', () => {

@@ -32,6 +32,15 @@ import { chainInfo, type BountyCoin, type scopedChallengeRecord } from './view'
 
 type ChallengeRecord = ReturnType<typeof scopedChallengeRecord>
 
+/** "$10,745", and "$94.50" under a hundred. */
+const wholeUsd = (usd: number) =>
+  usd.toLocaleString('en-US', {
+    style: 'currency',
+    currency: 'USD',
+    minimumFractionDigits: usd < 100 ? 2 : 0,
+    maximumFractionDigits: usd < 100 ? 2 : 0,
+  })
+
 /** "$73.3K" */
 export const compactUsd = new Intl.NumberFormat('en-US', {
   style: 'currency',
@@ -89,11 +98,14 @@ export const paidIn = (coins: BountyCoin[]): string => {
   return `In ${nameList.format(names)}, on ${nameList.format(chains)}.`
 }
 
-/** The collateral behind the open requests: dollars, or the coins' amounts. */
+/**
+ * The collateral behind the open requests: dollars, or the coins' amounts.
+ * `text` is the hero's short figure, `exact` the board's to the dollar.
+ */
 export const openMoney = (
   deposits: Record<number, bigint>,
   prices?: Record<string, UsdPrice>,
-): { text: string; tip: string } | undefined => {
+): { text: string; exact: string; tip: string } | undefined => {
   const coins = Object.entries(deposits)
     .filter(([, wei]) => wei > 0n)
     .map(([id, wei]) => {
@@ -109,11 +121,13 @@ export const openMoney = (
       }
     })
   if (coins.length === 0) return undefined
-  const priced = coins.every((coin) => coin.usd !== undefined)
+  const total = coins.reduce((sum, coin) => sum + (coin.usd ?? 0), 0)
+  // Under half a cent the dollars say nothing, and the coins stand.
+  const priced = total >= 0.005 && coins.every((coin) => coin.usd !== undefined)
+  const amounts = coins.map((coin) => coin.coin).join(' + ')
   return {
-    text: priced
-      ? compactUsd.format(coins.reduce((sum, coin) => sum + (coin.usd ?? 0), 0))
-      : coins.map((coin) => coin.coin).join(' + '),
+    text: priced ? compactUsd.format(total) : amounts,
+    exact: priced ? `≈${wholeUsd(total)}` : amounts,
     tip: `${nameList.format(coins.map((coin) => coin.exact))}${
       priced
         ? `, at ${coins
@@ -128,24 +142,31 @@ export const openMoney = (
 
 /*
  * A figure's label. When there is more to say than fits under the figure, the
- * label carries it as a tip, and a dotted line under the word says so.
+ * label carries it as a tip, and a small question mark after the word says
+ * so.
  */
-const Term = styled.span`
-  color: var(--color-muted);
+const Term = styled.span<{ $lead?: boolean }>`
+  color: ${({ $lead }) => ($lead ? 'var(--color-text)' : 'var(--color-muted)')};
   font-size: 13px;
   line-height: 18px;
   white-space: nowrap;
 
   &[tabindex] {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
     border-radius: 3px;
-    text-decoration: underline dotted;
-    text-decoration-color: var(--color-faint);
-    text-decoration-thickness: 1px;
-    text-underline-offset: 4px;
     cursor: help;
   }
 
-  &[tabindex]:hover {
+  > svg {
+    flex: none;
+    color: var(--color-faint);
+    transition: color var(--motion);
+  }
+
+  &[tabindex]:hover,
+  &[tabindex]:hover > svg {
     color: var(--color-text);
   }
 
@@ -155,15 +176,30 @@ const Term = styled.span`
   }
 `
 
-const FigureLabel = ({ label, help }: { label: string; help?: string }) =>
+const FigureLabel = ({
+  label,
+  help,
+  lead,
+}: {
+  label: string
+  help?: string
+  /** In the text ink: its name leads and the line under it follows. */
+  lead?: boolean
+}) =>
   help ? (
     <Tooltip quiet title={help}>
-      <Term tabIndex={0} role="img" aria-label={`${label}: ${help}`}>
+      <Term
+        $lead={lead}
+        tabIndex={0}
+        role="img"
+        aria-label={`${label}: ${help}`}
+      >
         {label}
+        <CurateIcon name="help" size={12} />
       </Term>
     </Tooltip>
   ) : (
-    <Term>{label}</Term>
+    <Term $lead={lead}>{label}</Term>
   )
 
 const Value = styled.span`
@@ -371,7 +407,7 @@ const SumFigure = ({
   )
   return (
     <Sum>
-      <FigureLabel label={label} help={help} />
+      <FigureLabel lead label={label} help={help} />
       {value === undefined ? (
         <SkeletonBlock
           $height="32px"

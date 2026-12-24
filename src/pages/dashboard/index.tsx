@@ -235,12 +235,13 @@ const Actions = styled.div`
   display: flex;
   flex-wrap: wrap;
   gap: 10px;
-  margin-top: 14px;
+  margin-top: 24px;
 
   /* A phone keeps the two ways to take part: the lists follow below and are
      in its menu. */
   @media (max-width: 560px) {
     flex-wrap: nowrap;
+    width: 100%;
 
     > * {
       flex: 1 1 auto;
@@ -715,6 +716,7 @@ const Dashboard = () => {
           title: registry?.title || truncateMiddle(list.registry),
           logo: mediaUrl(registry?.logoURI),
           count: list.count,
+          deposits: list.deposits,
           href: `/tcr/${list.chainId}/${list.registry}?submitted=true&removalRequested=true&oldestFirst=true`,
         }
       }),
@@ -741,10 +743,10 @@ const Dashboard = () => {
    * of the load: the load is saved to IndexedDB and repainted on the next
    * visit, and a price repainted a day later would be a figure stating
    * something nobody read. The bounties won and the collateral open now take
-   * it (the collateral twice: in the Submissions panel's head, and in the
+   * it (the collateral twice: in the head of "Open to challenge", and in the
    * hero's "Up for grabs now"), and the two coin lists it covers are the
-   * only coins it asks about; a coin it cannot price leads with its amount
-   * (the hero's figure waits for it instead). `pricesSettled` holds those as
+   * only coins it asks about; with a coin it cannot price both
+   * show the coins' amounts. `pricesSettled` holds those as
    * skeletons for the first read (at most a moment), so a figure that is
    * about to lead with dollars never paints its coin amount large first.
    */
@@ -1198,6 +1200,8 @@ const Dashboard = () => {
         live={board.live}
         rulings={rulings}
         figures={figures}
+        prices={usdPrices}
+        pricesSettled={pricesSettled}
         periods={data?.challengePeriods}
         checking={checkingWindows}
         now={now}

@@ -934,7 +934,7 @@ describe('buildBoard', () => {
     })
     // With no window known, every unchallenged row counts for its list.
     expect(board.openLists).toEqual([
-      { chainId: ETHEREUM, registry: A, count: 1 },
+      { chainId: ETHEREUM, registry: A, count: 1, deposits: 0n },
     ])
   })
 
@@ -967,8 +967,8 @@ describe('buildBoard', () => {
     ])
     expect(board.nextClose).toBe(10_050)
     expect(board.openLists).toEqual([
-      { chainId: ETHEREUM, registry: A, count: 2 },
-      { chainId: GNOSIS, registry: C, count: 1 },
+      { chainId: ETHEREUM, registry: A, count: 2, deposits: 0n },
+      { chainId: GNOSIS, registry: C, count: 1, deposits: 0n },
     ])
   })
 

@@ -688,11 +688,12 @@ const toCard = (
         : 'window',
 })
 
-/** A list that holds open requests, with how many. */
+/** A list that holds open requests: how many, and the deposits behind them. */
 export interface OpenList {
   chainId: number
   registry: string
   count: number
+  deposits: bigint
 }
 
 /**
@@ -763,8 +764,10 @@ export const buildBoard = (
         chainId,
         registry: row.registry,
         count: 0,
+        deposits: 0n,
       }
       list.count += 1
+      list.deposits += toAmount(row.deposit)
       byList.set(key, list)
     }
   }

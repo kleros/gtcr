@@ -81,6 +81,14 @@ const FIGURES: HappeningFigures = {
   inCourt: 0,
   inCourtCapped: false,
 }
+const PRICES = {
+  '100:native': {
+    usd: 0.99,
+    updatedAt: NOW,
+    staleAfter: NOW + 86_400,
+    pair: 'DAI / USD',
+  },
+}
 const RULINGS: RulingsView = {
   cards: [],
   pending: new Set(),
@@ -97,6 +105,8 @@ const element = (props: Partial<Props> = {}) => (
     live={[]}
     rulings={RULINGS}
     figures={FIGURES}
+    prices={PRICES}
+    pricesSettled
     periods={{ 100: { [TAGS]: PERIOD, [TOKENS]: PERIOD, [WALLETS]: PERIOD } }}
     checking={false}
     now={NOW}
@@ -243,6 +253,30 @@ describe('the queue', () => {
       screen.queryByRole('group', { name: "Show one list's requests" }),
     ).not.toBeInTheDocument()
     expect(rows(queue())).toHaveLength(2)
+  })
+
+  it('says what the open entries are worth, for every list or the picked one', async () => {
+    const user = userEvent.setup()
+    board({
+      openLists: [{ ...LISTS[0], deposits: 60n * XDAI }, LISTS[1]],
+      figures: { ...FIGURES, inWindowDeposits: { 100: 10_840n * XDAI } },
+    })
+    expect(queue()).toHaveTextContent('≈$10,732up for grabs')
+    await user.click(chips().getByRole('button', { name: /Address Tags 2/ }))
+    expect(queue()).toHaveTextContent('≈$59.40up for grabs')
+  })
+
+  it('shows the coins with no price, a bound when capped, and nothing unknown', () => {
+    const { rerender } = board({ prices: {} })
+    expect(queue()).toHaveTextContent('90 xDAIup for grabs')
+    rerender(element({ figures: { ...FIGURES, unchallengedCapped: true } }))
+    expect(queue()).toHaveTextContent('≈$89.10+up for grabs')
+    rerender(element({ pricesSettled: false }))
+    expect(queue()).not.toHaveTextContent('up for grabs')
+    rerender(element({ figures: { ...FIGURES, windowsKnown: false } }))
+    expect(
+      screen.getByRole('region', { name: 'Unchallenged requests' }),
+    ).not.toHaveTextContent('up for grabs')
   })
 
   it('says its total once: in the chips, or beside the title', () => {
