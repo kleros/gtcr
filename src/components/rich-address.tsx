@@ -46,7 +46,20 @@ const Verdict = styled.span`
   white-space: nowrap;
 `
 
-const RichAddress: React.FC<{ crude: string }> = ({ crude }) => {
+/** The full address over its network's name, on an entry's own page. */
+const Whole = styled.span`
+  display: inline-flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  max-width: 100%;
+  font-family: var(--font-sans);
+`
+
+const RichAddress: React.FC<{ crude: string; whole?: boolean }> = ({
+  crude,
+  whole = false,
+}) => {
   const richAddress = parseRichAddress(crude)
   if (richAddress === null)
     return (
@@ -57,6 +70,7 @@ const RichAddress: React.FC<{ crude: string }> = ({ crude }) => {
     )
 
   const { address, reference, link, passedTest } = richAddress
+  const display = whole ? address : truncateMiddle(address, 6, 4)
   if (!passedTest)
     return (
       <Tooltip title="This address is not valid">
@@ -72,11 +86,20 @@ const RichAddress: React.FC<{ crude: string }> = ({ crude }) => {
             address={address}
             href={link}
             prefix={reference.label}
-            display={truncateMiddle(address, 6, 4)}
+            display={display}
+            whole={whole}
             invalid
           />
         </Flagged>
       </Tooltip>
+    )
+
+  if (whole)
+    return (
+      <Whole>
+        <ChromeAddress address={address} href={link} display={address} whole />
+        <Small $muted>{reference.name}</Small>
+      </Whole>
     )
 
   return (
@@ -84,7 +107,7 @@ const RichAddress: React.FC<{ crude: string }> = ({ crude }) => {
       address={address}
       href={link}
       prefix={reference.label}
-      display={truncateMiddle(address, 6, 4)}
+      display={display}
     />
   )
 }

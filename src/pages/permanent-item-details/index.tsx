@@ -6,7 +6,7 @@ import React, {
   useCallback,
 } from 'react'
 import styled from 'styled-components'
-import { useParams, Link, useLocation } from 'react-router-dom'
+import { useParams, useLocation } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import { ethers, BigNumber } from 'ethers'
 import { abi as _IArbitrator } from '@kleros/erc-792/build/contracts/IArbitrator.json'
@@ -18,7 +18,6 @@ import useNativeCurrency from 'hooks/native-currency'
 import useTokenSymbol from 'hooks/token-symbol'
 import useArbitrationCost from 'hooks/arbitration-cost'
 import { useEthersProvider } from 'hooks/ethers-adapters'
-import { useAttachment } from 'hooks/use-attachment'
 import { WalletContext } from 'contexts/wallet-context'
 import { useGraphqlBatcher } from 'contexts/graphql-batcher'
 import {
@@ -27,8 +26,7 @@ import {
 } from 'utils/graphql'
 import { STALE_TIME } from 'consts'
 import { isKlerosArbitrator } from 'config/tcr-addresses'
-import { parseIpfs, storedFileUrl } from 'utils/ipfs-parse'
-import UnverifiedLink from 'components/unverified-link'
+import { parseIpfs } from 'utils/ipfs-parse'
 import { type ItemFile, sanitizeItemFile } from 'utils/item-file-guard'
 import { sanitizeMetaEvidence } from 'utils/meta-evidence-guard'
 import { capitalizeFirstLetter } from 'utils/string'
@@ -36,15 +34,7 @@ import { CONTRACT_STATUS, STATUS_CODE } from 'utils/permanent-item-status'
 import { truncateAtWord } from 'utils/truncate-at-word'
 import { formatDurationLong } from 'utils/time'
 import RequestTimelines from 'components/permanent-request-timelines'
-import { CurateIcon } from 'components/curate/icons'
-import {
-  Button,
-  ChainChip,
-  Label,
-  Page,
-  SkeletonBlock,
-  Surface,
-} from 'components/curate/primitives'
+import { Button, Page, SkeletonBlock } from 'components/curate/primitives'
 import { EntryStatus, stakeEntryStatus } from 'components/curate/entry-status'
 import { Explainer } from 'components/curate/explainer'
 import { reveal } from 'components/curate/motion/reveal'
@@ -54,7 +44,6 @@ import {
   titleField,
   type EntryField,
 } from 'components/curate/item-standard-fields'
-import { StickyActionBarSpacer } from 'components/curate/item-standard-action-bar'
 import ErrorPage from '../error-page'
 import {
   ENTRY_LINK_TIP,
@@ -69,7 +58,25 @@ import ItemStatusCard from './item-status-card'
 import { StakeAppealFunding } from './appeal-funding'
 import { StakeWindowPanel } from './item-window'
 import { ItemSubmissionPanel } from 'components/curate/item-submission-panel'
+import {
+  ClockSkeleton,
+  EntryCrumbs,
+  Hero,
+  HeroAction,
+  HeroAside,
+  HeroFields,
+  HeroLeft,
+  HeroMain,
+  HeroPicture,
+  HeroPolicy,
+  HeroPolicyButton,
+  HeroSide,
+  StatusRow,
+  Title,
+  titleSize,
+} from 'components/curate/item-hero'
 import { HeroFacts } from 'components/curate/item-hero-facts'
+import { EntryChecksSection } from 'components/curate/entry-checks'
 import {
   HERO_PICTURE_MARK,
   ImagePlate,
@@ -104,272 +111,22 @@ import {
 } from './facts'
 
 /*
- * Stake Curate item page, one layout in three states (listed, in its
- * submission or withdrawal period, in court), on the Standard item
- * composition. A top line — where the entry sits, and at its right end the
- * policy it is judged by — then the hero, in two
- * columns. On the left, one flow: the entry named large with its status,
- * the facts strip (when, by whom, the item ID), and straight under it the
- * entry's full details — every field it has (round 4: the details were a
- * second box below). On the right, the page's one clock — the submission
+ * Stake Curate item page, one layout in every state, on the Standard item
+ * composition (components/curate/item-hero.tsx). On the left the entry's
+ * name, its status with when and by whom, every field it has and what could
+ * be checked about it; on the right the page's one clock (the submission
  * period, the withdrawal period, the appeal period, the court period, or
- * the date it settled — then the one thing to do now, with its amount and
- * its button, and then the entry's picture when it has exactly one and the
- * left column runs on beside it (otherwise the picture opens the full
- * details, so neither column ends far above the other). While a case is
- * live, one full-width panel holds it: where it stands, its periods, its
- * appeal funding while an appeal is open, its jury and its actions. Then
- * the history, with a rail beside it for the withdrawal stepper while it
- * has something to show. At 1000px and below the fixed bottom bar carries
- * the action. A
- * case the court has already decided is not live: it sits quietly at the
- * top of the history column as a record of what the jurors did, and an
- * entry challenged more than once keeps one record box with a tab per
- * case. Every figure comes from the subgraph, the list contract and the
- * clock.
+ * the date it settled), the one thing to do now with its amount, and the
+ * policy it is judged by. While a case is live, one full-width panel holds
+ * it: where it stands, its periods, its appeal funding while an appeal is
+ * open, its jury and its actions. Then the history, with a rail beside it
+ * for the withdrawal stepper while it has something to show. At 1000px and
+ * below the fixed bottom bar carries the action. A case the court has
+ * already decided is not live: it sits quietly at the top of the history
+ * column as a record of what the jurors did, and an entry challenged more
+ * than once keeps one record box with a tab per case. Every figure comes
+ * from the subgraph, the list contract and the clock.
  */
-
-/* The page's top line: where the entry sits, and at its right end the
-   policy it is judged by (round 3: the policy used to sit on the status
-   line, in the middle of the hero). The entrance fires on this row, so the
-   crumb and the pill arrive together. */
-const TopRow = styled.div`
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px 16px;
-  ${reveal}
-`
-
-const Crumbs = styled.nav`
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px;
-  color: var(--color-faint);
-  font-size: var(--fs-small);
-  line-height: var(--lh-small);
-
-  a {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    color: var(--color-muted);
-    text-decoration: none;
-    transition: color var(--motion);
-  }
-
-  a:hover {
-    color: var(--color-text);
-  }
-
-  span[aria-current] {
-    color: var(--color-text);
-  }
-`
-
-/* Two independent columns (round 5 of the design review). The left is one
-   flow: identity, facts strip, full details, each straight under the last.
-   The right is the clock and the action under it. They share no rows, so
-   however tall the clock and the action stand, they can no longer push
-   empty space under the facts strip: in round 4 a grid row shared with the
-   clock opened a 114px band there, and its hairlines drew a box round the
-   clock. The right column draws no line of its own.
-
-   The entry's one picture goes where it leaves the least empty glass
-   (useHeroPictureSide): under the action beside a long field list, or
-   first in the full details beside a tall action card. Fixed under the
-   clock, it left a block of empty glass about 870px wide and 284px tall at
-   the bottom-left of a decided entry with two fields.
-
-   The action sits under the clock so the thing to do, with its amount, is
-   on the first screen at 1440x900 in every state (round 4's full details
-   had pushed the card in the rail below the fold). The right column scrolls
-   with the hero (round 7); past it, the bottom bar carries the action.
-
-   At 1000px and below both columns dissolve (display: contents) and one
-   order sets the sequence: identity, clock, facts, picture, full details,
-   then the action, so the time pressure is near the top and the picture
-   leads the details it belongs to. The fixed bottom bar carries the action
-   there until the hero's own copy of it scrolls into view. */
-const Hero = styled(Surface)`
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 360px;
-  align-items: start;
-  margin-top: 20px;
-  ${reveal}
-
-  @media (max-width: 1000px) {
-    display: flex;
-    flex-direction: column;
-    align-items: stretch;
-  }
-`
-
-const HeroLeft = styled.div`
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-
-  @media (max-width: 1000px) {
-    display: contents;
-  }
-`
-
-/* Its 32px top padding is HeroMain's, so the clock's label lines up with
-   the eyebrow. 24px at the sides leaves the action its 312px measure, the
-   width it had as a card in the rail. It scrolls with the hero (round 7:
-   the sticky column read as floating); once the action is off screen the
-   bottom bar carries it (item-standard-action-bar.tsx). */
-const HeroAside = styled.div`
-  display: flex;
-  flex-direction: column;
-  gap: 28px;
-  min-width: 0;
-  padding: 32px 24px 28px;
-
-  @media (max-width: 1000px) {
-    display: contents;
-  }
-`
-
-const HeroMain = styled.div`
-  display: flex;
-  flex-direction: column;
-  gap: 18px;
-  min-width: 0;
-  padding: 32px 36px 20px;
-
-  @media (max-width: 1000px) {
-    order: 1;
-  }
-
-  @media (max-width: 720px) {
-    padding: 22px 18px 18px;
-  }
-`
-
-const HeroStats = styled.div`
-  min-width: 0;
-  padding: 0 36px 20px;
-
-  @media (max-width: 1000px) {
-    order: 3;
-    padding-top: 4px;
-  }
-
-  @media (max-width: 720px) {
-    padding: 4px 18px 20px;
-  }
-`
-
-const HeroSide = styled.div`
-  min-width: 0;
-
-  @media (max-width: 1000px) {
-    order: 2;
-    padding: 4px 36px 24px;
-  }
-
-  @media (max-width: 720px) {
-    padding: 4px 18px 20px;
-  }
-`
-
-/* The entry's one picture, under the clock and the action, when it leaves
-   less empty glass here than first in the full details. Stacked, its order
-   puts it between the facts and the full details wherever the wide layout
-   placed it. */
-const HeroPicture = styled.div`
-  min-width: 0;
-
-  @media (max-width: 1000px) {
-    order: 4;
-    padding: 0 36px 24px;
-  }
-
-  @media (max-width: 720px) {
-    padding: 0 18px 20px;
-  }
-`
-
-/* The entry's own fields, every one of them, straight under the facts
-   strip. It draws its own inset hairline the way the facts strip does —
-   not a panel, so nothing is stacked inside the one featured box. */
-const HeroFields = styled.div`
-  min-width: 0;
-  padding: 0 36px 28px;
-
-  @media (max-width: 1000px) {
-    order: 5;
-  }
-
-  @media (max-width: 720px) {
-    padding: 0 18px 22px;
-  }
-`
-
-/* Where the action card renders itself (ItemStatusCard portals into it),
-   bare, as part of the hero rather than a panel inside it. Empty while
-   there is nothing to do (in court, the case panel holds the actions), and
-   then it takes no room. Stacked, it closes the hero under an inset
-   hairline, after the full details. */
-const HeroAction = styled.div`
-  min-width: 0;
-
-  &:empty {
-    display: none;
-  }
-
-  @media (max-width: 1000px) {
-    order: 6;
-    margin: 0 36px 28px;
-    padding-top: 24px;
-    border-top: 1px solid var(--glass-border);
-  }
-
-  @media (max-width: 720px) {
-    margin: 0 18px 22px;
-    padding-top: 20px;
-  }
-`
-
-const Eyebrow = styled.div`
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px 12px;
-`
-
-const Title = styled.h1<{ $size: 'lg' | 'md' | 'sm' }>`
-  margin: 0;
-  min-width: 0;
-  color: var(--color-text);
-  font-family: var(--font-display);
-  font-size: ${({ $size }) =>
-    $size === 'lg'
-      ? 'clamp(30px, 1.6vw + 18px, 40px)'
-      : $size === 'md'
-        ? 'clamp(24px, 1vw + 16px, 32px)'
-        : 'clamp(20px, 0.6vw + 14px, 26px)'};
-  line-height: 1.08;
-  font-weight: 500;
-  letter-spacing: -0.03em;
-  overflow-wrap: anywhere;
-  text-wrap: balance;
-
-  a {
-    color: inherit;
-  }
-`
-
-const StatusRow = styled.div`
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 10px 16px;
-`
 
 /* Full width under the hero: a live case is one region of the page, never
    a card in the rail. */
@@ -534,36 +291,8 @@ const useLevelRow = (
   }, [row, record, rail])
 }
 
-const PolicyButton = styled.button`
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  height: 28px;
-  padding: 0 12px 0 10px;
-  border: 1px solid var(--glass-border);
-  border-radius: var(--radius-pill);
-  background: var(--color-raised);
-  color: var(--color-muted);
-  font-size: var(--fs-small);
-  line-height: var(--lh-small);
-  font-weight: 500;
-  cursor: pointer;
-  transition:
-    color var(--motion),
-    border-color var(--motion);
-
-  &:hover {
-    border-color: var(--color-border-strong);
-    color: var(--color-text);
-  }
-`
-
 /** How long the list's MetaEvidence file may take before its read fails. */
 const META_EVIDENCE_TIMEOUT_MS = 20_000
-
-/** The size the title is set at, so long identifiers stay readable. */
-const titleSize = (text: string): 'lg' | 'md' | 'sm' =>
-  text.length > 90 ? 'sm' : text.length > 44 ? 'md' : 'lg'
 
 interface ItemDetailsProps {
   itemID: string
@@ -602,7 +331,6 @@ const ItemDetails = ({ itemID, search }: ItemDetailsProps) => {
   }, [])
   const { graphqlBatcher } = useGraphqlBatcher()
   const now = useNow()
-  const openAttachment = useAttachment()
   const nativeCurrency = useNativeCurrency()
 
   // Opened right after submitting it (submit-item): a missing entry is
@@ -978,7 +706,6 @@ const ItemDetails = ({ itemID, search }: ItemDetailsProps) => {
     : Name
   const policyURI =
     settingInForce?.metadata?.policyURI ?? latestSetting?.metadata?.policyURI
-  const policyUrl = storedFileUrl(policyURI)
   // When that policy took effect: settings newer than the one in force for
   // this entry do not apply to it yet.
   const policySince = policyInForceSince(
@@ -1141,54 +868,18 @@ const ItemDetails = ({ itemID, search }: ItemDetailsProps) => {
 
   return (
     <Page>
-      <TopRow>
-        <Crumbs aria-label="Breadcrumb">
-          <Link to={registryHref}>
-            <CurateIcon name="registry" size={14} />
-            {tcrTitle || 'List'}
-          </Link>
-          <span aria-hidden>/</span>
-          <span aria-current="page">{Name}</span>
-        </Crumbs>
-        {/* Outside the breadcrumb: the policy is what the entry is judged
-            by, not a place on the way to it. */}
-        {policyURI && !policyUrl && (
-          <UnverifiedLink value={policyURI}>Listing policy</UnverifiedLink>
-        )}
-        {policyUrl && (
-          <PolicyButton
-            type="button"
-            onClick={() => openAttachment(policyUrl, true)}
-          >
-            <CurateIcon name="policy" size={14} />
-            Listing policy
-            <PolicySince
-              since={policySince}
-              loading={settingsQuery.isLoading}
-              now={now}
-            />
-          </PolicyButton>
-        )}
-      </TopRow>
+      <EntryCrumbs
+        listHref={registryHref}
+        listTitle={tcrTitle}
+        chainId={chainId}
+        entryName={metadata ? Name : 'Entry'}
+      />
 
-      <Hero
-        as="section"
-        // The floating action bar waits for the reader to reach its end.
-        data-entry-hero
-        $padding="none"
-        aria-label={`${Name} overview`}
-        style={{ ['--i' as string]: 1 }}
-      >
+      <Hero label={`${Name} overview`}>
         <HeroLeft ref={setHeroLeft}>
           <HeroMain>
-            <Eyebrow>
-              <Label $tone="faint">
-                {metadata ? Name : 'Stake Curate entry'}
-              </Label>
-              {chainId && <ChainChip chainId={chainId} size="sm" />}
-            </Eyebrow>
             {loading && !fieldsUnavailable && !metaEvidenceFailed ? (
-              <SkeletonBlock $height="40px" $width="min(420px, 100%)" />
+              <SkeletonBlock $height="38px" $width="min(420px, 100%)" />
             ) : (
               <Title $size={titleSize(titleText)}>
                 {primaryField ? (
@@ -1200,56 +891,50 @@ const ItemDetails = ({ itemID, search }: ItemDetailsProps) => {
             )}
             <StatusRow>
               {entryStatus ? (
-                // The ring beside it already draws whatever window is
-                // running, so the chip keeps its dot, its label and the
-                // countdown, and leaves the track to the ring.
-                <EntryStatus
-                  status={{ ...entryStatus, windowStart: undefined }}
+                // The clock beside it already gives this window.
+                <EntryStatus status={entryStatus} now={now} clock={false} />
+              ) : (
+                <SkeletonBlock $height="18px" $width="min(320px, 100%)" />
+              )}
+              {entryStatus && item && facts && (
+                <HeroFacts
+                  when={{
+                    label: facts.reincluded ? 'Reincluded' : 'Submitted',
+                    at: facts.includedAt,
+                  }}
+                  status={entryStatus.label}
+                  bounty={
+                    // While a case is live, what it is over: the entry's
+                    // stake, which a challenger the jurors agree with takes
+                    // (DESIGN.md's bounty). The action card that leads with
+                    // it is not drawn in court.
+                    facts.underDispute &&
+                    tokenSymbol &&
+                    BigInt(String(item.stake || 0)) > 0n
+                      ? {
+                          figure: formatTokenAmount(item.stake, tokenDecimals),
+                          symbol: tokenSymbol,
+                          // Only Kleros has jurors to name.
+                          title: `${tokenText(item.stake, tokenDecimals, tokenSymbol)}: what the challenger takes if ${
+                            isKlerosArbitrator(
+                              chainId,
+                              registry?.arbitrator?.id,
+                            )
+                              ? 'jurors agree'
+                              : 'the arbitrator agrees'
+                          } with them, on top of their own stake back`,
+                        }
+                      : undefined
+                  }
+                  by={submitter}
+                  challengedBy={
+                    challengeInSubmission ? challenge?.challenger : undefined
+                  }
                   now={now}
                 />
-              ) : (
-                <SkeletonBlock $height="18px" $width="220px" />
               )}
             </StatusRow>
           </HeroMain>
-          <HeroStats>
-            {item && facts ? (
-              <HeroFacts
-                when={{
-                  label: facts.reincluded ? 'Reincluded' : 'Submitted',
-                  at: facts.includedAt,
-                }}
-                bounty={
-                  // While a case is live, what it is over: the entry's
-                  // stake, which a challenger the jurors agree with takes
-                  // (DESIGN.md's bounty). The action card that leads with it
-                  // is not drawn in court.
-                  facts.underDispute &&
-                  tokenSymbol &&
-                  BigInt(String(item.stake || 0)) > 0n
-                    ? {
-                        figure: formatTokenAmount(item.stake, tokenDecimals),
-                        symbol: tokenSymbol,
-                        // Only Kleros has jurors to name.
-                        title: `${tokenText(item.stake, tokenDecimals, tokenSymbol)}: what the challenger takes if ${
-                          isKlerosArbitrator(chainId, registry?.arbitrator?.id)
-                            ? 'jurors agree'
-                            : 'the arbitrator agrees'
-                        } with them, on top of their own stake back`,
-                      }
-                    : undefined
-                }
-                by={submitter}
-                challengedBy={
-                  challengeInSubmission ? challenge?.challenger : undefined
-                }
-                itemID={item.itemID}
-                now={now}
-              />
-            ) : (
-              <SkeletonBlock $height="44px" />
-            )}
-          </HeroStats>
           <HeroFields>
             <ItemSubmissionPanel
               fields={fields}
@@ -1274,6 +959,15 @@ const ItemDetails = ({ itemID, search }: ItemDetailsProps) => {
               kind="stake"
               leadsWithPicture={pictureSide === 'details'}
             />
+            {/* No submitter's record: it counts requests on Standard lists. */}
+            {item && chainId && (
+              <EntryChecksSection
+                fields={fields}
+                chainId={chainId}
+                registry={tcrAddress}
+                itemID={item.itemID}
+              />
+            )}
           </HeroFields>
         </HeroLeft>
         <HeroAside ref={setHeroAside}>
@@ -1286,14 +980,19 @@ const ItemDetails = ({ itemID, search }: ItemDetailsProps) => {
                 now={now}
               />
             ) : (
-              <SkeletonBlock
-                $height="216px"
-                $width="216px"
-                style={{ margin: '0 auto', borderRadius: '50%' }}
-              />
+              <ClockSkeleton />
             )}
           </HeroSide>
           <HeroAction ref={setActionSlot} />
+          <HeroPolicy>
+            <HeroPolicyButton fileURI={policyURI}>
+              <PolicySince
+                since={policySince}
+                loading={settingsQuery.isLoading}
+                now={now}
+              />
+            </HeroPolicyButton>
+          </HeroPolicy>
           {picture && pictureSide === 'aside' && (
             <HeroPicture {...HERO_PICTURE_MARK}>
               <ImagePlate image={picture} layout="rail" />
@@ -1417,7 +1116,6 @@ const ItemDetails = ({ itemID, search }: ItemDetailsProps) => {
         heroSlot={actionSlot}
         railSlot={railSlot}
       />
-      <StickyActionBarSpacer aria-hidden />
     </Page>
   )
 }

@@ -4,76 +4,44 @@ import { formatAbsolute } from 'utils/time'
 import { formatSince } from 'utils/format-since'
 import { CurateIcon } from './icons'
 import { CuratorAddress } from './chrome-address'
-import { Label, VisuallyHidden, truncateMiddle } from './primitives'
+import { VisuallyHidden, truncateMiddle } from './primitives'
 
 /*
- * The entry page's facts strip, under the entry's name and status: when the
- * request was made, who made it and who challenged it, and the entry's own
- * ID. One component for the Standard and the Stake page, so the two strips
- * can no longer drift apart (the audit found copy controls on one and not
- * the other).
+ * The entry page's facts line, beside its status: when the request was
+ * made, who made it and who challenged it. One component for the Standard
+ * and the Stake page, so the two lines cannot drift apart.
  *
- * Round 5 of the design review moved the item ID here, next to "By", from
- * the far end of the full-details heading, where it sat under the clock and
- * read as the clock's. With a challenger the strip reads date, By,
- * Challenged by, Item ID, so the two parties stay side by side and the ID
- * closes the row.
- *
- * While a case is live the strip also names the bounty: what the dispute is
- * over. Nothing else on the page says it while jurors decide (the action
- * card that leads with it out of court is not drawn then).
+ * It is a line and not a strip of figures: what the entry says is what a
+ * reader came for, and it starts right under it. Where the status already
+ * names the request ("Submitted"), the line only says when and by whom, so
+ * the two read as one sentence. While a case is live it also names the
+ * bounty, what the dispute is over: nothing else on the page says it while
+ * jurors decide (the action card that leads with it out of court is not
+ * drawn then).
  */
 
-const Strip = styled.dl`
+const FactsLine = styled.div`
   display: flex;
   flex-wrap: wrap;
-  gap: 16px 40px;
-  margin: 0;
-  padding-top: 20px;
-  border-top: 1px solid var(--glass-border);
+  align-items: center;
+  gap: 0 10px;
+  min-width: 0;
+  color: var(--color-muted);
+  font-size: var(--fs-small);
+  line-height: 24px;
 
-  > div {
-    display: flex;
-    flex-direction: column;
-    gap: 6px;
+  > span {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0 5px;
     min-width: 0;
   }
 
-  dd {
-    display: flex;
-    align-items: center;
-    min-width: 0;
-    min-height: 24px;
-    margin: 0;
+  b {
     color: var(--color-text);
-    font-size: 18px;
-    line-height: 22px;
     font-weight: 500;
     font-variant-numeric: tabular-nums;
-  }
-
-  /* Two even columns on a phone, so a long value wraps inside its own cell
-     instead of pushing the next fact onto a ragged line. */
-  @media (max-width: 560px) {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 16px 24px;
-  }
-`
-
-/* A coin amount: the figure at the strip's size, its symbol a step down,
-   as the action card sets it. */
-const Coin = styled.span`
-  display: inline-flex;
-  align-items: baseline;
-  gap: 5px;
-  font-family: var(--font-figure);
-
-  small {
-    color: var(--color-muted);
-    font-family: var(--font-sans);
-    font-size: 13px;
-    font-weight: 500;
   }
 `
 
@@ -137,7 +105,7 @@ const IdButton = styled.button`
 
 type CopyState = 'idle' | 'copied' | 'failed'
 
-const CopyId = ({ id }: { id: string }) => {
+export const CopyId = ({ id }: { id: string }) => {
   const [state, setState] = useState<CopyState>('idle')
   const timer = useRef<number>()
   useEffect(() => () => window.clearTimeout(timer.current), [])
@@ -184,79 +152,60 @@ const CopyId = ({ id }: { id: string }) => {
 export interface HeroFactsProps {
   /** The request's date: "Submitted", "Removal requested", "Reincluded". */
   when?: { label: string; at: number }
+  /** What the status beside the line already says, so it is not said twice. */
+  status?: string
   /** What a live case is over, per coin. Only while one is live. */
   bounty?: { figure: string; symbol: string; title?: string }
   /** The requester or submitter: a person, so their Curate profile. */
   by?: string
   /** The challenger, while their challenge is part of this request. */
   challengedBy?: string
-  itemID?: string
   now: number
 }
 
 export const HeroFacts = ({
   when,
+  status,
   bounty,
   by,
   challengedBy,
-  itemID,
   now,
 }: HeroFactsProps) => (
-  <Strip>
-    {when && (
-      <div>
-        <Label as="dt" $tone="faint">
-          {when.label}
-        </Label>
-        <dd title={when.at ? formatAbsolute(when.at) : undefined}>
-          {when.at ? formatSince(when.at, now) : '—'}
-        </dd>
-      </div>
-    )}
-    {bounty && (
-      <div>
-        <Label as="dt" $tone="faint">
-          Bounty
-        </Label>
-        <dd title={bounty.title}>
-          <Coin>
-            {bounty.figure}
-            <small>{bounty.symbol}</small>
-          </Coin>
-        </dd>
-      </div>
-    )}
-    {by && (
-      <div>
-        <Label as="dt" $tone="faint">
-          By
-        </Label>
-        <dd>
-          <CuratorAddress address={by} />
-        </dd>
-      </div>
+  <FactsLine>
+    {(when || by) && (
+      <span>
+        {when &&
+          (when.label === status ? (
+            <VisuallyHidden>{when.label}</VisuallyHidden>
+          ) : (
+            when.label
+          ))}
+        {when && (
+          <b title={when.at ? formatAbsolute(when.at) : undefined}>
+            {when.at ? formatSince(when.at, now) : '—'}
+          </b>
+        )}
+        {by && (
+          <>
+            by <CuratorAddress address={by} />
+          </>
+        )}
+      </span>
     )}
     {challengedBy && (
-      <div>
-        <Label as="dt" $tone="faint">
-          Challenged by
-        </Label>
-        <dd>
-          <CuratorAddress address={challengedBy} />
-        </dd>
-      </div>
+      <span>
+        Challenged by <CuratorAddress address={challengedBy} />
+      </span>
     )}
-    {itemID && (
-      <div>
-        <Label as="dt" $tone="faint">
-          Item ID
-        </Label>
-        <dd>
-          <CopyId id={itemID} />
-        </dd>
-      </div>
+    {bounty && (
+      <span title={bounty.title}>
+        Bounty{' '}
+        <b>
+          {bounty.figure} {bounty.symbol}
+        </b>
+      </span>
     )}
-  </Strip>
+  </FactsLine>
 )
 
 export default HeroFacts

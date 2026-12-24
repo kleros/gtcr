@@ -25,6 +25,11 @@ import { truncateMiddle } from './primitives'
  * where a control that grew on hover pushed the words after it along, and
  * near a row's edge wrapped the next value away from the cursor and back,
  * over and over.
+ *
+ * Where an address is the thing being judged (an entry's own page, Review)
+ * it is shown `whole`: every character, its two controls always in view. A
+ * shortened address only proves its ends, which is what look-alike addresses
+ * are made to match.
  */
 
 const pop = keyframes`
@@ -108,7 +113,8 @@ const Anchor = styled.a<{ $invalid?: boolean; $fixed?: boolean }>`
   }
 
   ${AddressWrap}:hover & > svg,
-  ${AddressWrap}:focus-within & > svg {
+  ${AddressWrap}:focus-within & > svg,
+  ${AddressWrap}[data-whole] & > svg {
     width: 12px;
     margin-left: 0;
     opacity: 1;
@@ -116,6 +122,25 @@ const Anchor = styled.a<{ $invalid?: boolean; $fixed?: boolean }>`
   }
 
   /* Touch screens: the address itself is the explorer link; copy stays. */
+
+  ${AddressWrap}[data-whole] & {
+    display: inline;
+    font-size: 13px;
+    line-height: 20px;
+  }
+
+  ${AddressWrap}[data-whole] & > span:first-child {
+    white-space: normal;
+    overflow-wrap: anywhere;
+    word-break: break-all;
+  }
+
+  ${AddressWrap}[data-whole] & > svg {
+    display: inline-block;
+    margin: 0 0 0 5px;
+    vertical-align: -1px;
+    color: var(--color-faint);
+  }
 `
 
 const CopyButton = styled.button`
@@ -142,6 +167,7 @@ const CopyButton = styled.button`
 
   ${AddressWrap}:hover &,
   ${AddressWrap}:focus-within &,
+  ${AddressWrap}[data-whole] &,
   &[data-state='copied'],
   &[data-state='failed'] {
     width: 24px;
@@ -315,6 +341,7 @@ export const ChromeAddress = ({
   display,
   prefix,
   invalid = false,
+  whole = false,
   copyValue,
 }: {
   /** The full value: the link title and what the copy button copies. */
@@ -325,6 +352,8 @@ export const ChromeAddress = ({
   display?: string
   prefix?: string
   invalid?: boolean
+  /** Every character, wrapping where it must, with both controls in view. */
+  whole?: boolean
   copyValue?: string
 }) => {
   const shown = display ?? address
@@ -332,7 +361,7 @@ export const ChromeAddress = ({
   // sideways instead of hiding the tail that tells two addresses apart.
   const fixed = shown.length <= 16
   return (
-    <AddressWrap>
+    <AddressWrap data-whole={whole || undefined}>
       {prefix && <Prefix title={prefix}>{prefix}</Prefix>}
       {href ? (
         <Anchor

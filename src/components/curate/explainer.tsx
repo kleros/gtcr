@@ -192,13 +192,7 @@ const Step = styled.li`
     left: 32px;
     right: -20px;
     height: 1px;
-    background: linear-gradient(
-      90deg,
-      var(--color-primary),
-      color-mix(in srgb, var(--color-primary) 20%, transparent)
-    );
-    box-shadow: 0 0 8px
-      color-mix(in srgb, var(--color-primary) 60%, transparent);
+    background: var(--color-border-strong);
     transform-origin: left;
     animation: ${draw} 800ms cubic-bezier(0.16, 1, 0.3, 1) both;
     animation-delay: calc(var(--i, 0) * 70ms + 200ms);
@@ -214,10 +208,6 @@ const Step = styled.li`
       right: auto;
       width: 1px;
       height: auto;
-      background: linear-gradient(
-        var(--color-primary),
-        color-mix(in srgb, var(--color-primary) 20%, transparent)
-      );
       transform-origin: top;
       animation-name: ${drawDown};
     }
@@ -243,8 +233,6 @@ const Node = styled.span`
   /* The accent mixed toward the text: the plain accent on its soft fill
      stopped short of 4.5:1 in Dark and Light for a 12px figure. */
   color: var(--color-primary-on-soft);
-  box-shadow: 0 0 14px -2px
-    color-mix(in srgb, var(--color-primary) 70%, transparent);
   font-size: 12px;
   line-height: 1;
   font-weight: 600;
@@ -300,7 +288,6 @@ const Pill = styled.button<{ $embedded: boolean }>`
   border: 1px solid var(--glass-border);
   border-radius: var(--radius-pill);
   background: var(--color-raised);
-  box-shadow: inset 0 1px 0 var(--glass-highlight);
   color: var(--color-muted);
   font-size: var(--fs-small);
   line-height: var(--lh-small);
@@ -309,13 +296,11 @@ const Pill = styled.button<{ $embedded: boolean }>`
   cursor: pointer;
   transition:
     color var(--motion),
-    border-color var(--motion),
-    transform var(--motion);
+    border-color var(--motion);
 
   &:hover {
     color: var(--color-text);
     border-color: var(--color-border-strong);
-    transform: translateY(-1px);
   }
 
   span {
@@ -329,7 +314,6 @@ const Pill = styled.button<{ $embedded: boolean }>`
     /* Primary pulled toward the text ink: AA on the soft fill in every
        theme (plain primary is under 4.5:1 in Dark and Light). */
     color: color-mix(in srgb, var(--color-primary) 70%, var(--color-text));
-    box-shadow: 0 0 10px -2px var(--color-primary);
     font-size: 11px;
     font-weight: 600;
   }

@@ -17,7 +17,6 @@ import { useWeb3Context } from 'hooks/use-web3-context'
 import useNativeCurrency from 'hooks/native-currency'
 import { useEthersProvider } from 'hooks/ethers-adapters'
 import useTcrMetaEvidence from 'hooks/use-tcr-meta-evidence'
-import { useAttachment } from 'hooks/use-attachment'
 import ErrorPage from '../error-page'
 import {
   ENTRY_LINK_TIP,
@@ -46,18 +45,10 @@ import {
 } from 'utils/item-status'
 import { STALE_TIME } from 'consts'
 import { isKlerosArbitrator } from 'config/tcr-addresses'
-import { parseIpfs, storedFileUrl } from 'utils/ipfs-parse'
-import UnverifiedLink from 'components/unverified-link'
+import { parseIpfs } from 'utils/ipfs-parse'
 import { type ItemFile, sanitizeItemFile } from 'utils/item-file-guard'
 import { truncateAtWord } from 'utils/truncate-at-word'
-import { CurateIcon } from 'components/curate/icons'
-import {
-  ChainChip,
-  Label,
-  Page,
-  SkeletonBlock,
-  Surface,
-} from 'components/curate/primitives'
+import { Page, SkeletonBlock } from 'components/curate/primitives'
 import {
   EntryStatus,
   standardEntryStatus,
@@ -71,10 +62,27 @@ import {
   titleField,
   type EntryField,
 } from 'components/curate/item-standard-fields'
-import { StickyActionBarSpacer } from 'components/curate/item-standard-action-bar'
 import ItemStatusCard from './item-status-card'
 import { ItemSubmissionPanel } from 'components/curate/item-submission-panel'
+import {
+  ClockSkeleton,
+  EntryCrumbs,
+  Hero,
+  HeroAction,
+  HeroAside,
+  HeroFields,
+  HeroLeft,
+  HeroMain,
+  HeroPicture,
+  HeroPolicy,
+  HeroPolicyButton,
+  HeroSide,
+  StatusRow,
+  Title,
+  titleSize,
+} from 'components/curate/item-hero'
 import { HeroFacts } from 'components/curate/item-hero-facts'
+import { EntryChecksSection } from 'components/curate/entry-checks'
 import {
   HERO_PICTURE_MARK,
   ImagePlate,
@@ -111,273 +119,25 @@ import { linkedListAddress, linkedListField } from './linked-list'
 import { rulingChoiceOf } from 'utils/ruling-titles'
 
 /*
- * Standard Curate item page, one layout in three states (settled, in its
- * challenge window, in court). A top line — where the entry sits, and at
- * its right end the policy it is judged by — then the hero, in two
- * columns. On the left, one flow: the entry named
- * large with its status, the facts strip (when, by whom, the item ID), and
- * straight under it the entry's full details — every field it has (round 4:
- * the details were a second box below). On the right, the page's one clock
- * — the challenge window, the appeal period, the court period, or the date
- * it settled — then the one thing to do now, with its amount and its
- * button, and then the entry's picture when it has exactly one and the left
- * column runs on beside it (otherwise the picture opens the full details,
- * so neither column ends far above the other). While a case is live, one
- * full-width panel holds it: where it stands, its periods, its appeal
- * funding while an appeal is open, its jury and its actions. Then the
- * history, across the page. At 1000px and below the fixed bottom
- * bar carries the action. A case the court has already decided is not
- * live: it sits quietly at the top of the history column as a record of
- * what the jurors did. Every figure comes from the subgraph, the list
- * contract and the clock.
+ * Standard Curate item page, one layout in every state. Where the entry
+ * sits, then the hero (components/curate/item-hero.tsx): on the left the
+ * entry's name, its status with when and by whom, every field it has and
+ * what could be checked about it; on the right the page's one clock (the
+ * challenge window, the appeal period, the court period, or the date it
+ * settled), the one thing to do now with its amount, and the policy it is
+ * judged by. While a case is live, one full-width panel holds it: where it
+ * stands, its periods, its appeal funding while an appeal is open, its jury
+ * and its actions. Then the history, across the page. At 1000px and below
+ * the fixed bottom bar carries the action. A case the court has already
+ * decided is not live: it sits quietly at the top of the history column as
+ * a record of what the jurors did. Every figure comes from the indexer, the
+ * list contract and the clock.
  */
-
-/* The page's top line: where the entry sits, and at its right end the
-   policy it is judged by (round 3: the policy used to sit on the status
-   line, in the middle of the hero). The entrance fires on this row, so the
-   crumb and the pill arrive together. */
-const TopRow = styled.div`
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px 16px;
-  ${reveal}
-`
-
-const Crumbs = styled.nav`
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px;
-  color: var(--color-faint);
-  font-size: var(--fs-small);
-  line-height: var(--lh-small);
-
-  a {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    color: var(--color-muted);
-    text-decoration: none;
-    transition: color var(--motion);
-  }
-
-  a:hover {
-    color: var(--color-text);
-  }
-
-  span[aria-current] {
-    color: var(--color-text);
-  }
-`
-
-/* Two independent columns (round 5 of the design review). The left is one
-   flow: identity, facts strip, full details, each straight under the last.
-   The right is the clock and the action under it. They share no rows, so
-   however tall the clock and the action stand, they can no longer push
-   empty space under the facts strip: in round 4 a grid row shared with the
-   clock opened a 114px band there, and its hairlines drew a box round the
-   clock. The right column draws no line of its own.
-
-   The entry's one picture goes where it leaves the least empty glass
-   (useHeroPictureSide): under the action beside a long field list, or
-   first in the full details beside a tall action card. Fixed under the
-   clock, it left a block of empty glass about 870px wide and 284px tall at
-   the bottom-left of a decided entry with two fields.
-
-   The action sits under the clock so the thing to do, with its amount, is
-   on the first screen at 1440x900 in every state (round 4's full details
-   had pushed the card in the rail below the fold). The right column scrolls
-   with the hero (round 7); past it, the bottom bar carries the action.
-
-   At 1000px and below both columns dissolve (display: contents) and one
-   order sets the sequence: identity, clock, facts, picture, full details,
-   then the action, so the time pressure is near the top and the picture
-   leads the details it belongs to. The fixed bottom bar carries the action
-   there until the hero's own copy of it scrolls into view. */
-const Hero = styled(Surface)`
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 360px;
-  align-items: start;
-  margin-top: 20px;
-  ${reveal}
-
-  @media (max-width: 1000px) {
-    display: flex;
-    flex-direction: column;
-    align-items: stretch;
-  }
-`
-
-const HeroLeft = styled.div`
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-
-  @media (max-width: 1000px) {
-    display: contents;
-  }
-`
-
-/* Its 32px top padding is HeroMain's, so the clock's label lines up with
-   the eyebrow. 24px at the sides leaves the action its 312px measure, the
-   width it had as a card in the rail. It scrolls with the hero (round 7:
-   the sticky column read as floating); once the action is off screen the
-   bottom bar carries it (item-standard-action-bar.tsx). */
-const HeroAside = styled.div`
-  display: flex;
-  flex-direction: column;
-  gap: 28px;
-  min-width: 0;
-  padding: 32px 24px 28px;
-
-  @media (max-width: 1000px) {
-    display: contents;
-  }
-`
-
-const HeroMain = styled.div`
-  display: flex;
-  flex-direction: column;
-  gap: 18px;
-  min-width: 0;
-  padding: 32px 36px 20px;
-
-  @media (max-width: 1000px) {
-    order: 1;
-  }
-
-  @media (max-width: 720px) {
-    padding: 22px 18px 18px;
-  }
-`
-
-const HeroStats = styled.div`
-  min-width: 0;
-  padding: 0 36px 20px;
-
-  @media (max-width: 1000px) {
-    order: 3;
-    padding-top: 4px;
-  }
-
-  @media (max-width: 720px) {
-    padding: 4px 18px 20px;
-  }
-`
-
-const HeroSide = styled.div`
-  min-width: 0;
-
-  @media (max-width: 1000px) {
-    order: 2;
-    padding: 4px 36px 24px;
-  }
-
-  @media (max-width: 720px) {
-    padding: 4px 18px 20px;
-  }
-`
-
-/* The entry's one picture, under the clock and the action, when it leaves
-   less empty glass here than first in the full details. Stacked, its order
-   puts it between the facts and the full details wherever the wide layout
-   placed it. */
-const HeroPicture = styled.div`
-  min-width: 0;
-
-  @media (max-width: 1000px) {
-    order: 4;
-    padding: 0 36px 24px;
-  }
-
-  @media (max-width: 720px) {
-    padding: 0 18px 20px;
-  }
-`
-
-/* The entry's own fields, every one of them, straight under the facts
-   strip. It draws its own inset hairline the way the facts strip does —
-   not a panel, so nothing is stacked inside the one featured box. */
-const HeroFields = styled.div`
-  min-width: 0;
-  padding: 0 36px 28px;
-
-  @media (max-width: 1000px) {
-    order: 5;
-  }
-
-  @media (max-width: 720px) {
-    padding: 0 18px 22px;
-  }
-`
-
-/* Where the action card renders itself (ItemStatusCard portals into it),
-   bare, as part of the hero rather than a panel inside it. Empty while
-   there is nothing to do (in court, the case panel holds the actions), and
-   then it takes no room. Stacked, it closes the hero under an inset
-   hairline, after the full details. */
-const HeroAction = styled.div`
-  min-width: 0;
-
-  &:empty {
-    display: none;
-  }
-
-  @media (max-width: 1000px) {
-    order: 6;
-    margin: 0 36px 28px;
-    padding-top: 24px;
-    border-top: 1px solid var(--glass-border);
-  }
-
-  @media (max-width: 720px) {
-    margin: 0 18px 22px;
-    padding-top: 20px;
-  }
-`
-
-const Eyebrow = styled.div`
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px 12px;
-`
-
-const Title = styled.h1<{ $size: 'lg' | 'md' | 'sm' }>`
-  margin: 0;
-  min-width: 0;
-  color: var(--color-text);
-  font-family: var(--font-display);
-  font-size: ${({ $size }) =>
-    $size === 'lg'
-      ? 'clamp(30px, 1.6vw + 18px, 40px)'
-      : $size === 'md'
-        ? 'clamp(24px, 1vw + 16px, 32px)'
-        : 'clamp(20px, 0.6vw + 14px, 26px)'};
-  line-height: 1.08;
-  font-weight: 500;
-  letter-spacing: -0.03em;
-  overflow-wrap: anywhere;
-  text-wrap: balance;
-
-  a {
-    color: inherit;
-  }
-`
-
-const StatusRow = styled.div`
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 10px 16px;
-`
 
 /* A party's word during an appeal, under the status line (party-notice.ts). */
 const PartyNoticeRow = styled.div`
   max-width: 560px;
-  margin-top: 12px;
+  margin-top: 6px;
 `
 
 /* Full width under the hero: a live case is one region of the page, never
@@ -434,49 +194,6 @@ const Main = styled.div`
     --i: 7;
   }
 `
-
-const PolicyButton = styled.button`
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  height: 28px;
-  padding: 0 12px 0 10px;
-  border: 1px solid var(--glass-border);
-  border-radius: var(--radius-pill);
-  background: var(--color-raised);
-  color: var(--color-muted);
-  font-size: var(--fs-small);
-  line-height: var(--lh-small);
-  font-weight: 500;
-  cursor: pointer;
-  transition:
-    color var(--motion),
-    border-color var(--motion);
-
-  &:hover {
-    border-color: var(--color-border-strong);
-    color: var(--color-text);
-  }
-`
-
-export const PolicyLink: React.FC<{ fileURI: string }> = ({ fileURI }) => {
-  const openAttachment = useAttachment()
-  const { tcrAddress } = useParams<{ tcrAddress: string }>()
-  const href = storedFileUrl(fileURI)
-  if (!href)
-    return <UnverifiedLink value={fileURI}>Listing policy</UnverifiedLink>
-  return (
-    <PolicyButton type="button" onClick={() => openAttachment(href, true)}>
-      <CurateIcon name="policy" size={14} />
-      Listing policy
-      <PolicyUpdatedBadge registryAddress={tcrAddress} kind="standard" />
-    </PolicyButton>
-  )
-}
-
-/** The size the title is set at, so long identifiers stay readable. */
-const titleSize = (text: string): 'lg' | 'md' | 'sm' =>
-  text.length > 90 ? 'sm' : text.length > 44 ? 'md' : 'lg'
 
 interface ItemDetailsProps {
   itemID: string
@@ -669,7 +386,7 @@ const ItemDetails = ({ itemID, search }: ItemDetailsProps) => {
   )
   // The entry's one picture; none when it has none, or several (those stay
   // in the full details' band). It goes where it leaves the least empty
-  // glass in the hero: under the clock, or first in the full details.
+  // glass in the hero: beside the fields, or above them where it stacks.
   const picture = useMemo(() => heroPicture(fields), [fields])
   const [heroLeft, setHeroLeft] = useState<HTMLDivElement | null>(null)
   const [heroAside, setHeroAside] = useState<HTMLDivElement | null>(null)
@@ -985,36 +702,18 @@ const ItemDetails = ({ itemID, search }: ItemDetailsProps) => {
 
   return (
     <Page>
-      <TopRow>
-        <Crumbs aria-label="Breadcrumb">
-          <Link to={registryHref}>
-            <CurateIcon name="registry" size={14} />
-            {tcrTitle || 'List'}
-          </Link>
-          <span aria-hidden>/</span>
-          <span aria-current="page">{entryName}</span>
-        </Crumbs>
-        {/* Outside the breadcrumb: the policy is what the entry is judged
-            by, not a place on the way to it. */}
-        {metaEvidence?.fileURI && <PolicyLink fileURI={metaEvidence.fileURI} />}
-      </TopRow>
+      <EntryCrumbs
+        listHref={registryHref}
+        listTitle={tcrTitle}
+        chainId={chainId}
+        entryName={entryName}
+      />
 
-      <Hero
-        as="section"
-        // The floating action bar waits for the reader to reach its end.
-        data-entry-hero
-        $padding="none"
-        aria-label={`${entryName} overview`}
-        style={{ ['--i' as string]: 1 }}
-      >
+      <Hero label={`${entryName} overview`}>
         <HeroLeft ref={setHeroLeft}>
           <HeroMain>
-            <Eyebrow>
-              <Label $tone="faint">{entryName}</Label>
-              {chainId && <ChainChip chainId={chainId} size="sm" />}
-            </Eyebrow>
             {loading ? (
-              <SkeletonBlock $height="40px" $width="min(420px, 100%)" />
+              <SkeletonBlock $height="38px" $width="min(420px, 100%)" />
             ) : (
               <Title $size={titleSize(titleText)}>
                 {primaryField ? (
@@ -1026,17 +725,27 @@ const ItemDetails = ({ itemID, search }: ItemDetailsProps) => {
             )}
             <StatusRow>
               {view ? (
-                <EntryStatus
-                  status={
-                    // The countdown beside it already gives this window.
-                    facts?.inWindow || facts?.isPending || facts?.appealable
-                      ? { ...view, windowStart: undefined }
-                      : view
+                // The clock beside it already gives this window.
+                <EntryStatus status={view} now={now} clock={false} />
+              ) : (
+                <SkeletonBlock $height="18px" $width="min(320px, 100%)" />
+              )}
+              {view && request && facts && (
+                <HeroFacts
+                  when={{
+                    label: facts.isRegistration
+                      ? 'Submitted'
+                      : 'Removal requested',
+                    at: facts.submissionTime,
+                  }}
+                  status={view.label}
+                  bounty={caseBounty}
+                  by={request.requester}
+                  challengedBy={
+                    facts.hasDispute ? request.challenger : undefined
                   }
                   now={now}
                 />
-              ) : (
-                <SkeletonBlock $height="18px" $width="220px" />
               )}
             </StatusRow>
             {partyNotice && (
@@ -1046,25 +755,6 @@ const ItemDetails = ({ itemID, search }: ItemDetailsProps) => {
               </PartyNoticeRow>
             )}
           </HeroMain>
-          <HeroStats>
-            {request && facts ? (
-              <HeroFacts
-                when={{
-                  label: facts.isRegistration
-                    ? 'Submitted'
-                    : 'Removal requested',
-                  at: facts.submissionTime,
-                }}
-                bounty={caseBounty}
-                by={request.requester}
-                challengedBy={facts.hasDispute ? request.challenger : undefined}
-                itemID={item?.itemID}
-                now={now}
-              />
-            ) : (
-              <SkeletonBlock $height="44px" />
-            )}
-          </HeroStats>
           <HeroFields>
             <ItemSubmissionPanel
               fields={fields}
@@ -1076,6 +766,16 @@ const ItemDetails = ({ itemID, search }: ItemDetailsProps) => {
               kind="standard"
               leadsWithPicture={pictureSide === 'details'}
             />
+            {item && chainId && (
+              <EntryChecksSection
+                fields={fields}
+                chainId={chainId}
+                registry={tcrAddress}
+                itemID={item.itemID}
+                requester={request?.requester}
+                requesterName={facts?.requesterName}
+              />
+            )}
           </HeroFields>
         </HeroLeft>
         <HeroAside ref={setHeroAside}>
@@ -1090,14 +790,18 @@ const ItemDetails = ({ itemID, search }: ItemDetailsProps) => {
                 now={now}
               />
             ) : (
-              <SkeletonBlock
-                $height="216px"
-                $width="216px"
-                style={{ margin: '0 auto', borderRadius: '50%' }}
-              />
+              <ClockSkeleton />
             )}
           </HeroSide>
           <HeroAction ref={setActionSlot} />
+          <HeroPolicy>
+            <HeroPolicyButton fileURI={metaEvidence?.fileURI}>
+              <PolicyUpdatedBadge
+                registryAddress={tcrAddress}
+                kind="standard"
+              />
+            </HeroPolicyButton>
+          </HeroPolicy>
           {picture && pictureSide === 'aside' && (
             <HeroPicture {...HERO_PICTURE_MARK}>
               <ImagePlate image={picture} layout="rail" />
@@ -1251,7 +955,6 @@ const ItemDetails = ({ itemID, search }: ItemDetailsProps) => {
         caseInRecord={latestCaseInRecord}
         heroSlot={actionSlot}
       />
-      <StickyActionBarSpacer />
     </Page>
   )
 }

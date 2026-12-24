@@ -2,7 +2,7 @@ import React from 'react'
 import styled from 'styled-components'
 import type { BigNumber } from 'ethers'
 import { StatusDot, type StatusTone } from './primitives'
-import { formatAbsolute, formatDuration, windowProgress } from 'utils/time'
+import { formatAbsolute, formatDuration } from 'utils/time'
 import {
   STATUS_CODE as STANDARD_STATUS,
   SUBGRAPH_RULING,
@@ -27,8 +27,6 @@ export interface EntryStatusView {
   label: string
   /** Unix seconds; rendered as "2d 4h to challenge" and ticking. */
   deadline?: number
-  /** Unix seconds the window behind `deadline` opened. */
-  windowStart?: number
   /**
    * Unix seconds the whole window closes, when that is after `deadline` (an
    * appeal period whose loser's half ends first). Defaults to `deadline`.
@@ -86,7 +84,6 @@ const appealOpen = (
       tone: 'contested',
       label: 'Appeal open',
       deadline: end,
-      windowStart: start || undefined,
       deadlineName: 'No ruling: either side can fund until',
       deadlineVerb: 'either side funds',
       passedDetail: 'appeal closing',
@@ -104,7 +101,6 @@ const appealOpen = (
       tone: 'contested',
       label: 'Appeal open',
       deadline: half,
-      windowStart: start || undefined,
       windowEnd: end,
       deadlineName: 'The loser can fund until',
       deadlineVerb: 'loser funds',
@@ -115,7 +111,6 @@ const appealOpen = (
     tone: 'contested',
     label: 'Appeal open',
     deadline: end,
-    windowStart: start || undefined,
     deadlineVerb: 'to fund',
     passedDetail: 'appeal closing',
   }
@@ -130,7 +125,6 @@ const winnerFunding = (
   tone: 'contested',
   label: 'Appeal · winner funding',
   deadline: toNum(round?.appealPeriodEnd),
-  windowStart: toNum(round?.appealPeriodStart) || undefined,
   deadlineVerb: 'left',
   passedDetail: 'appeal closing',
 })
@@ -160,7 +154,6 @@ export const standardEntryStatus = (
         tone: 'window',
         label: 'Submitted',
         deadline: windowEnd,
-        windowStart: submissionTime || undefined,
         deadlineVerb: 'to challenge',
         passedDetail: 'window closed',
       }
@@ -170,7 +163,6 @@ export const standardEntryStatus = (
         tone: 'window',
         label: 'Removal requested',
         deadline: windowEnd,
-        windowStart: submissionTime || undefined,
         deadlineVerb: 'to challenge',
         passedDetail: 'window closed',
       }
@@ -269,7 +261,6 @@ export const stakeEntryStatus = (
         tone: 'window',
         label: `Pending${withdrawing}`,
         deadline: includedAt + period,
-        windowStart: includedAt || undefined,
         deadlineVerb: 'until accepted',
         passedDetail: 'accepted',
       }
@@ -323,17 +314,6 @@ export const statusDetail = (
   return status.detail
 }
 
-/** Share of the status window elapsed at `now`, when the window is known. */
-export const statusProgress = (
-  status: EntryStatusView,
-  now: number,
-): number | undefined => {
-  const end = Math.max(status.windowEnd ?? 0, status.deadline ?? 0)
-  return status.deadline && status.windowStart && end > status.windowStart
-    ? windowProgress(status.windowStart, end, now)
-    : undefined
-}
-
 const Line = styled.span`
   display: inline-flex;
   align-items: center;
@@ -363,11 +343,15 @@ const Detail = styled.span`
 export const EntryStatus = ({
   status,
   now,
+  clock = true,
 }: {
   status: EntryStatusView
   now: number
+  /** Off where the page draws the same deadline as a clock right beside it. */
+  clock?: boolean
 }) => {
-  const detail = statusDetail(status, now)
+  const detail =
+    clock || !status.deadline ? statusDetail(status, now) : undefined
   const deadline = status.deadline ?? 0
   const passed = deadline <= now
   const deadlineText = status.deadline

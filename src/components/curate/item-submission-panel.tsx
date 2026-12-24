@@ -11,13 +11,15 @@ import {
   ButtonLink,
   Row,
   SkeletonBlock,
-  Label,
+  VisuallyHidden,
 } from './primitives'
 import {
   EntryFields,
+  FieldRow,
   isGtcrAddressField,
   type EntryField,
 } from './item-standard-fields'
+import { CopyId } from './item-hero-facts'
 import { Notice } from './item-standard-notice'
 import {
   HERO_FLOW_MARK,
@@ -34,58 +36,35 @@ import {
 import { ItemRewardWithdrawal } from './item-reward-withdrawal'
 
 /*
- * The entry's full details, all of it, in one place (the design review's
- * point 3: the fields used to be split between a page-long header of
- * identifiers and a separate "Details" box, and the cut between them
- * depended on the field's type, so the same list's fields landed in
- * different boxes).
+ * Everything the entry says, in one place, straight under its name: a
+ * region of the entry page's hero, opened by an inset hairline, and not a
+ * panel inside a panel (DESIGN.md).
  *
- * Round 4 folds it into the entry page's hero, and round 5 has it trail
- * straight under the facts strip, in the hero's left column, so the entry
- * and what it says are one box with no band between them. It is therefore
- * a region and not a panel: an inset hairline and space, exactly like the
- * facts strip above it, because a panel inside a panel is a stack
- * (DESIGN.md).
+ * In reading order: the entry's pictures, on the left with the first rows
+ * beside them; its files; what only the linked list of a list-of-lists
+ * entry can say about itself; every field, identifiers included; the item
+ * ID, which closes the list; then what this account can claim from the
+ * entry's appeals. Nothing is reserved for a field or a picture the entry
+ * does not have.
  *
- * Bands, in reading order: the entry's files (and its pictures, when it has
- * more than one, which need the whole measure), then what only the linked
- * list of a list-of-lists entry can say about itself, then every field —
- * identifiers included — across the column, then what this account can
- * claim from the entry's appeals. Nothing is reserved for a field or a
- * picture the entry does not have.
- *
- * The region is field-complete, so what the hero lifts out is here as well
- * (round 3: a box named "Full details" that was missing the two things the
- * page leads with), with one exception: an entry's one picture is placed
- * by the page itself (`heroPicture`), in whichever hero column it leaves
- * the least empty glass in. Under the clock it is not drawn again here;
- * beside an action card that already stands taller than this region, the
- * page asks for it here (`leadsWithPicture`) and it opens the region, where
- * two or more pictures would have stood, with the first rows beside it.
- * The title reads here as a
- * labelled row under its own column name, which is what the hero's display
- * line cannot say. The entry's ID is in the facts strip above, next to
- * "By".
+ * The region is complete, so what the hero sets large is here as well: the
+ * title reads as a labelled row under its own column name, which the
+ * hero's display line cannot say. The one exception is an entry's one
+ * picture where the hero stacks: the page then draws it above the fields
+ * itself (`leadsWithPicture` is off).
  */
 
-/* A region of the hero, not a box of its own: one inset hairline, the same
-   the facts strip above it draws, and space between the bands. */
-const Region = styled.div`
+/* The first row's own padding carries the space under the hairline. */
+const Region = styled.div<{ $picture?: boolean }>`
   display: flex;
   flex-direction: column;
   gap: 16px;
-  padding-top: 20px;
+  padding-top: ${({ $picture }) => ($picture ? '20px' : '8px')};
   border-top: 1px solid var(--glass-border);
 `
 
-/* The region's name is a label, not a display line: inside the hero a
-   second 22px heading is what made this read as a second box. */
-const RegionName = styled(Label)`
-  margin: 0;
-`
-
 /*
- * Everything under the region's name that the lead plate can stand beside:
+ * Everything the lead plate can stand beside:
  * the files, the linked list and the field rows, with the region's own
  * space between them. The lead plate opens it.
  *
@@ -125,8 +104,10 @@ const Flow = styled.div<{ $beside: boolean }>`
           margin: 0 12px ${HERO_LEAD_GAP}px 0;
         }
 
+        /* The first row's own padding would set its text 11px under the
+           plate's top edge. */
         > [data-hero-picture] + * {
-          margin-top: 0;
+          margin-top: -8px;
         }
 
         /* Portrait: taller than wide, so the rows beside it read as a
@@ -280,20 +261,20 @@ export const ItemSubmissionPanel = ({
   const bandMedia =
     single || gallery ? { images: [], files: found.files } : found
   const linkedBlock = !!linkedMetadata && linkedExtras
+  const itemID = typeof item?.itemID === 'string' ? item.itemID : undefined
   // Whether anything follows the lead plate to run beside it: with
   // nothing, it takes the measure's whole width.
   const besideContent =
     bandMedia.images.length > 0 ||
     bandMedia.files.length > 0 ||
     linkedBlock ||
-    rows.length > 0
+    rows.length > 0 ||
+    !!itemID
 
   if (!loading && item && errors.length > 0)
     return (
       <Region id="item-submission">
-        <RegionName as="h2" $tone="faint">
-          Full details
-        </RegionName>
+        <VisuallyHidden as="h2">Full details</VisuallyHidden>
         {errors.map((error, index) => (
           <Notice key={index} tone="contested" role="alert">
             {error}
@@ -306,19 +287,17 @@ export const ItemSubmissionPanel = ({
 
   if (loading)
     return (
-      <Region id="item-submission" aria-busy="true">
-        <SkeletonBlock $height="18px" $width="40%" />
+      <Region id="item-submission" aria-busy="true" $picture>
         <SkeletonBlock $height="20px" />
         <SkeletonBlock $height="20px" $width="70%" />
         <SkeletonBlock $height="20px" $width="55%" />
+        <SkeletonBlock $height="20px" $width="62%" />
       </Region>
     )
 
   return (
-    <Region id="item-submission" aria-label="Full details">
-      <RegionName as="h2" $tone="faint">
-        Full details
-      </RegionName>
+    <Region id="item-submission" aria-label="Full details" $picture={!!lead}>
+      <VisuallyHidden as="h2">Full details</VisuallyHidden>
       {!!linkedError && (
         <Notice tone="contested" role="alert">
           Malformed submission: the linked registry could not be read (
@@ -383,10 +362,20 @@ export const ItemSubmissionPanel = ({
               )}
             </RegistryBlock>
           )}
-          {/* Across the column, with no track kept for a picture: the hero's
-            left column (about 800px at 1440) is already a reading measure.
-            Beside the lead plate, its first rows take the room it leaves. */}
-          {rows.length > 0 && <EntryFields fields={rows} />}
+          {/* Across the column, with no track kept for a picture. Beside the
+            lead plate, the first rows take the room it leaves. */}
+          {(rows.length > 0 || itemID) && (
+            <EntryFields fields={rows}>
+              {itemID && (
+                <FieldRow>
+                  <dt>Item ID</dt>
+                  <dd>
+                    <CopyId id={itemID} />
+                  </dd>
+                </FieldRow>
+              )}
+            </EntryFields>
+          )}
         </Flow>
       )}
       {claim}

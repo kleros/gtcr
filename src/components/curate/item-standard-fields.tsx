@@ -135,6 +135,7 @@ export const FieldValue = ({
         value={value}
         allowedFileTypes={field.allowedFileTypes as string}
         truncateLinks={!detailed}
+        wholeAddress={detailed}
         linkImage
       />
     </ValueWrap>
@@ -154,7 +155,7 @@ const ValueWrap = styled.span<{ $mono?: boolean }>`
   }
 `
 
-const FieldList = styled.dl`
+export const FieldList = styled.dl`
   display: flex;
   flex-direction: column;
   margin: 0;
@@ -164,14 +165,14 @@ const FieldList = styled.dl`
    a paragraph alike), so rows align on the top and the label takes the
    value's line height. The hairline is drawn inside the padding, straight
    and level with the text, so the rounded hover fill never bends it. */
-const FieldRow = styled.div`
+export const FieldRow = styled.div`
   position: relative;
   display: grid;
-  grid-template-columns: minmax(120px, 30%) minmax(0, 1fr);
-  gap: 4px 24px;
+  grid-template-columns: 128px minmax(0, 1fr);
+  gap: 2px 24px;
   align-items: start;
   margin: 0 -12px;
-  padding: 14px 12px;
+  padding: 11px 12px;
   border-radius: var(--radius);
   transition: background var(--motion);
 
@@ -205,8 +206,16 @@ const FieldRow = styled.div`
     overflow-wrap: anywhere;
   }
 
+  /* Beside the entry page's second column: the label gives way, so a whole
+     address keeps its one line. */
+  @media (min-width: 1001px) and (max-width: 1180px) {
+    grid-template-columns: 108px minmax(0, 1fr);
+    column-gap: 16px;
+  }
+
   @media (max-width: 560px) {
     grid-template-columns: 1fr;
+    padding-block: 9px;
 
     dt {
       line-height: var(--lh-small);
@@ -214,8 +223,15 @@ const FieldRow = styled.div`
   }
 `
 
-/** Every field as label/value, rendered by type. */
-export const EntryFields = ({ fields }: { fields: EntryField[] }) => (
+/** Every field as label/value, rendered by type; `children` close the list. */
+export const EntryFields = ({
+  fields,
+  children,
+}: {
+  fields: EntryField[]
+  /** More rows of the same list (FieldRow). */
+  children?: React.ReactNode
+}) => (
   <FieldList>
     {fields.map((field, index) => (
       <FieldRow key={`${field.label ?? 'field'}-${index}`}>
@@ -227,6 +243,7 @@ export const EntryFields = ({ fields }: { fields: EntryField[] }) => (
         </dd>
       </FieldRow>
     ))}
+    {children}
   </FieldList>
 )
 

@@ -387,6 +387,10 @@ const ItemStatusCard = ({
   const challengeCost = inWindow ? challenge.total : undefined
   const isResubmit =
     statusCode === STATUS_CODE.REJECTED || statusCode === STATUS_CODE.REMOVED
+  // Settled: nothing is waiting for anyone. Asking for a removal or
+  // submitting again stays possible, but it is not what a reader came for,
+  // so its button is quiet and no bar follows the page.
+  const settled = isResubmit || statusCode === STATUS_CODE.REGISTERED
   const buttonAmount = inWindow
     ? challengeCost
     : statusCode === STATUS_CODE.REGISTERED
@@ -473,6 +477,7 @@ const ItemStatusCard = ({
       itemName={itemName}
       itemID={item.itemID}
       onClick={onClick}
+      type={settled ? 'secondary' : 'primary'}
       amount={amountLabel}
       block
       disabled={isPending && !executeGate.ready}
@@ -482,47 +487,46 @@ const ItemStatusCard = ({
     />
   ) : null
 
-  const barAction =
-    statusCode === STATUS_CODE.CHALLENGED ? (
+  const barAction = settled ? null : statusCode === STATUS_CODE.CHALLENGED ? (
+    <Button
+      type="button"
+      $variant="primary"
+      $block
+      onClick={scrollToEvidenceComposer}
+    >
+      Add evidence
+    </Button>
+  ) : hasRequestAction ? (
+    isPending && executeGate.fix ? (
+      // The card names the blocker beside its control; the bar has room
+      // for one button, so it offers the step that unblocks Execute
+      // (connect, switch network) instead of a dead one.
       <Button
         type="button"
         $variant="primary"
         $block
-        onClick={scrollToEvidenceComposer}
+        disabled={!!executeGate.fix.loading}
+        onClick={executeGate.fix.onClick}
       >
-        Add evidence
+        {executeGate.fix.label}
       </Button>
-    ) : hasRequestAction ? (
-      isPending && executeGate.fix ? (
-        // The card names the blocker beside its control; the bar has room
-        // for one button, so it offers the step that unblocks Execute
-        // (connect, switch network) instead of a dead one.
-        <Button
-          type="button"
-          $variant="primary"
-          $block
-          disabled={!!executeGate.fix.loading}
-          onClick={executeGate.fix.onClick}
-        >
-          {executeGate.fix.label}
-        </Button>
-      ) : (
-        // The bar's copy of the card's button: an id of its own, as on Stake.
-        <ItemActionButton
-          id="item-action-button-mobile"
-          statusCode={statusCode}
-          itemName={itemName}
-          itemID={item.itemID}
-          onClick={onClick}
-          amount={amountLabel}
-          block
-          disabled={isPending && !executeGate.ready}
-          blocker={executeGate.blocker}
-          loading={!!executing}
-          loadingLabel={sendPhaseLabel(executing)}
-        />
-      )
-    ) : null
+    ) : (
+      // The bar's copy of the card's button: an id of its own, as on Stake.
+      <ItemActionButton
+        id="item-action-button-mobile"
+        statusCode={statusCode}
+        itemName={itemName}
+        itemID={item.itemID}
+        onClick={onClick}
+        amount={amountLabel}
+        block
+        disabled={isPending && !executeGate.ready}
+        blocker={executeGate.blocker}
+        loading={!!executing}
+        loadingLabel={sendPhaseLabel(executing)}
+      />
+    )
+  ) : null
 
   // The subgraph stores the request's base deposit: what a successful
   // challenger takes on top of their own deposit back (DESIGN.md's bounty).
@@ -691,17 +695,7 @@ const ItemStatusCard = ({
         )}
 
       <StickyActionBar
-        status={
-          <EntryStatus
-            status={
-              // The hero's ring draws this window; the bar keeps the words.
-              inWindow || isPending || appealable
-                ? { ...view, windowStart: undefined }
-                : view
-            }
-            now={now}
-          />
-        }
+        status={<EntryStatus status={view} now={now} />}
         action={barAction}
         evidence={statusCode === STATUS_CODE.CHALLENGED}
       />

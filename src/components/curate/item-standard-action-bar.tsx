@@ -11,9 +11,8 @@ import styled from 'styled-components'
  * bottom bar: the status on top, the one action (with its amount) full
  * width under it. Wider, it floats as a slim bar centred above the bottom
  * edge: the status on the left, the action at its natural width on the
- * right. A frosted surface either way, so the page reads through as it
- * scrolls; with no action to offer there is nothing to keep in reach, so
- * the wide bar is not drawn at all.
+ * right. With no action to offer (a settled entry) there is nothing to keep
+ * in reach, so no bar is drawn at any width.
  *
  * It shows only while the card's own action (its action button, or the
  * case panel's action group, which takes the card's id in court) is not at
@@ -37,7 +36,7 @@ const ABOVE_FOOTER = 12
 /** Where the bar floats rather than spanning the bottom edge. */
 const WIDE = '(min-width: 1001px)'
 
-const Bar = styled.div<{ $hidden: boolean; $empty: boolean }>`
+const Bar = styled.div<{ $hidden: boolean }>`
   position: fixed;
   right: 0;
   bottom: 0;
@@ -74,7 +73,6 @@ const Bar = styled.div<{ $hidden: boolean; $empty: boolean }>`
   /* Wide: a slim floating bar, centred, transform kept for the slide. It
      rises by --lift, the part of the footer on screen (useBarPlacement). */
   @media (min-width: 1001px) {
-    display: ${({ $empty }) => ($empty ? 'none' : 'flex')};
     &,
     &[data-lifted] {
       bottom: calc(16px + var(--lift, 0px));
@@ -228,20 +226,23 @@ export const StickyActionBar = ({
   const wide = useWide()
   const bar = useRef<HTMLDivElement>(null)
   const aside = useBarPlacement(bar, evidence, wide)
+  if (!action) return null
   return (
-    <Bar
-      ref={bar}
-      role="region"
-      aria-label="Entry actions"
-      $hidden={aside}
-      $empty={!action}
-      aria-hidden={aside || undefined}
-      // React 18 passes unknown attributes through as strings.
-      {...(aside ? { inert: '' } : {})}
-    >
-      <StatusSlot>{status}</StatusSlot>
-      {action}
-    </Bar>
+    <>
+      <Bar
+        ref={bar}
+        role="region"
+        aria-label="Entry actions"
+        $hidden={aside}
+        aria-hidden={aside || undefined}
+        // React 18 passes unknown attributes through as strings.
+        {...(aside ? { inert: '' } : {})}
+      >
+        <StatusSlot>{status}</StatusSlot>
+        {action}
+      </Bar>
+      <Spacer aria-hidden />
+    </>
   )
 }
 
@@ -257,10 +258,5 @@ const Spacer = styled.div`
     display: none;
   }
 `
-
-/** Keeps the page's end clear for the bottom bar when it rides on the footer. */
-export const StickyActionBarSpacer = (
-  props: React.HTMLAttributes<HTMLDivElement>,
-) => <Spacer aria-hidden {...props} />
 
 export default StickyActionBar
