@@ -106,6 +106,7 @@ const Related = styled(Link)`
 
 const Record = styled(Link)`
   && {
+    padding-block: 3px;
     color: var(--color-text);
     font-variant-numeric: tabular-nums;
     text-decoration: none;

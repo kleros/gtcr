@@ -1114,6 +1114,7 @@ const Dashboard = () => {
                     <strong>
                       <VisuallyHidden>Number </VisuallyHidden>
                       <Rank>{index + 1}</Rank>
+                      <VisuallyHidden>: </VisuallyHidden>
                       {truncateMiddle(row.address)}
                     </strong>
                     {/* Their activity against the top curator's, as

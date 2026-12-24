@@ -58,6 +58,8 @@ const Flag = styled.span<{ $on: boolean }>`
 /* Inline, so on a long wrapping URL the arrow follows the last word. */
 const StyledLink = styled.a`
   && {
+    /* Taller to press than to read; the line keeps its height. */
+    padding-block: 3px;
     color: var(--color-primary);
     text-decoration: underline;
     text-decoration-color: transparent;
