@@ -30,7 +30,7 @@ export const cutAddress = (ip: string): string => {
   return `${[...start, '0', '0', '0'].slice(0, 3).join(':')}::`
 }
 
-export default async (
+const eventRelay = async (
   request: Request,
   context: { ip: string },
 ): Promise<Response> => {
@@ -75,5 +75,7 @@ export default async (
     return refuse(502) // PostHog's client tries again later.
   }
 }
+
+export default eventRelay
 
 export const config = { path: `${RELAY_PATH}/*`, method: 'POST' }

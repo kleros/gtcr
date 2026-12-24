@@ -62,8 +62,17 @@ const ROUTES = PAGES.map((page) => ({
 }))
 
 /** What agents read, by the path they ask for (public/, public/_redirects). */
-const AGENT_FILE =
-  /^\/(?:(?:\.well-known\/)?llms\.txt|llms-full\.txt|curate-agent-context\.md|agent(?:\.txt|-context)?|skills(?:\/[a-z-]+)*(?:\/[a-z-]+\.md)?)$/i
+const AGENT_FILES = new Set([
+  '/llms.txt',
+  '/.well-known/llms.txt',
+  '/llms-full.txt',
+  '/curate-agent-context.md',
+  '/agent',
+  '/agent.txt',
+  '/agent-context',
+  '/skills',
+])
+const SKILL_FILE = /^\/skills(?:\/[a-z-]+)+(?:\.md)?$/i
 
 /** A path that is neither a page nor an agent file. */
 export const UNKNOWN_PAGE = '/unknown'
@@ -77,7 +86,8 @@ export interface Place {
 }
 
 export const placeOf = (pathname: string): Place => {
-  if (AGENT_FILE.test(pathname)) return { page: pathname }
+  if (AGENT_FILES.has(pathname) || SKILL_FILE.test(pathname))
+    return { page: pathname }
   for (const { page, path } of ROUTES) {
     const match = path.exec(pathname)
     if (!match) continue
