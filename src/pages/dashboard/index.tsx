@@ -137,14 +137,15 @@ const mediaUrl = (uri?: string | null): string | null =>
  */
 const Hero = styled.section`
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 264px;
+  /* The sums start on the line "Top curators" starts on in the panel below. */
+  grid-template-columns: minmax(0, 1fr) 292px;
   align-items: center;
-  gap: 40px 64px;
+  gap: 40px;
   padding: 8px 0 48px;
 
-  @media (max-width: 1240px) {
-    grid-template-columns: minmax(0, 1fr) 232px;
-    gap: 40px;
+  @media (max-width: 1100px) {
+    grid-template-columns: minmax(0, 1fr) 280px;
+    gap: 24px;
   }
 
   @media (max-width: 1000px) {
