@@ -199,9 +199,11 @@ const routePreload = (origins: string[]): Plugin => {
         const chunks = Object.values(bundle).filter(
           (output) => output.type === 'chunk',
         )
+        // The chunk that holds the page: not always its own (facadeModuleId),
+        // since the bundler may put a module others share in with it.
         const bySource = (source: string) =>
-          chunks.find(
-            (output) => output.facadeModuleId === resolve(root, source),
+          chunks.find((output) =>
+            output.moduleIds.includes(resolve(root, source)),
           )
         // A chunk and every chunk it imports, as the browser would load it.
         const closure = (fileName: string, into = new Set<string>()) => {
