@@ -12,7 +12,7 @@ import { ThemeProvider as StyledThemeProvider } from 'styled-components'
  * app reads stays defined and consistent. See DESIGN.md for the roles and rules.
  *
  *  - light:  a cool grey page, white panels, one blue accent
- *  - dark:   a deep slate page, panels one step lighter, the same accent
+ *  - dark:   a near-black navy page, panels one step lighter, the same accent
  *  - kleros: the production Kleros dApp palette (deep purple surfaces)
  *
  * "system" follows the OS between light and dark.
@@ -110,15 +110,15 @@ interface Palette {
 
 const light: Palette = {
   name: 'light',
-  background: '#fafbfd',
+  background: '#fafbfe',
   surface: '#ffffff',
-  raised: '#f2f4f8',
-  text: '#10151f',
-  textMuted: '#4c586b',
-  textFaint: '#626d80',
+  raised: '#f0f3f9',
+  text: '#0c1322',
+  textMuted: '#4b576b',
+  textFaint: '#5f6a7e',
   border: 'rgba(16, 24, 40, 0.09)',
   borderStrong: 'rgba(16, 24, 40, 0.18)',
-  primary: '#2559e6',
+  primary: '#255ceb',
   primaryFill: '#2a63f0',
   primaryFillHover: '#1f52d6',
   primaryHover: '#1c48bf',
@@ -139,7 +139,7 @@ const light: Palette = {
   glass: '#ffffff',
   glassBorder: 'rgba(16, 24, 40, 0.1)',
   glassHighlight: 'rgba(255, 255, 255, 1)',
-  stage: '#f5f6f9',
+  stage: '#f4f6fb',
   viz: ['#2a63f0', '#0a87ad', '#7b4fd6', '#c43c84'],
   markTop: '#ffffff',
   markBottom: '#dde7ff',
@@ -157,20 +157,20 @@ const light: Palette = {
 
 const dark: Palette = {
   name: 'dark',
-  background: '#0d1118',
-  surface: '#11151e',
+  background: '#080c15',
+  surface: '#0c111c',
   raised: 'rgba(255, 255, 255, 0.05)',
-  text: '#eef1f7',
-  textMuted: '#a5aec0',
-  textFaint: '#8b95a8',
+  text: '#f2f5fb',
+  textMuted: '#a7b0c4',
+  textFaint: '#8a94aa',
   border: 'rgba(255, 255, 255, 0.08)',
   borderStrong: 'rgba(255, 255, 255, 0.17)',
-  primary: '#6496ff',
-  primaryFill: '#2f66f6',
-  primaryFillHover: '#1f56e8',
-  primaryHover: '#8fb3ff',
+  primary: '#4f86ff',
+  primaryFill: '#2b63fb',
+  primaryFillHover: '#1f55ec',
+  primaryHover: '#85adff',
   onPrimary: '#ffffff',
-  primarySoft: 'rgba(100, 150, 255, 0.14)',
+  primarySoft: 'rgba(79, 134, 255, 0.15)',
   indigo: '#8b93ff',
   indigoSoft: 'rgba(139, 147, 255, 0.14)',
   success: '#3ecf8e',
@@ -185,7 +185,7 @@ const dark: Palette = {
   glass: 'rgba(255, 255, 255, 0.03)',
   glassBorder: 'rgba(255, 255, 255, 0.08)',
   glassHighlight: 'rgba(255, 255, 255, 0.03)',
-  stage: '#0a0d13',
+  stage: '#04070e',
   viz: ['#3d7bff', '#1aa3c4', '#a274ff', '#d9558f'],
   markTop: '#15264f',
   markBottom: '#0a1226',
@@ -195,8 +195,8 @@ const dark: Palette = {
   recessShadow: 'inset 0 0 0 1px rgba(255, 255, 255, 0.045)',
   thumb: 'rgba(255, 255, 255, 0.11)',
   thumbShadow: 'inset 0 0 0 1px rgba(255, 255, 255, 0.08)',
-  beadOff: '#a5aec0',
-  popover: '#161b26',
+  beadOff: '#a7b0c4',
+  popover: '#141b29',
   hoverFill: 'rgba(255, 255, 255, 0.06)',
 }
 

@@ -6,7 +6,7 @@
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="theme-color" content="#0a0d13" />
+    <meta name="theme-color" content="#04070e" />
     <meta name="robots" content="index,follow,max-image-preview:large" />
     <meta name="ai-agent-instructions" content="/llms.txt" />
     <link rel="manifest" href="/manifest.json" />
@@ -78,6 +78,68 @@
       rel="stylesheet"
     />
     <title>The verification layer | Kleros Curate</title>
+    <style>
+      /* The page's light: three still pools in the theme's own hues under the
+         bar, gone before the content gets dense. Nothing moves. On the dark
+         themes a fine black grain keeps the fall of the light from showing
+         as bands; it leaves the black of the page alone. Written here so
+         that the first paint already has it, and repeated for the landing
+         page in public/landing/landing.css. The root is as tall as the
+         window from the start, so an empty page has the whole of it. */
+      html {
+        min-height: 100%;
+      }
+      body {
+        --sky-1: rgba(110, 150, 255, 0.15);
+        --sky-2: rgba(120, 200, 255, 0.15);
+        --sky-3: rgba(160, 150, 255, 0.12);
+        --grain: none;
+        background-image:
+          var(--grain),
+          radial-gradient(
+            max(58vw, 300px) 620px at 10% -70px,
+            var(--sky-1),
+            color-mix(in srgb, var(--sky-1) 72%, transparent) 24%,
+            color-mix(in srgb, var(--sky-1) 42%, transparent) 46%,
+            color-mix(in srgb, var(--sky-1) 17%, transparent) 68%,
+            color-mix(in srgb, var(--sky-1) 4%, transparent) 86%,
+            transparent
+          ),
+          radial-gradient(
+            max(46vw, 240px) 420px at 52% -90px,
+            var(--sky-2),
+            color-mix(in srgb, var(--sky-2) 72%, transparent) 24%,
+            color-mix(in srgb, var(--sky-2) 42%, transparent) 46%,
+            color-mix(in srgb, var(--sky-2) 17%, transparent) 68%,
+            color-mix(in srgb, var(--sky-2) 4%, transparent) 86%,
+            transparent
+          ),
+          radial-gradient(
+            max(50vw, 260px) 640px at 100% -70px,
+            var(--sky-3),
+            color-mix(in srgb, var(--sky-3) 72%, transparent) 24%,
+            color-mix(in srgb, var(--sky-3) 42%, transparent) 46%,
+            color-mix(in srgb, var(--sky-3) 17%, transparent) 68%,
+            color-mix(in srgb, var(--sky-3) 4%, transparent) 86%,
+            transparent
+          );
+        background-repeat: repeat, no-repeat, no-repeat, no-repeat;
+      }
+      body[data-theme='dark'],
+      body[data-theme='kleros'] {
+        --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 .3 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+      }
+      body[data-theme='dark'] {
+        --sky-1: rgba(27, 68, 255, 0.42);
+        --sky-2: rgba(10, 124, 255, 0.3);
+        --sky-3: rgba(62, 48, 255, 0.3);
+      }
+      body[data-theme='kleros'] {
+        --sky-1: rgba(126, 27, 212, 0.5);
+        --sky-2: rgba(77, 40, 220, 0.4);
+        --sky-3: rgba(39, 130, 254, 0.2);
+      }
+    </style>
   </head>
   <body>
     <script>
@@ -85,8 +147,8 @@
       // Modes: system (default) | light | dark | kleros. See DESIGN.md.
       ;(function () {
         var backgrounds = {
-          light: '#f5f6f9',
-          dark: '#0a0d13',
+          light: '#f4f6fb',
+          dark: '#04070e',
           kleros: '#0d0121',
         }
         // Must match DEFAULT_THEME_MODE in src/contexts/theme-context.tsx.

@@ -627,8 +627,6 @@ const RowLabel = styled.div`
     color: var(--color-faint);
     font-size: var(--fs-label);
     line-height: var(--lh-label);
-    letter-spacing: var(--tracking-label);
-    text-transform: uppercase;
   }
 `
 

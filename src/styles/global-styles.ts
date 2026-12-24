@@ -54,7 +54,7 @@ const GlobalStyle = createGlobalStyle`
     --lh-small: 18px;
     --fs-data: 13px;
     --lh-data: 18px;
-    --fs-label: 11px;
+    --fs-label: 12px;
     --lh-label: 16px;
     --fs-micro: 10px;
     --fs-meta: 12px;
@@ -67,7 +67,6 @@ const GlobalStyle = createGlobalStyle`
     --lh-title-lg: 32px;
     --fs-figure: clamp(28px, 1.6vw + 18px, 40px);
     --lh-figure: 1.05;
-    --tracking-label: 0.06em;
     --font-label: var(--font-sans);
     --tracking-tight: -0.03em;
     --tracking-display: -0.045em;
@@ -197,13 +196,9 @@ const GlobalStyle = createGlobalStyle`
 
     color: var(--color-text);
     font-feature-settings: "ss01", "cv11";
-    /* The page is one colour, with a breath of the accent under the bar. */
-    background: linear-gradient(
-        180deg,
-        color-mix(in srgb, var(--color-primary) 5%, transparent),
-        transparent 320px
-      )
-      no-repeat var(--stage);
+    /* The page's colour. The light at its top is drawn in index.html, so
+       that the first paint already has it. */
+    background-color: var(--stage);
 
     @media (max-width: ${BREAKPOINT_LANDSCAPE}px) {
       --horizontal-padding: 16px;
