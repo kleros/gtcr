@@ -118,6 +118,7 @@ export const useLists = ({
 
   return {
     lists,
+    activities: data?.activities,
     mainnetsLoaded: !!mainnets.data,
     generatedAt: data?.generatedAt,
     unanswered,

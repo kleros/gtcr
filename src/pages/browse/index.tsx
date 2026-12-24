@@ -37,6 +37,7 @@ import { isLiveLoad } from 'pages/dashboard/query'
 import type { RegistryKind } from 'pages/dashboard/types'
 import { TESTNET_CHAIN_IDS } from 'pages/dashboard/view'
 import { ListRows, ListRowsSkeleton } from './lists'
+import { BrowseRail } from './rail'
 import { useCompletedRegistries } from './metadata'
 import { useLists } from './use-lists'
 import {
@@ -46,6 +47,7 @@ import {
   VERIFICATION_CHAIN_IDS,
   chainName,
   filterRegistries,
+  inScope,
   parseChains,
   parseKinds,
   parsePage,
@@ -56,7 +58,6 @@ import {
   sortRegistries,
   summarize,
   trustParam,
-  verificationHref,
   type BrowseSort,
   type TrustMode,
 } from './view'
@@ -65,7 +66,8 @@ import {
  * Browse (/browse): every list the indexers know, across chains. The figures
  * of the chosen chains in one line, then which lists as tabs with their
  * counts (Kleros Verified, Community or all) and what that means, one
- * toolbar, and the lists as a table. The counts follow the search, so a name
+ * toolbar, and the lists as a table with the latest requests beside it
+ * (rail.tsx). The counts follow the search, so a name
  * that is only a Community list shows where it is. The chain is chosen in
  * the app bar through ?chain. Every figure is read from the data.
  */
@@ -210,6 +212,18 @@ const Missing = styled.p`
   line-height: 32px;
 `
 
+/* The table, and beside it what is new and how to be verified. */
+const Split = styled.div`
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 304px;
+  align-items: start;
+  gap: 24px;
+
+  @media (max-width: 1100px) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+`
+
 const Footer = styled.div`
   display: flex;
   flex-wrap: wrap;
@@ -248,24 +262,10 @@ const otherTrustModes = (mode: TrustMode): TrustMode[] =>
       ? ['verified', 'all']
       : []
 
-const TRUST_MODES: TrustMode[] = ['verified', 'community', 'all']
+/** Requests in the feed beside the table. */
+const LATEST = 5
 
-/** "Ethereum or Gnosis", each the form that submits a list there. */
-const SubmitLinks = ({ chains }: { chains: number[] }) => (
-  <>
-    {chains.map((chainId, index) => (
-      <React.Fragment key={chainId}>
-        {index > 0 && (index === chains.length - 1 ? ' or ' : ', ')}
-        <Link
-          to={verificationHref(chainId) ?? '#'}
-          aria-label={`Submit your list on ${chainName(chainId)}`}
-        >
-          {chainName(chainId)}
-        </Link>
-      </React.Fragment>
-    ))}
-  </>
-)
+const TRUST_MODES: TrustMode[] = ['verified', 'community', 'all']
 
 const BrowsePage = () => {
   useDocumentHead(
@@ -291,6 +291,7 @@ const BrowsePage = () => {
   const [testnetAsked, setTestnetAsked] = useState(false)
   const {
     lists,
+    activities,
     mainnetsLoaded,
     generatedAt,
     unanswered,
@@ -395,7 +396,27 @@ const BrowsePage = () => {
   )
   // The lists on screen, completed from their own metadata where the load
   // left out a logo or a description.
-  const complete = useCompletedRegistries(visible)
+  const latest = useMemo(
+    () =>
+      (activities ?? [])
+        .filter((activity) => inScope(chains, activity.chainId))
+        .slice(0, LATEST),
+    [activities, chains],
+  )
+  const onScreen = useMemo(() => {
+    const active = new Set(
+      latest.map((entry) => `${entry.chainId}:${entry.registryAddress}`),
+    )
+    return [
+      ...new Set([
+        ...visible,
+        ...lists.filter((list) =>
+          active.has(`${list.chainId}:${list.address}`),
+        ),
+      ]),
+    ]
+  }, [visible, lists, latest])
+  const complete = useCompletedRegistries(onScreen)
   const rows = visible.map(complete)
 
   const figures = useMemo(() => summarize(lists, chains), [lists, chains])
@@ -425,9 +446,11 @@ const BrowsePage = () => {
     }
   })
 
-  const verificationChains = VERIFICATION_CHAIN_IDS.filter((chainId) =>
+  const scopedVerification = VERIFICATION_CHAIN_IDS.filter((chainId) =>
     scopeChainIds(chains).includes(chainId),
   )
+  const verificationChains =
+    scopedVerification.length > 0 ? scopedVerification : VERIFICATION_CHAIN_IDS
   const empty = (
     title: string,
     action: React.ReactNode,
@@ -519,15 +542,7 @@ const BrowsePage = () => {
       />
       <Note aria-live="polite">
         {trust === 'verified' ? (
-          <>
-            {VERIFIED_EXPLANATION}
-            {verificationChains.length > 0 && (
-              <>
-                {' '}
-                Submit yours on <SubmitLinks chains={verificationChains} />.
-              </>
-            )}
-          </>
+          VERIFIED_EXPLANATION
         ) : trust === 'community' ? (
           <>
             Not on the Kleros list of lists. Anyone can{' '}
@@ -543,135 +558,146 @@ const BrowsePage = () => {
         )}
       </Note>
 
-      <section aria-label="Lists">
-        <Toolbar ref={toolbarRef} role="region" aria-label="Filters">
-          <ToolbarSearch
-            value={search}
-            onChange={(value) => setParam({ q: value || null, page: null })}
-            placeholder="Search name, address or chain"
-          />
-          <SelectMenu<RegistryKind | 'all'>
-            label="Type"
-            value={kinds.length === 1 ? kinds[0] : 'all'}
-            options={KIND_OPTIONS}
-            menuWidth={296}
-            onChange={(value) =>
-              setParam({ kind: value === 'all' ? null : value, page: null })
-            }
-          />
-          <ToolbarEnd>
-            <SelectMenu<BrowseSort>
-              label="Sort"
-              value={sort}
-              options={SORT_OPTIONS}
-              menuWidth={248}
-              align="end"
-              onChange={setSort}
+      <Split>
+        <section aria-label="Lists">
+          <Toolbar ref={toolbarRef} role="region" aria-label="Filters">
+            <ToolbarSearch
+              value={search}
+              onChange={(value) => setParam({ q: value || null, page: null })}
+              placeholder="Search name, address or chain"
             />
-          </ToolbarEnd>
-        </Toolbar>
-        <VisuallyHidden role="status">
-          {search && !loading && !failed
-            ? `${formatInt(shown.length)} ${listsLabel(trust, shown.length)} found`
-            : ''}
-        </VisuallyHidden>
-
-        {!loading && !failed && missing.length > 0 && shown.length > 0 && (
-          <Missing>
-            Some lists on {listNames(missing)} did not load. {tryAgain}
-          </Missing>
-        )}
-
-        {loading ? (
-          <ListRowsSkeleton />
-        ) : failed ? (
-          empty(
-            'Lists could not be loaded',
-            tryAgain,
-            'The indexers did not answer. Check your connection and try again.',
-            'registry',
-          )
-        ) : shown.length > 0 ? (
-          <ListRows lists={rows} sort={sort} onSort={setSort} now={now} />
-        ) : missing.length > 0 ? (
-          empty(
-            `The lists on ${listNames(missing)} did not load`,
-            tryAgain,
-            undefined,
-            'registry',
-          )
-        ) : elsewhere ? (
-          empty(
-            `No ${listsLabel(trust, 2)} match`,
-            <Button
-              type="button"
-              $size="sm"
-              onClick={() =>
-                setParam({ trust: trustParam(elsewhere.trust), page: null })
+            <SelectMenu<RegistryKind | 'all'>
+              label="Type"
+              value={kinds.length === 1 ? kinds[0] : 'all'}
+              options={KIND_OPTIONS}
+              menuWidth={296}
+              onChange={(value) =>
+                setParam({ kind: value === 'all' ? null : value, page: null })
               }
-            >
-              Show {formatInt(elsewhere.count)}{' '}
-              {listsLabel(elsewhere.trust, elsewhere.count)}
-            </Button>,
-          )
-        ) : onTestnet ? (
-          empty(
-            'None on Ethereum or Gnosis',
-            <Button
-              type="button"
-              $size="sm"
-              onClick={() =>
-                setParam({
-                  chain: TESTNET_CHAIN_IDS.join(','),
-                  trust: trustParam(onTestnet.trust),
-                  page: null,
-                })
-              }
-            >
-              Show {formatInt(onTestnet.count)}{' '}
-              {listsLabel(onTestnet.trust, onTestnet.count)} on the{' '}
-              {listNames(TESTNET_CHAIN_IDS)} testnet
-            </Button>,
-          )
-        ) : (
-          empty(
-            'No lists match',
-            <Button
-              type="button"
-              $variant="secondary"
-              $size="sm"
-              onClick={() =>
-                setParam({
-                  q: null,
-                  trust: null,
-                  kind: null,
-                  chain: null,
-                  page: null,
-                })
-              }
-            >
-              Clear filters
-            </Button>,
-            'Change the search, the chain or a filter.',
-          )
-        )}
-
-        {!loading && !failed && shown.length > PAGE_SIZE && (
-          <Footer>
-            <Small $muted>
-              {formatInt((page - 1) * PAGE_SIZE + 1)}–
-              {formatInt(Math.min(page * PAGE_SIZE, shown.length))} of{' '}
-              {formatInt(shown.length)} {listsLabel(trust, shown.length)}
-            </Small>
-            <Pagination
-              current={page}
-              pageSize={PAGE_SIZE}
-              total={shown.length}
-              onChange={goToPage}
             />
-          </Footer>
-        )}
-      </section>
+            <ToolbarEnd>
+              <SelectMenu<BrowseSort>
+                label="Sort"
+                value={sort}
+                options={SORT_OPTIONS}
+                menuWidth={248}
+                align="end"
+                onChange={setSort}
+              />
+            </ToolbarEnd>
+          </Toolbar>
+          <VisuallyHidden role="status">
+            {search && !loading && !failed
+              ? `${formatInt(shown.length)} ${listsLabel(trust, shown.length)} found`
+              : ''}
+          </VisuallyHidden>
+
+          {!loading && !failed && missing.length > 0 && shown.length > 0 && (
+            <Missing>
+              Some lists on {listNames(missing)} did not load. {tryAgain}
+            </Missing>
+          )}
+
+          {loading ? (
+            <ListRowsSkeleton />
+          ) : failed ? (
+            empty(
+              'Lists could not be loaded',
+              tryAgain,
+              'The indexers did not answer. Check your connection and try again.',
+              'registry',
+            )
+          ) : shown.length > 0 ? (
+            <ListRows lists={rows} sort={sort} onSort={setSort} now={now} />
+          ) : missing.length > 0 ? (
+            empty(
+              `The lists on ${listNames(missing)} did not load`,
+              tryAgain,
+              undefined,
+              'registry',
+            )
+          ) : elsewhere ? (
+            empty(
+              `No ${listsLabel(trust, 2)} match`,
+              <Button
+                type="button"
+                $size="sm"
+                onClick={() =>
+                  setParam({ trust: trustParam(elsewhere.trust), page: null })
+                }
+              >
+                Show {formatInt(elsewhere.count)}{' '}
+                {listsLabel(elsewhere.trust, elsewhere.count)}
+              </Button>,
+            )
+          ) : onTestnet ? (
+            empty(
+              'None on Ethereum or Gnosis',
+              <Button
+                type="button"
+                $size="sm"
+                onClick={() =>
+                  setParam({
+                    chain: TESTNET_CHAIN_IDS.join(','),
+                    trust: trustParam(onTestnet.trust),
+                    page: null,
+                  })
+                }
+              >
+                Show {formatInt(onTestnet.count)}{' '}
+                {listsLabel(onTestnet.trust, onTestnet.count)} on the{' '}
+                {listNames(TESTNET_CHAIN_IDS)} testnet
+              </Button>,
+            )
+          ) : (
+            empty(
+              'No lists match',
+              <Button
+                type="button"
+                $variant="secondary"
+                $size="sm"
+                onClick={() =>
+                  setParam({
+                    q: null,
+                    trust: null,
+                    kind: null,
+                    chain: null,
+                    page: null,
+                  })
+                }
+              >
+                Clear filters
+              </Button>,
+              'Change the search, the chain or a filter.',
+            )
+          )}
+
+          {!loading && !failed && shown.length > PAGE_SIZE && (
+            <Footer>
+              <Small $muted>
+                {formatInt((page - 1) * PAGE_SIZE + 1)}–
+                {formatInt(Math.min(page * PAGE_SIZE, shown.length))} of{' '}
+                {formatInt(shown.length)} {listsLabel(trust, shown.length)}
+              </Small>
+              <Pagination
+                current={page}
+                pageSize={PAGE_SIZE}
+                total={shown.length}
+                onChange={goToPage}
+              />
+            </Footer>
+          )}
+        </section>
+        <BrowseRail
+          lists={lists}
+          complete={complete}
+          latest={latest}
+          verificationChains={verificationChains}
+          loading={loading}
+          failed={failed}
+          now={now}
+        />
+      </Split>
     </Page>
   )
 }

@@ -3,7 +3,6 @@ import styled from 'styled-components'
 import { formatAbsolute, formatAgoRough } from 'utils/time'
 import ChainLogo from 'components/chain-logo'
 import {
-  ChainLabel,
   SkeletonBlock,
   TableScroller,
   VisuallyHidden,
@@ -26,15 +25,14 @@ import {
 } from './view'
 
 /*
- * The lists as one table: what each is for under its name, its chain, its
+ * The lists as one table: its chain and what it is for under each name, its
  * size, what is open on it, and how long ago somebody last used it. That
  * last column tells a live list from one of the same name left behind.
  *
  * A heading orders by its column, the largest first. Sorting by newest puts
  * the day a list was created in place of its last request.
  *
- * On a narrower screen the chain moves in front of the description, then
- * stands in for it. A phone keeps the name, the entries and one count: what
+ * On a narrower screen the chain stands in for the description. A phone keeps the name, the entries and one count: what
  * is open, or what is in court when that is the order.
  */
 
@@ -63,41 +61,19 @@ const Grid = styled(ListsGrid)`
     padding-right: 20px;
   }
 
-  th[data-col='chain'] {
-    width: 136px;
-  }
-
   th[data-col='entries'],
   th[data-col='open'],
   th[data-col='court'] {
-    width: 108px;
+    width: 88px;
   }
 
   th[data-col='when'] {
-    width: 156px;
+    width: 138px;
   }
 
   td.when {
     color: var(--color-muted);
     font-size: 13px;
-  }
-
-  @media (max-width: 1100px) {
-    [data-full] {
-      display: none;
-    }
-  }
-
-  @media (max-width: 1000px) {
-    th[data-col='entries'],
-    th[data-col='open'],
-    th[data-col='court'] {
-      width: 92px;
-    }
-
-    th[data-col='when'] {
-      width: 140px;
-    }
   }
 
   @media (max-width: 720px) {
@@ -234,14 +210,10 @@ const About = styled.span`
 `
 
 const Where = styled.span`
-  display: none;
+  display: inline-flex;
   flex: 0 0 auto;
   align-items: center;
   gap: 6px;
-
-  @media (max-width: 1100px) {
-    display: inline-flex;
-  }
 
   @media (max-width: 900px) {
     > [aria-hidden] {
@@ -328,9 +300,6 @@ export const ListRows = ({
             <Heading sort="name" current={sort} onSort={onSort}>
               List
             </Heading>
-            <th data-col="chain" data-wide="" data-full="">
-              Chain
-            </th>
             <Heading
               className="num"
               data-col="entries"
@@ -404,9 +373,6 @@ export const ListRows = ({
                     </About>
                   </ListCell>
                 </td>
-                <td data-wide="" data-full="">
-                  <ChainLabel chainId={registry.chainId} />
-                </td>
                 <td className="num">
                   <Count value={entryCount(registry)} />
                 </td>
@@ -446,9 +412,6 @@ export const ListRowsSkeleton = () => (
       <thead>
         <tr>
           <th>List</th>
-          <th data-col="chain" data-wide="" data-full="">
-            Chain
-          </th>
           <th className="num" data-col="entries">
             Entries
           </th>
@@ -477,9 +440,6 @@ export const ListRowsSkeleton = () => (
                   />
                 </div>
               </SkeletonLine>
-            </td>
-            <td data-wide="" data-full="">
-              <SkeletonBlock $height="22px" style={{ width: 78 }} />
             </td>
             {[44, 22, 14, 74].map((figure, index) => (
               <td

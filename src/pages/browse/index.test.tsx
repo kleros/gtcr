@@ -134,8 +134,8 @@ describe('Browse', () => {
 
   it('says what each list is for, what is open on it and when it was last used', () => {
     browse()
-    const [name, , entries, open, court, when] = cells(/Kleros Tokens/)
-    expect(name).toContain('What Kleros Tokens is for')
+    const [name, entries, open, court, when] = cells(/Kleros Tokens/)
+    expect(name).toMatch(/Gnosis.*What Kleros Tokens is for/)
     expect([entries, open, court, when]).toEqual([
       '7,475',
       '71',
@@ -143,7 +143,7 @@ describe('Browse', () => {
       '3 hours ago',
     ])
     // A Stake list's entries can always be challenged: no count stands there.
-    expect(cells(/Battletested/)[3]).toContain('open to challenge at any time')
+    expect(cells(/Battletested/)[2]).toContain('open to challenge at any time')
   })
 
   it('counts what each tab holds of a search', async () => {
@@ -205,9 +205,45 @@ describe('Browse', () => {
     expect(
       screen.getByRole('columnheader', { name: 'Created' }),
     ).toBeInTheDocument()
-    expect(cells(/Old Tokens/)[5]).toBe('10 Apr 2023')
+    expect(cells(/Old Tokens/)[4]).toBe('10 Apr 2023')
     // Not known from the chain: not guessed.
-    expect(cells(/Kleros Tokens/)[5]).toContain('not known')
+    expect(cells(/Kleros Tokens/)[4]).toContain('not known')
+  })
+
+  it('says how to be verified, on each chain that has a list of lists', () => {
+    browse()
+    const rail = screen.getByRole('complementary', {
+      name: 'Verification and activity',
+    })
+    expect(
+      within(rail).getByRole('link', { name: 'Submit your list on Gnosis' }),
+    ).toHaveAttribute('href', expect.stringMatching(/^\/tcr\/100\/.*\/submit$/))
+    expect(rail).toHaveTextContent('No requests on these lists yet.')
+  })
+
+  it('shows the five latest requests, in the chosen chains', () => {
+    const request = (n: number, chainId = 100) => ({
+      id: `r${n}`,
+      chainId,
+      registryAddress: TOKENS.address,
+      registryTitle: 'Kleros Tokens',
+      entry: { name: { text: `Entry ${n}` } },
+      kind: 'submission',
+      status: 'Submitted',
+      timestamp: Math.floor(Date.now() / 1000) - n * 3600,
+      href: `/tcr/${chainId}/list/${n}`,
+    })
+    load({
+      activities: [1, 2, 3, 4, 5, 6].map((n) => request(n, n === 1 ? 1 : 100)),
+    })
+    browse('?chain=100')
+    const feed = screen.getByRole('region', { name: 'Latest requests' })
+    expect(
+      within(feed)
+        .getAllByRole('link')
+        .map((link) => link.getAttribute('href')),
+    ).toEqual([2, 3, 4, 5, 6].map((n) => `/tcr/100/list/${n}`))
+    expect(feed).toHaveTextContent('Entry 2Submitted 2h ago · Kleros Tokens')
   })
 
   it('opens a list wherever its row is pressed', () => {
