@@ -195,10 +195,10 @@ describe('LiveBoard', () => {
     })
     expect(
       within(submissions).getByRole('img', {
-        name: '7 requests open now, in their challenge window',
+        name: '7 requests open to challenge, in their challenge window',
       }),
     ).toBeInTheDocument()
-    expect(submissions).toHaveTextContent('Open now')
+    expect(submissions).toHaveTextContent('Open to challenge')
     expect(submissions).toHaveTextContent('$210')
     expect(submissions).toHaveTextContent('Up for grabs')
   })

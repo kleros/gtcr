@@ -44,10 +44,10 @@ import { chainInfo, type DashboardCard } from './view'
  *    whose requests did not load, challenge periods being read again). Its
  *    anchor is what the hero's "Up for grabs now" figure links to.
  *  - The figures sit in the Submissions panel's head, opposite the Disputes
- *    panel's "In court" and "Rulings": "Open now", and "Up for grabs", the
- *    collateral behind them, dollars first per coin (DESIGN.md, Data rules).
- *    The exact coin amounts, their chains and the price feeds are in the
- *    figure's tooltip, where the strip had them under the dollars.
+ *    panel's "In court" and "Rulings": "Open to challenge", and "Up for
+ *    grabs", the collateral behind them, dollars first per coin (DESIGN.md,
+ *    Data rules). The exact coin amounts, their chains and the price feeds
+ *    are in the figure's tooltip, where the strip had them under the dollars.
  *  - The lists holding those requests became chips under the panel's head
  *    that filter its rows, most open first, the rest past four as one chip.
  *    The rows are the requests closing soonest (data.ts loads a page of them
@@ -287,7 +287,7 @@ export const OpenTally = ({
               role="img"
               aria-label={`${formatInt(total)}${plus ? ' or more' : ''} ${
                 known
-                  ? 'requests open now, in their challenge window'
+                  ? 'requests open to challenge, in their challenge window'
                   : 'unresolved requests nobody has challenged'
               }`}
             >
@@ -299,7 +299,7 @@ export const OpenTally = ({
           </Tooltip>
         )}
         <Label $tone="faint">
-          {known || !figures ? 'Open now' : 'Unchallenged'}
+          {known || !figures ? 'Open to challenge' : 'Unchallenged'}
         </Label>
       </span>
       {money && (
