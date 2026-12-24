@@ -199,10 +199,11 @@ const Dollars = ({ value }: { value: number }) => (
 /* ---------- Beside the title ---------- */
 
 /*
- * Three sums under each other, a hairline between them, in the column on the
- * right of the title. Where the title takes the width they stand in one row,
- * the hairlines upright between them; on a phone each is a line of its own,
- * its words on the left and the sum on the right.
+ * Three sums in the column on the right of the title, a hairline between
+ * them: the words on the left and the sum at the right end, as in the rows of
+ * "Top curators" under them, so the column holds both of the panel's edges.
+ * Where the title takes the width they stand in one row, each sum under its
+ * words, the hairlines upright between them; on a phone they are rows again.
  */
 const Money = styled.section`
   display: grid;
@@ -222,27 +223,50 @@ const Money = styled.section`
 `
 
 const Sum = styled.div`
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 2px;
+  /* Holds the link that covers the row (SumLink), its label's tip above it. */
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 1px 12px;
   min-width: 0;
-  padding: 16px 0;
+  padding: 19px 0;
 
-  &:first-child {
-    padding-top: 0;
+  > * {
+    justify-self: start;
   }
 
-  &:last-child {
-    padding-bottom: 0;
+  > :first-child {
+    position: relative;
+    z-index: 1;
+    align-self: end;
+  }
+
+  > :last-child {
+    align-self: start;
+  }
+
+  > :nth-child(2) {
+    grid-row: 1 / 3;
+    grid-column: 2;
+    justify-self: end;
   }
 
   & + & {
     border-top: 1px solid var(--color-border);
   }
 
-  @media (max-width: 1000px) {
+  @media (min-width: 561px) and (max-width: 1000px) {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 2px;
     padding: 0;
+
+    > :first-child,
+    > :last-child {
+      align-self: auto;
+    }
 
     & + & {
       padding-left: 20px;
@@ -252,42 +276,15 @@ const Sum = styled.div`
   }
 
   @media (max-width: 560px) {
-    /* Holds the link that covers the row (SumLink), its label's tip above it. */
-    position: relative;
-
-    > :first-child {
-      position: relative;
-      z-index: 1;
-    }
-
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
-    align-items: center;
     gap: 0 16px;
-
-    &,
-    &:first-child,
-    &:last-child {
-      padding: 11px 0;
-    }
-
-    & + & {
-      padding-left: 0;
-      border-top: 1px solid var(--color-border);
-      border-left: 0;
-    }
-
-    > :nth-child(2) {
-      grid-row: 1 / 3;
-      grid-column: 2;
-    }
+    padding: 11px 0;
   }
 `
 
 const SumValue = styled(Value)`
-  min-height: 48px;
-  font-size: 44px;
-  line-height: 48px;
+  min-height: 44px;
+  font-size: 38px;
+  line-height: 44px;
   letter-spacing: -0.045em;
 
   /* Coins, when one of them has no price, are words more than a figure. */
@@ -308,48 +305,45 @@ const SumValue = styled(Value)`
   }
 `
 
-/* The sum that can be won leads to the queue. */
+/*
+ * The sum that can be won leads to the queue, from anywhere on its row. The
+ * sums end on one edge, so the arrow leads its sum.
+ */
 const SumLink = styled(Link)`
   display: inline-flex;
+  flex-direction: row-reverse;
   align-items: center;
   gap: 10px;
   color: inherit;
   text-decoration: none;
 
+  &::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+  }
+
   > svg {
-    color: var(--color-faint);
-    transition:
-      color var(--motion),
-      transform var(--motion);
+    color: var(--color-primary);
+    transition: transform var(--motion);
   }
 
   &:hover > svg {
-    color: var(--color-primary);
     transform: translateX(3px);
   }
 
   &:focus-visible {
+    outline: none;
+  }
+
+  &:focus-visible::after {
     outline: 2px solid var(--color-primary);
-    outline-offset: 4px;
+    outline-offset: 2px;
     border-radius: 6px;
   }
 
-  /* A phone's three sums end on one edge, so the arrow leads its sum there,
-     and the whole row opens the queue. */
-  @media (max-width: 560px) {
-    flex-direction: row-reverse;
-
-    > svg {
-      width: 15px;
-      height: 15px;
-      color: var(--color-primary);
-    }
-
-    &::after {
-      content: '';
-      position: absolute;
-      inset: 0;
-    }
+  @media (min-width: 561px) and (max-width: 1000px) {
+    flex-direction: row;
   }
 `
 
@@ -380,14 +374,14 @@ const SumFigure = ({
       <FigureLabel label={label} help={help} />
       {value === undefined ? (
         <SkeletonBlock
-          $height="34px"
-          $width="132px"
-          style={{ margin: '7px 0', maxWidth: '100%' }}
+          $height="32px"
+          $width="112px"
+          style={{ margin: '6px 0', maxWidth: '100%' }}
         />
       ) : to ? (
         <SumLink to={to}>
           {drawn}
-          <CurateIcon name="arrow" size={18} />
+          <CurateIcon name="arrow" size={16} />
           <VisuallyHidden>, {toLabel}</VisuallyHidden>
         </SumLink>
       ) : (
@@ -490,7 +484,7 @@ export const HeroFigures = ({
             )
           }
           coins={money && !money.text.startsWith('$')}
-          under="for spotting wrong entries"
+          under="for spotting errors"
           to={reviewHref}
           toLabel="review the entries open to challenge"
         />

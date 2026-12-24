@@ -376,22 +376,31 @@ export const shareLeft = (
   return Math.min(1, (deadline - now) / (deadline - windowStart))
 }
 
+/** The time left of a running period as a ring that empties (0 to 1 left). */
+export const TimeRing = ({
+  left,
+  tone,
+}: {
+  left: number
+  tone: StatusTone
+}) => (
+  <Ring $tone={tone} viewBox="0 0 12 12" aria-hidden>
+    <circle cx="6" cy="6" r="4.75" />
+    {/* Never less than a sliver: the period is still running. */}
+    <circle
+      cx="6"
+      cy="6"
+      r="4.75"
+      pathLength={100}
+      strokeDasharray={`${Math.max(6, Math.round(left * 100))} 100`}
+    />
+  </Ring>
+)
+
 const Mark = ({ status, now }: { status: EntryStatusView; now: number }) => {
   const left = shareLeft(status, now)
   if (left === undefined) return <StatusDot $tone={status.tone} aria-hidden />
-  return (
-    <Ring $tone={status.tone} viewBox="0 0 12 12" aria-hidden>
-      <circle cx="6" cy="6" r="4.75" />
-      {/* Never less than a sliver: the period is still running. */}
-      <circle
-        cx="6"
-        cy="6"
-        r="4.75"
-        pathLength={100}
-        strokeDasharray={`${Math.max(6, Math.round(left * 100))} 100`}
-      />
-    </Ring>
-  )
+  return <TimeRing left={left} tone={status.tone} />
 }
 
 const Name = styled.span`

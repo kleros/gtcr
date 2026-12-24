@@ -58,25 +58,102 @@ export const kitTransition = (...properties: string[]) =>
     .join(', ')
 
 /*
- * The control language (DESIGN.md, Surfaces and controls). The one thing to
- * do next is a solid accent; everything else you can press has a hairline.
- * "One of these" sits in a recessed track with a raised thumb. Popovers are
- * solid. Nothing glows: the only colours that light up are the status roles,
- * because they are the only ones that say something.
+ * The control language (DESIGN.md, Light, and Surfaces and controls). Light
+ * says where to look: the one thing to do next is the accent with a lit edge,
+ * the chosen option has a lamp under it, and the page's main panel has a lit
+ * rim. Everything else you can press has a hairline. "One of these" sits in
+ * a recessed track with a raised thumb. Popovers are solid.
+ *
+ * Every element drawn with litEdge declares --edge-angle itself: a browser
+ * without @property would otherwise drop the whole background.
  */
 
-/** Primary action: the accent, solid, its label at 4.5:1 or more on it. */
+/** A fill inside a lit edge (the element needs a transparent border). */
+export const litEdge = (fill: string): string =>
+  `${fill} padding-box, conic-gradient(from var(--edge-angle), var(--edge-1), var(--edge-2) 25%, var(--edge-3) 50%, color-mix(in srgb, var(--edge-1) 35%, transparent) 75%, var(--edge-1)) border-box`
+
+/** The edge's turn under the pointer; add it to the element's transitions. */
+export const edgeTransition = '--edge-angle 900ms var(--ease-out)'
+
+/** Primary action: the accent, its edge lit, its label at 4.5:1 or more on it. */
 export const primaryButton = css`
+  --edge-angle: 210deg;
   border: 1px solid transparent;
-  background: var(--color-primary-fill);
+  background: ${litEdge(
+    'linear-gradient(180deg, var(--cta-top), var(--cta-bottom))',
+  )};
   color: var(--color-on-primary);
-  box-shadow: inset 0 1px 0
-    color-mix(in srgb, var(--color-on-primary) 14%, transparent);
+  box-shadow:
+    inset 0 1px 0 color-mix(in srgb, #fff 22%, transparent),
+    0 8px 24px -12px var(--glow);
 `
 
+/** Under the pointer the light runs round the edge and the glow opens. */
 export const primaryButtonHover = css`
-  background: var(--color-primary-fill-hover);
+  --edge-angle: 570deg;
   color: var(--color-on-primary);
+  box-shadow:
+    inset 0 1px 0 color-mix(in srgb, #fff 26%, transparent),
+    0 0 0 4px color-mix(in srgb, var(--edge-2) 13%, transparent),
+    0 12px 30px -10px var(--glow);
+`
+
+/**
+ * Connect: the same lit edge round dark glass (white glass on light), so the
+ * bar's action is found at once and never outshines the page's own.
+ */
+export const glassButton = css`
+  --edge-angle: 210deg;
+  border: 1px solid transparent;
+  background: ${litEdge(
+    'linear-gradient(180deg, var(--glass-top), var(--glass-bottom))',
+  )};
+  color: var(--glass-ink);
+  box-shadow:
+    inset 0 1px 0 color-mix(in srgb, var(--glass-ink) 14%, transparent),
+    inset 0 -10px 18px -12px var(--glow),
+    0 8px 24px -14px var(--glow);
+`
+
+export const glassButtonHover = css`
+  --edge-angle: 570deg;
+  color: var(--glass-ink);
+  box-shadow:
+    inset 0 1px 0 color-mix(in srgb, var(--glass-ink) 14%, transparent),
+    inset 0 -10px 20px -10px var(--glow),
+    0 0 0 4px color-mix(in srgb, var(--edge-2) 12%, transparent),
+    0 12px 30px -10px var(--glow);
+`
+
+/**
+ * The lamp: a short line of light that marks the current one of several (a
+ * chosen segment, the page's tab). The element must be positioned.
+ */
+export const lamp = css`
+  background: linear-gradient(
+    90deg,
+    transparent,
+    var(--edge-1) 22%,
+    var(--edge-2) 50%,
+    var(--edge-3) 78%,
+    transparent
+  );
+  box-shadow: 0 0 10px color-mix(in srgb, var(--edge-2) 70%, transparent);
+`
+
+/** The rim of a page's main panel: one per page, on what the page is about. */
+export const litRim = css`
+  border: 1px solid transparent;
+  background:
+    linear-gradient(var(--color-surface), var(--color-surface)) padding-box,
+    linear-gradient(
+        118deg,
+        var(--edge-1),
+        color-mix(in srgb, var(--edge-2) 45%, var(--glass-border)) 26%,
+        color-mix(in srgb, var(--edge-3) 30%, var(--glass-border)) 58%,
+        var(--edge-3)
+      )
+      border-box;
 `
 
 /** Secondary action: a quiet ghost with a hairline; fills on hover. */
@@ -99,10 +176,25 @@ export const recessTrack = css`
   box-shadow: var(--recess-shadow);
 `
 
-/** The raised thumb in a recessed track: the chosen option sits on it. */
+/**
+ * The raised thumb in a recessed track (the element must be positioned): the
+ * chosen option sits on it, with the lamp along its foot.
+ */
 export const raisedThumb = css`
   background: var(--thumb);
   box-shadow: var(--thumb-shadow);
+
+  &::after {
+    content: '';
+    position: absolute;
+    right: 22%;
+    bottom: 0;
+    left: 22%;
+    height: 2px;
+    border-radius: 2px;
+    ${lamp}
+    pointer-events: none;
+  }
 `
 
 /**

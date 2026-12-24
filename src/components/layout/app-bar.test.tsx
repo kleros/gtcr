@@ -114,8 +114,8 @@ describe('AppBar on a phone', () => {
   it('names the site beside its logo', () => {
     renderWithProviders(<AppBar />)
     const home = screen.getByRole('link', { name: 'Kleros Curate, dashboard' })
-    expect(home).toHaveTextContent('Curate')
-    expect(home.querySelector('svg')).toBeInTheDocument()
+    // The mark, then the drawn name.
+    expect(home.querySelectorAll('svg')).toHaveLength(2)
   })
 
   it('marks the section the reader is in', () => {

@@ -11,6 +11,7 @@ import {
   RowTag,
 } from 'components/curate/entry-line'
 import { CurateIcon } from 'components/curate/icons'
+import { TimeRing } from 'components/curate/entry-status'
 import { ListChips } from 'components/curate/list-chips'
 import {
   Mono,
@@ -265,7 +266,7 @@ const Chips = styled(ListChips)`
 
 const QueueColumns = styled.span`
   display: grid;
-  grid-template-columns: 96px 76px;
+  grid-template-columns: 96px 84px;
   gap: 12px;
   text-align: right;
   color: var(--color-text);
@@ -278,6 +279,11 @@ const QueueColumns = styled.span`
   [data-later] {
     color: var(--color-muted);
     font-weight: 400;
+  }
+
+  svg {
+    margin-right: 6px;
+    vertical-align: -1px;
   }
 
   /* "left" is the column's heading on a wide screen, and a word on a phone. */
@@ -313,7 +319,7 @@ const QueueColumns = styled.span`
 
 const ColumnHeads = styled.div`
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 96px 76px;
+  grid-template-columns: minmax(0, 1fr) 96px 84px;
   gap: 12px;
   padding: 0 16px 8px;
   color: var(--color-faint);
@@ -377,6 +383,17 @@ const QueueRow = ({
             formatAgoLong(card.at, now)
           ) : (
             <>
+              {card.windowStart !== undefined &&
+                card.windowEnd > card.windowStart && (
+                  <TimeRing
+                    tone="window"
+                    left={Math.min(
+                      1,
+                      Math.max(0, card.windowEnd - now) /
+                        (card.windowEnd - card.windowStart),
+                    )}
+                  />
+                )}
               {formatDuration(Math.max(0, card.windowEnd - now))}
               <small> left</small>
             </>

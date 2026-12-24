@@ -1,10 +1,10 @@
 import React from 'react'
-import styled from 'styled-components'
+import styled, { keyframes } from 'styled-components'
 import { StatusDot } from 'components/curate/primitives'
 
 /*
- * How current the page's figures are, as one quiet line. It says "Live" only
- * about a load it has, recent and read without error. Before the first load
+ * How current the page's figures are, as one quiet line. It says "Live", its
+ * dot pulsing, only about a load it has, recent and read without error. Before the first load
  * there is nothing to call live, so it says it is connecting; a read that
  * failed with nothing to show says the indexers are not answering; and when
  * some chain did not answer, it names the chain, because the figures beside
@@ -60,18 +60,42 @@ const TONE = {
   aged: 'neutral',
 } as const
 
+const pulse = keyframes`
+  from { box-shadow: 0 0 0 0 color-mix(in srgb, var(--status-registered) 55%, transparent); }
+  70%, to { box-shadow: 0 0 0 7px transparent; }
+`
+
 const Line = styled.p`
   display: flex;
   align-items: center;
   margin: 0;
   color: var(--color-faint);
-  font-size: 12px;
+  font-size: 13px;
   line-height: 18px;
 
   > :first-child {
     width: 6px;
     height: 6px;
     margin-right: 7px;
+  }
+
+  &[data-state='live'] {
+    color: var(--color-muted);
+
+    > :first-child {
+      animation: ${pulse} 2.4s ease-out infinite;
+    }
+
+    [role='status'] {
+      color: var(--color-text);
+      font-weight: 500;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      > :first-child {
+        animation: none;
+      }
+    }
   }
 
   /* A page with figures missing says so in a voice that is heard. */

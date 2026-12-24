@@ -95,6 +95,19 @@ interface Palette {
   markBottom: string
   markInk: string
   markHues: [string, string, string]
+  /**
+   * The light (DESIGN.md, Light): the three hues of a lit edge, the main
+   * action's fill (top, bottom), the glass of Connect (top, bottom, label),
+   * the glow that pools under both, and the bright head of the light that
+   * travels an edge.
+   */
+  edge: [string, string, string]
+  ctaTop: string
+  ctaBottom: string
+  glassTop: string
+  glassBottom: string
+  glassInk: string
+  glow: string
   /** Recessed track (segmented controls, switches) and its hairline. */
   recess: string
   recessShadow: string
@@ -145,6 +158,13 @@ const light: Palette = {
   markBottom: '#dde7ff',
   markInk: '#0d1838',
   markHues: ['#2a63f0', '#00a0dc', '#8a4dff'],
+  edge: ['#2a63f0', '#00a0dc', '#8a4dff'],
+  ctaTop: '#3069f5',
+  ctaBottom: '#1f52d6',
+  glassTop: '#ffffff',
+  glassBottom: '#dde7ff',
+  glassInk: '#0d1838',
+  glow: 'rgba(42, 99, 240, 0.45)',
   recess: 'rgba(16, 24, 40, 0.05)',
   recessShadow: 'inset 0 0 0 1px rgba(16, 24, 40, 0.04)',
   thumb: '#ffffff',
@@ -185,12 +205,19 @@ const dark: Palette = {
   glass: 'rgba(255, 255, 255, 0.03)',
   glassBorder: 'rgba(255, 255, 255, 0.08)',
   glassHighlight: 'rgba(255, 255, 255, 0.03)',
-  stage: '#04070e',
+  stage: '#02040b',
   viz: ['#3d7bff', '#1aa3c4', '#a274ff', '#d9558f'],
   markTop: '#15264f',
   markBottom: '#0a1226',
   markInk: '#f4f6fb',
   markHues: ['#7aa7ff', '#45d4ff', '#9b7bff'],
+  edge: ['#7aa7ff', '#45d4ff', '#9b7bff'],
+  ctaTop: '#2c66ff',
+  ctaBottom: '#1a43c8',
+  glassTop: '#15264f',
+  glassBottom: '#0a1226',
+  glassInk: '#f4f6fb',
+  glow: 'rgba(61, 123, 255, 0.55)',
   recess: 'rgba(255, 255, 255, 0.045)',
   recessShadow: 'inset 0 0 0 1px rgba(255, 255, 255, 0.045)',
   thumb: 'rgba(255, 255, 255, 0.11)',
@@ -237,6 +264,13 @@ const kleros: Palette = {
   markBottom: '#150437',
   markInk: '#eaf4ff',
   markHues: ['#c084ff', '#27cdfe', '#6cc5ff'],
+  edge: ['#c084ff', '#27cdfe', '#6cc5ff'],
+  ctaTop: '#8fd5ff',
+  ctaBottom: '#5ab4f2',
+  glassTop: '#2c1266',
+  glassBottom: '#150437',
+  glassInk: '#eaf4ff',
+  glow: 'rgba(180, 95, 255, 0.5)',
   recess: 'rgba(255, 255, 255, 0.05)',
   recessShadow: 'inset 0 0 0 1px rgba(255, 255, 255, 0.05)',
   thumb: 'rgba(255, 255, 255, 0.13)',
@@ -295,6 +329,13 @@ const buildTheme = (p: Palette) => ({
   markBottom: p.markBottom,
   markInk: p.markInk,
   markHues: p.markHues,
+  edge: p.edge,
+  ctaTop: p.ctaTop,
+  ctaBottom: p.ctaBottom,
+  glassTop: p.glassTop,
+  glassBottom: p.glassBottom,
+  glassInk: p.glassInk,
+  glow: p.glow,
   recess: p.recess,
   recessShadow: p.recessShadow,
   thumb: p.thumb,

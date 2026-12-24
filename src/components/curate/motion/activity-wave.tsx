@@ -2,8 +2,9 @@ import React, { useEffect, useId, useRef, useState } from 'react'
 import styled, { keyframes } from 'styled-components'
 
 /*
- * Activity wave: one series above the baseline (requests, an area with a
- * ring at the newest day) and one mirrored below it (challenges,
+ * Activity wave: one series above the baseline (requests, a lit line over
+ * an area, with a ring at the newest day that pulses while the figures are
+ * live) and one mirrored below it (challenges,
  * as bars), each half on its own labelled scale so the smaller series stays
  * readable. A scanner reveal sweeps left to right on load; hover scrubs days.
  * When the newest day is still running (`partialLast`), its stretch of the
@@ -13,6 +14,11 @@ import styled, { keyframes } from 'styled-components'
 const scan = keyframes`
   from { clip-path: inset(0 100% 0 0); }
   to { clip-path: inset(0 0 0 0); }
+`
+
+const pulse = keyframes`
+  from { transform: scale(1); opacity: 0.85; }
+  70%, to { transform: scale(3.4); opacity: 0; }
 `
 
 const Wrap = styled.div`
@@ -29,8 +35,16 @@ const Svg = styled.svg`
     animation: ${scan} 700ms cubic-bezier(0.16, 1, 0.3, 1) both;
   }
 
+  .now {
+    transform-box: fill-box;
+    transform-origin: center;
+    opacity: 0;
+    animation: ${pulse} 2.4s ease-out 900ms infinite;
+  }
+
   @media (prefers-reduced-motion: reduce) {
-    .reveal {
+    .reveal,
+    .now {
       animation: none;
     }
   }
@@ -165,6 +179,7 @@ export const ActivityWave = ({
   height = 260,
   ariaLabel,
   partialLast = false,
+  live = false,
 }: {
   up: number[]
   down: number[]
@@ -177,6 +192,8 @@ export const ActivityWave = ({
   ariaLabel: string
   /** The newest point is a day still in progress. */
   partialLast?: boolean
+  /** The figures are current: the newest point pulses. */
+  live?: boolean
 }) => {
   const id = useId().replace(/:/g, '')
   const ref = useRef<HTMLDivElement>(null)
@@ -259,6 +276,17 @@ export const ActivityWave = ({
             <stop offset="0%" stopColor={upColor} stopOpacity="0.15" />
             <stop offset="100%" stopColor={upColor} stopOpacity="1" />
           </linearGradient>
+          <filter id={`glow-${id}`} x="-5%" y="-40%" width="110%" height="180%">
+            <feGaussianBlur stdDeviation="5" result="light" />
+            <feMerge>
+              <feMergeNode in="light" />
+              <feMergeNode in="SourceGraphic" />
+            </feMerge>
+          </filter>
+          <radialGradient id={`head-${id}`}>
+            <stop offset="0%" stopColor={upColor} stopOpacity="0.5" />
+            <stop offset="100%" stopColor={upColor} stopOpacity="0" />
+          </radialGradient>
         </defs>
 
         {/* scale labels for each half */}
@@ -309,6 +337,7 @@ export const ActivityWave = ({
             stroke={`url(#fade-${id})`}
             strokeWidth="2.4"
             strokeLinecap="round"
+            filter={`url(#glow-${id})`}
           />
           {running && (
             <path
@@ -346,6 +375,24 @@ export const ActivityWave = ({
 
         {head && (
           <g>
+            <circle
+              cx={head[0]}
+              cy={head[1]}
+              r="24"
+              fill={`url(#head-${id})`}
+            />
+            {live && (
+              <circle
+                className="now"
+                cx={head[0]}
+                cy={head[1]}
+                r="5"
+                fill="none"
+                stroke={upColor}
+                strokeWidth="1"
+                vectorEffect="non-scaling-stroke"
+              />
+            )}
             <circle
               cx={head[0]}
               cy={head[1]}

@@ -10,6 +10,7 @@ import {
   joinClassNames,
   kitRadius,
   motionOk,
+  edgeTransition,
   primaryButton,
   primaryButtonHover,
   quietButton,
@@ -144,6 +145,7 @@ const ButtonScope = styled.span<{
       box-shadow var(--dur-hover) var(--ease-out),
       color var(--dur-hover) var(--ease-out),
       filter var(--dur-hover) var(--ease-out),
+      ${edgeTransition},
       transform 260ms var(--ease-spring);
 
     ${({ $variant }) => variantStyles[$variant]}

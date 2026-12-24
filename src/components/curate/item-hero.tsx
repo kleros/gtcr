@@ -119,6 +119,7 @@ export const Hero = ({
     as="section"
     // The floating action bar waits for the reader to reach its end.
     data-entry-hero
+    $featured
     $padding="none"
     aria-label={label}
   >

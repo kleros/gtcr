@@ -407,6 +407,7 @@ export const DepositPanel = ({
 
   return (
     <Panel
+      $featured
       $padding="none"
       role="group"
       aria-label="What happens next"

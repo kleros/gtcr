@@ -104,9 +104,9 @@ during a challenge period, and Kleros jurors settle when there is a dispute.
 
 People come here for the data: what an entry says, whether it is right, how long is left to
 challenge it and what that would win. v3 is built around that. It keeps what v2 did well (the
-near-black stage with light at the top, large Urbanist titles, the money beside the headline, the
-drawings that explain a deposit) and removes what stood in the way: halos, lit rims, moving light,
-gauges, tracked capitals, pills around plain facts.
+near-black stage under a drifting light, the lit edges, large Urbanist titles, the money beside the
+headline, the drawings that explain a deposit) and removes what stood in the way: light on things
+that say nothing, gauges, tracked capitals, pills around plain facts.
 
 Principles, in order:
 
@@ -119,8 +119,10 @@ Principles, in order:
    deadlines read both ways (relative, absolute UTC on hover). An amount someone is about to sign
    for is exact: every digit, trailing zeros trimmed (3000 gwei reads 0.000003 xDAI, never 0).
 4. **Few words.** One sentence under a title at most; explainers open on request.
-5. **Calm.** Motion only explains change (a sliding tab, a figure that updates) and is over in a
-   third of a second; a drawing that draws itself in does it once. What replaces a skeleton is there at once. Reduced motion turns it off.
+5. **Alive, and calm.** Light and motion say what is live and where to look (see Light), and nothing
+   else moves. Motion that explains a change (a sliding tab, a figure that updates) is over in a
+   third of a second; a drawing that draws itself in does it once. What replaces a skeleton is there
+   at once. Reduced motion turns it all off.
 6. **Equal choices look equal.** Nothing is pre-highlighted among options of equal standing; every
    control says what it does.
 
@@ -146,18 +148,20 @@ device"), as the others are named by their label and icon (`THEME_MODES` in
 
 - **Full bleed.** The page is the stage colour edge to edge: no frame, no side borders. Nothing on a
   page paints a background or a grid of its own.
-- **The sky.** Three still pools of light in the theme's own hues lie under the bar and are gone
-  before the content gets dense. They are drawn in the `<style>` of `index.html`, so the first paint
-  already has them, and repeated in `public/landing/landing.css`: change both together. On the dark
-  themes a fine black grain keeps the fall of the light from showing as bands. Nothing moves.
-  `text-faint` keeps 4.5:1 on its brightest point in all three themes (measured). Sizes use `vw`,
-  not `%`: Chromium refuses a radial gradient that mixes `%` and `px` in `max()`.
+- **The sky.** Two pools and a slanted band of light in the theme's own hues (`#sky`) lie behind the
+  top of the page and are gone before the content gets dense. They are drawn in the `<style>` of
+  `index.html`, so the first paint already has them, and repeated in `public/landing/landing.css`:
+  change both together. They drift a hand's width in 40 to 56 seconds, by `transform` alone. On the
+  dark themes a fine black grain, faded out at its foot, keeps the fall of the light from showing as
+  bands. `text-faint` keeps 4.5:1 on the brightest point, at four moments of the drift, in all three
+  themes and on a phone, where the light is dimmed (measured).
 - **App bar.** Full-width and sticky. Transparent at rest; once the page scrolls it takes a
   translucent stage fill with a backdrop blur and a hairline. Content keeps `--page-max-width`
   (1344px) and `--horizontal-padding` (min(4.69vw, 56px); 16px on phones).
-- **The name beside the logo.** The mark is the brand and is drawn as it is. The lettering is not part
-  of it: "CURATE" is live text in Geist 500, its capitals a third of the mark's height and spaced
-  by a tenth of an em, on the mark's middle. The landing page and the share card draw it the same.
+- **The name beside the logo.** The mark is the brand and is drawn as it is. "CURATE" beside it is
+  drawn too (`assets/images/curate-wordmark.svg`): Curate's own capitals, spaced like the KLEROS
+  wordmark's, a third of the mark's height, on its middle, 12px from it. It is never typed in the
+  text face, which turns the name into one more menu word. The landing page draws the same.
 - **Four sections**: Dashboard, Review, Browse, Launch. `aria-current="page"` marks where the reader is.
   38px magnifier stands in the bar beside the logo, so search stays one tap away. One dialog and
   one shortcut serve both; closed after the bar crossed 900px, the dialog gives focus to the
@@ -232,11 +236,31 @@ Every text pair clears WCAG 2.2 AA (4.5:1), measured, on the surfaces and on the
 - index.html loads Urbanist, Geist and Geist Mono and nothing else. The pairing is fixed: there is no
   typeface switch, and a preference the old one stored is deleted on load.
 
+# Light
+
+The page is dark and quiet so that light can say something. It says one of three things, and is on
+nothing else:
+
+- **Look here.** The main action is the accent with a lit edge and a glow under it (`primaryButton`);
+  under the pointer the light runs once round the edge. Connect wears the same edge on glass
+  (`glassButton`), so it is found at once and never outshines the page's own action. The panel the
+  page is about has a lit rim (`<Surface $featured>`), one per page: the figures on the home page, the
+  entry, what you send, a list's preview, a profile's record, the guide's lifecycle.
+- **You are here.** A lamp, a short line in the three edge hues, lies under the chosen segment, the
+  page's tab and the current view (`lamp`, `raisedThumb`).
+- **This is running.** A status dot has a halo while its period runs (open to challenge, in court) and
+  none once settled. "Live", the newest point of the home page's chart and the dot of a case in
+  court pulse, slowly, and only while it is true. The chart's line glows. A time bar has a bright end
+  at now (`window-meter.tsx`). A case in court is lit amber, its status.
+
+The edge hues are `--edge-1` to `--edge-3`, from the theme. No light on text, on icons, on rows, or
+round a panel that is not the page's main one.
+
 # Surfaces and controls
 
-- **Panels** are `surface` with an 18px radius and a hairline. No rim, no glow, no featured panel:
-  what matters most is placed first and set largest. Panels never sit in panels; space and hairlines
-  separate what is inside.
+- **Panels** are `surface` with an 18px radius and a hairline. What matters most is placed first and
+  set largest; the page's main panel has the lit rim (see Light). Panels never sit in panels; space
+  and hairlines separate what is inside.
 - `--shadow-card` (the theme's `shadow`) is always one valid `<shadow>`: it ends comma-separated
   box-shadow lists. A theme with no card shadow sets the no-op `0 0 #0000`, never `none`, which
   would void the whole list.
@@ -253,7 +277,7 @@ The helpers live in `src/components/ui/kit-styles.ts` (`primaryButton`, `quietBu
 
 | Control                                                  | Rest                                                    | Hover / focus                                            | Notes                                                                                                  |
 | -------------------------------------------------------- | ------------------------------------------------------- | -------------------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
-| **Primary** button                                       | Solid `primary-fill` pill, label `on-primary`           | `primary-fill-hover`                                     | One per view: the thing to do next                                                                     |
+| **Primary** button                                       | The accent (`cta-top` to `cta-bottom`), lit edge, glow  | The light runs round the edge, the glow opens            | One per view: the thing to do next                                                                     |
 | **Secondary**                                            | Transparent, 1px `border-strong` hairline, `text` label | Fills `raised`, hairline brightens to text 30%           |                                                                                                        |
 | Danger                                                   | `danger-soft` tint, `danger` label and hairline         | Deeper tint                                              | Only what cannot be undone. Never a solid red fill                                                     |
 | Disabled                                                 | `raised` fill, `muted` label                            |                                                          | The label stays legible: it often names the blocker                                                    |
@@ -413,7 +437,7 @@ follows the narrow order, never CSS `order` alone.
 - `components/curate/motion/reveal.ts` is the one entrance: 6px and 320ms, 25ms between items.
   Skeletons are replaced without it.
 - `AnimatedNumber` moves a figure from its old value to its new one when it changes.
-- `ActivityWave` is the dashboard's chart: one series as an area above a baseline, challenges below it
+- `ActivityWave` is the dashboard's chart: one series as a lit line over an area above a baseline, challenges below it
   on their own labelled scale, a tooltip on hover and focus. The bucket still running is dashed.
   Curves are monotone cubic, so they never overshoot the data. The profile draws counts as columns
   (`pages/address/chart.tsx`): an address acts now and then, and a line between two acts would say
@@ -655,11 +679,11 @@ way (dashboard, Browse, registry pages, the profile, the landing page).
   dialog), then Browse lists, Review open entries and Launch a list. A newcomer reads what this is; a
   returning reader is one key or one press from what they came for.
 - **The money beside it** (`HeroFigures`, `pages/dashboard/figures.tsx`): Passed through Curate, Bounties
-  won, Up for grabs now, under each other with hairlines between. They are set from the left: they
-  are separate facts, not a column to add up. Their left edge is the edge of "Top curators" in the
-  panel below. Each has one line that says what it means; its label carries the rest as a tooltip,
-  and a dotted line under the label says so. On a phone each is a row, the words left and the sum
-  right. "Up for grabs now" leads to Review and shows whenever something is open and every coin has a
+  won, Up for grabs now, under each other with hairlines between. The words stand on the left and the
+  sum at the right end, as in the rows of "Top curators" in the panel below, whose two edges the
+  column shares. Each has one line that says what it means; its label carries the rest as a tooltip,
+  and a dotted line under the label says so. Between 561 and 1000px they stand in one row, each sum
+  under its words. The line over the title says "Live" and how old the load is. "Up for grabs now" leads to Review and shows whenever something is open and every coin has a
   price; it no longer waits for a fixed amount.
 - **What the lists hold** (`HoldFigures`): the entries as the page's largest figure, then lists, open
   requests and cases in court, each a link to what it counts, over the chart. Its range switch,
@@ -992,6 +1016,8 @@ what they are about, and the lists it names show their real logos.
 - Do say when a read failed, and offer to try again.
 - Don't stack panels inside panels; separate with space and hairlines.
 - Don't put an outline around something that cannot be pressed.
-- Don't use glows, halos, moving light, gauges, grids as backgrounds, emoji, exclamation marks, hype
+- Don't light what says nothing (see Light): no glowing text, no halo on a settled status, no second
+  lit panel.
+- Don't use gauges, grids as backgrounds, emoji, exclamation marks, hype
   words, thin editorial type, decorative charts, or icon-in-a-coloured-square tiles.
 - Don't draw a generic icon where a real logo exists.

@@ -2,6 +2,7 @@ import React, { useLayoutEffect, useRef } from 'react'
 import styled from 'styled-components'
 import { Link } from 'react-router-dom'
 import { SkeletonBlock, StatusDot } from './primitives'
+import { lamp } from 'components/ui/kit-styles'
 import type { ListView } from './list-views'
 
 /*
@@ -92,7 +93,7 @@ const Tab = styled(Link)`
   }
 
   &[aria-current]::after {
-    background: var(--color-primary);
+    ${lamp}
   }
 
   &:focus-visible {

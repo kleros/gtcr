@@ -9,6 +9,7 @@ import { NETWORKS_INFO } from 'config/networks'
 import { SUPPORTED_CHAINS } from 'config/chains'
 import Identicon from 'components/identicon'
 import CurateMark from 'assets/images/curate-mark.svg'
+import CurateWordmark from 'assets/images/curate-wordmark.svg'
 import AppMenu from 'components/layout/app-menu'
 import Help, { HelpRows } from 'components/layout/help'
 import ThemeMenu, { ThemeSwitch } from 'components/layout/theme-menu'
@@ -219,24 +220,18 @@ const MobileMenuLink = styled(Link)<{ $active?: boolean }>`
 
 /*
  * The logo, exactly as Kleros draws it, and the name beside it in capitals.
- * Only the logo is the brand: the name was once a drawing nearly three times
- * as wide as the logo, thin and spaced until it read letter by letter. The
- * capitals stay, since they make it a name and not one more menu word, now in
- * the page's own face: a third of the logo's height, with strokes as heavy as
- * its lines.
+ * The name is drawn, not typed: Curate's own letters, wide and spaced like
+ * the KLEROS wordmark's, so it reads as a name and not as one more menu word.
+ * They stand a third of the logo's height, set closer than they once were,
+ * when the word was nearly three times as wide as the logo.
  * 36px, so the logo sits level with the bar's 38px controls.
  */
 const LogoLink = styled(Link)`
   display: flex;
   align-items: center;
   flex: 0 0 auto;
-  gap: 10px;
+  gap: 12px;
   color: var(--color-text);
-  font-family: var(--font-sans);
-  font-size: 17px;
-  line-height: 1;
-  font-weight: 500;
-  white-space: nowrap;
   text-decoration: none;
   transition: opacity var(--motion);
 
@@ -254,13 +249,10 @@ const LogoLink = styled(Link)`
     height: 36px;
     width: auto;
   }
-`
 
-/* The space after the last letter is not part of the word. */
-const LogoName = styled.span`
-  margin-right: -0.1em;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
+  svg[data-word] {
+    height: 14px;
+  }
 `
 
 /*
@@ -578,7 +570,7 @@ const AppBar = () => {
           </MobileMenuWrapper>
           <LogoLink to="/" aria-label="Kleros Curate, dashboard">
             <CurateMark aria-hidden />
-            <LogoName>Curate</LogoName>
+            <CurateWordmark aria-hidden data-word />
           </LogoLink>
         </LeftGroup>
         <AppMenu onSearch={search.show} />

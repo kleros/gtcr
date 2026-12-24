@@ -37,11 +37,20 @@
 :root,
 :root[data-theme='dark'] {
   color-scheme: dark;
-  --stage: #04070e;
-  --sky-1: rgba(27, 68, 255, 0.42);
-  --sky-2: rgba(10, 124, 255, 0.3);
-  --sky-3: rgba(62, 48, 255, 0.3);
-  --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 .3 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  --stage: #02040b;
+  --aurora-a: #1b2fff;
+  --aurora-b: #0a7cff;
+  --aurora-c: #5b2bff;
+  /* The light (theme-context.tsx): lit edges, the main button, glass, glow. */
+  --edge-1: #7aa7ff;
+  --edge-2: #45d4ff;
+  --edge-3: #9b7bff;
+  --cta-top: #2c66ff;
+  --cta-bottom: #1a43c8;
+  --glass-top: #15264f;
+  --glass-bottom: #0a1226;
+  --glass-ink: #f4f6fb;
+  --glow: rgba(61, 123, 255, 0.55);
   --color-bg: #080c15;
   --color-surface: #0c111c;
   --color-raised: rgba(255, 255, 255, 0.05);
@@ -135,10 +144,19 @@
 :root[data-theme='kleros'] {
   color-scheme: dark;
   --stage: #0d0121;
-  --sky-1: rgba(126, 27, 212, 0.5);
-  --sky-2: rgba(77, 40, 220, 0.4);
-  --sky-3: rgba(39, 130, 254, 0.2);
-  --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 .3 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  --aurora-a: #7e1bd4;
+  --aurora-b: #4d00b4;
+  --aurora-c: #27cdfe;
+  /* The light (theme-context.tsx): lit edges, the main button, glass, glow. */
+  --edge-1: #c084ff;
+  --edge-2: #27cdfe;
+  --edge-3: #6cc5ff;
+  --cta-top: #8fd5ff;
+  --cta-bottom: #5ab4f2;
+  --glass-top: #2c1266;
+  --glass-bottom: #150437;
+  --glass-ink: #eaf4ff;
+  --glow: rgba(180, 95, 255, 0.5);
   --color-bg: #10022a;
   --color-surface: #1a073d;
   --color-raised: rgba(255, 255, 255, 0.05);
@@ -183,10 +201,19 @@
 }
 
 :root[data-theme='light'] {
-  --sky-1: rgba(110, 150, 255, 0.15);
-  --sky-2: rgba(120, 200, 255, 0.15);
-  --sky-3: rgba(160, 150, 255, 0.12);
-  --grain: none;
+  --aurora-a: #9db7ff;
+  --aurora-b: #b8e3ff;
+  --aurora-c: #c9b8ff;
+  /* The light (theme-context.tsx): lit edges, the main button, glass, glow. */
+  --edge-1: #2a63f0;
+  --edge-2: #00a0dc;
+  --edge-3: #8a4dff;
+  --cta-top: #3069f5;
+  --cta-bottom: #1f52d6;
+  --glass-top: #ffffff;
+  --glass-bottom: #dde7ff;
+  --glass-ink: #0d1838;
+  --glow: rgba(42, 99, 240, 0.45);
 }
 
 :root {
@@ -218,38 +245,6 @@ body {
   margin: 0;
   min-height: 100vh;
   background-color: var(--stage);
-  /* The app's still light at the top of the page: the same as in the app's
-     own index.html, which says what it is for. */
-  background-image:
-    var(--grain),
-    radial-gradient(
-      max(58vw, 300px) 620px at 10% -70px,
-      var(--sky-1),
-      color-mix(in srgb, var(--sky-1) 72%, transparent) 24%,
-      color-mix(in srgb, var(--sky-1) 42%, transparent) 46%,
-      color-mix(in srgb, var(--sky-1) 17%, transparent) 68%,
-      color-mix(in srgb, var(--sky-1) 4%, transparent) 86%,
-      transparent
-    ),
-    radial-gradient(
-      max(46vw, 240px) 420px at 52% -90px,
-      var(--sky-2),
-      color-mix(in srgb, var(--sky-2) 72%, transparent) 24%,
-      color-mix(in srgb, var(--sky-2) 42%, transparent) 46%,
-      color-mix(in srgb, var(--sky-2) 17%, transparent) 68%,
-      color-mix(in srgb, var(--sky-2) 4%, transparent) 86%,
-      transparent
-    ),
-    radial-gradient(
-      max(50vw, 260px) 640px at 100% -70px,
-      var(--sky-3),
-      color-mix(in srgb, var(--sky-3) 72%, transparent) 24%,
-      color-mix(in srgb, var(--sky-3) 42%, transparent) 46%,
-      color-mix(in srgb, var(--sky-3) 17%, transparent) 68%,
-      color-mix(in srgb, var(--sky-3) 4%, transparent) 86%,
-      transparent
-    );
-  background-repeat: repeat, no-repeat, no-repeat, no-repeat;
   color: var(--color-text);
   font-family: var(--font-sans);
   font-size: 14px;
@@ -258,6 +253,130 @@ body {
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   transition: background-color 0.3s ease;
+}
+
+/* The page's light: the same as in the app's own index.html, which says
+   what it is for. */
+#sky {
+  position: absolute;
+  top: 0;
+  right: 0;
+  left: 0;
+  z-index: 0;
+  height: 760px;
+  overflow: hidden;
+  pointer-events: none;
+}
+[data-theme='light'] #sky {
+  opacity: 0.56;
+}
+/* A phone's words start right under the bar, where the light is strongest. */
+@media (max-width: 720px) {
+  [data-theme='dark'] #sky {
+    opacity: 0.74;
+  }
+}
+#sky::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 .3 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  -webkit-mask-image: linear-gradient(#000 45%, transparent);
+  mask-image: linear-gradient(#000 45%, transparent);
+}
+[data-theme='light'] #sky::after {
+  content: none;
+}
+#sky i {
+  position: absolute;
+  animation: sky-left 48s ease-in-out infinite alternate;
+}
+#sky i:nth-child(1) {
+  top: -52vmax;
+  left: -30vmax;
+  width: 80vmax;
+  height: 80vmax;
+  background: radial-gradient(
+    closest-side,
+    color-mix(in srgb, var(--aurora-b) 27%, transparent),
+    color-mix(in srgb, var(--aurora-a) 13%, transparent) 48%,
+    color-mix(in srgb, var(--aurora-a) 4%, transparent) 68%,
+    transparent 84%
+  );
+}
+#sky i:nth-child(2) {
+  top: -46vmax;
+  right: -28vmax;
+  width: 70vmax;
+  height: 70vmax;
+  background: radial-gradient(
+    closest-side,
+    color-mix(in srgb, var(--aurora-c) 30%, transparent),
+    color-mix(in srgb, var(--aurora-a) 11%, transparent) 50%,
+    color-mix(in srgb, var(--aurora-a) 4%, transparent) 68%,
+    transparent 84%
+  );
+  animation-name: sky-right;
+  animation-duration: 56s;
+}
+#sky i:nth-child(3) {
+  top: -240px;
+  left: -20vw;
+  width: 140vw;
+  height: 440px;
+  background: linear-gradient(
+    90deg,
+    transparent 6%,
+    color-mix(in srgb, var(--aurora-a) 32%, transparent) 28%,
+    color-mix(in srgb, var(--aurora-b) 40%, transparent) 48%,
+    color-mix(in srgb, var(--aurora-c) 24%, transparent) 74%,
+    transparent 94%
+  );
+  -webkit-mask-image: radial-gradient(
+    closest-side,
+    #000,
+    rgba(0, 0, 0, 0.5) 55%,
+    transparent
+  );
+  mask-image: radial-gradient(
+    closest-side,
+    #000,
+    rgba(0, 0, 0, 0.5) 55%,
+    transparent
+  );
+  transform: rotate(-12deg);
+  animation-name: sky-band;
+  animation-duration: 40s;
+}
+@keyframes sky-left {
+  to {
+    transform: translate3d(6vmax, 2vmax, 0) scale(1.08);
+  }
+}
+@keyframes sky-right {
+  to {
+    transform: translate3d(-5vmax, 3vmax, 0) scale(1.06);
+  }
+}
+@keyframes sky-band {
+  from {
+    transform: rotate(-12deg);
+  }
+  to {
+    transform: translate3d(5vw, 26px, 0) rotate(-8deg) scale(1.05);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #sky i {
+    animation: none;
+  }
+}
+
+/* A lit edge's angle, registered so that it can turn under the pointer. */
+@property --edge-angle {
+  syntax: '<angle>';
+  inherits: false;
+  initial-value: 210deg;
 }
 
 a {
@@ -383,21 +502,14 @@ main,
   padding: 0 var(--hpad);
 }
 
-/* The logo as Kleros draws it, and the name in capitals a third of its
-   height: the app bar's own (app-bar.tsx, LogoLink), at every width. */
+/* The logo as Kleros draws it, and the name in Curate's own drawn letters, a
+   third of its height: the app bar's own (app-bar.tsx, LogoLink), at every width. */
 .brand {
   display: inline-flex;
   align-items: center;
   justify-self: start;
-  gap: 10px;
+  gap: 12px;
   color: var(--color-text);
-  font-family: var(--font-sans);
-  font-size: 17px;
-  line-height: 1;
-  font-weight: 500;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  white-space: nowrap;
   transition: opacity var(--motion);
 }
 
@@ -411,6 +523,10 @@ main,
   flex: 0 0 auto;
   height: 36px;
   width: auto;
+}
+
+.brand svg[data-word] {
+  height: 14px;
 }
 
 .nav {
@@ -473,7 +589,9 @@ main,
   transition:
     background-color var(--motion),
     border-color var(--motion),
+    box-shadow var(--motion),
     color var(--motion),
+    --edge-angle 900ms var(--ease-out),
     transform 260ms var(--ease-spring);
 }
 
@@ -490,28 +608,67 @@ main,
   font-size: 13px;
 }
 
-/* Primary: the one solid accent on the page. */
+/* Primary: the accent with a lit edge; the light runs round it on hover
+   (kit-styles.ts, primaryButton). */
 .btn--primary {
-  background: var(--color-primary-fill);
+  --edge-angle: 210deg;
+  background:
+    linear-gradient(180deg, var(--cta-top), var(--cta-bottom)) padding-box,
+    conic-gradient(
+        from var(--edge-angle),
+        var(--edge-1),
+        var(--edge-2) 25%,
+        var(--edge-3) 50%,
+        color-mix(in srgb, var(--edge-1) 35%, transparent) 75%,
+        var(--edge-1)
+      )
+      border-box;
   color: var(--color-on-primary);
+  box-shadow:
+    inset 0 1px 0 color-mix(in srgb, #fff 22%, transparent),
+    0 8px 24px -12px var(--glow);
 }
 
 .btn--primary:hover,
 .btn--primary:focus-visible {
-  background: var(--color-primary-fill-hover);
+  --edge-angle: 570deg;
   color: var(--color-on-primary);
+  box-shadow:
+    inset 0 1px 0 color-mix(in srgb, #fff 26%, transparent),
+    0 0 0 4px color-mix(in srgb, var(--edge-2) 13%, transparent),
+    0 12px 30px -10px var(--glow);
 }
 
 .btn--primary:hover svg {
   transform: translateX(2px);
 }
 
-/* The bar's one call to action, as the app's Connect: 38px. */
+/* The bar's one call to action, as the app's Connect: 38px, on glass. */
 .btn--bar {
+  background:
+    linear-gradient(180deg, var(--glass-top), var(--glass-bottom)) padding-box,
+    conic-gradient(
+        from var(--edge-angle),
+        var(--edge-1),
+        var(--edge-2) 25%,
+        var(--edge-3) 50%,
+        color-mix(in srgb, var(--edge-1) 35%, transparent) 75%,
+        var(--edge-1)
+      )
+      border-box;
+  box-shadow:
+    inset 0 -10px 18px -12px var(--glow),
+    0 8px 24px -14px var(--glow);
   height: 38px;
   padding: 0 14px 0 16px;
   font-size: 13px;
   line-height: 16px;
+}
+
+.btn--bar,
+.btn--bar:hover,
+.btn--bar:focus-visible {
+  color: var(--glass-ink);
 }
 
 /* Secondary: a quiet ghost with a hairline; it fills on hover. */
@@ -617,6 +774,26 @@ main,
   background: var(--thumb);
   box-shadow: var(--thumb-shadow);
   opacity: 0;
+}
+
+/* The lamp under the chosen one (kit-styles.ts, lamp). */
+.seg-thumb::after {
+  content: '';
+  position: absolute;
+  right: 22%;
+  bottom: 0;
+  left: 22%;
+  height: 2px;
+  border-radius: 2px;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    var(--edge-1) 22%,
+    var(--edge-2) 50%,
+    var(--edge-3) 78%,
+    transparent
+  );
+  box-shadow: 0 0 10px color-mix(in srgb, var(--edge-2) 70%, transparent);
 }
 
 .seg-thumb[data-placed] {
@@ -832,9 +1009,19 @@ main,
   position: relative;
   margin-top: clamp(36px, 4vw, 56px);
   padding: 22px 28px 20px;
-  border: 1px solid var(--glass-border);
+  border: 1px solid transparent;
   border-radius: var(--radius-xl);
-  background: var(--color-surface);
+  /* The lit rim of the page's main panel (kit-styles.ts, litRim). */
+  background:
+    linear-gradient(var(--color-surface), var(--color-surface)) padding-box,
+    linear-gradient(
+        118deg,
+        var(--edge-1),
+        color-mix(in srgb, var(--edge-2) 45%, var(--glass-border)) 26%,
+        color-mix(in srgb, var(--edge-3) 30%, var(--glass-border)) 58%,
+        var(--edge-3)
+      )
+      border-box;
 }
 
 .featured-bar {

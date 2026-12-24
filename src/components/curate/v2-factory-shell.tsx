@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useId, useRef, useState } from 'react'
 import styled, { css } from 'styled-components'
 import { CurateIcon } from 'components/curate/icons'
-import { raisedThumb } from 'components/ui/kit-styles'
+import { primaryButton, raisedThumb } from 'components/ui/kit-styles'
 import { reveal } from 'components/curate/motion/reveal'
 import {
   Button,
@@ -644,11 +644,10 @@ const markerTone: Record<FactoryGroupStatus, ReturnType<typeof css>> = {
     background: var(--color-surface);
     color: var(--color-primary);
   `,
-  /* The step in hand: the accent, solid. */
+  /* The step in hand: the accent, lit like the main button. */
   active: css`
-    border-color: transparent;
-    background: var(--color-primary-fill);
-    color: var(--color-on-primary);
+    ${primaryButton}
+    box-shadow: 0 0 18px -2px var(--glow);
   `,
   complete: css`
     border-color: color-mix(in srgb, var(--color-primary) 45%, transparent);
@@ -871,6 +870,7 @@ const SubTabs = styled.ol`
 `
 
 const SubTab = styled.button<{ $state: SubTabState }>`
+  position: relative;
   display: inline-flex;
   align-items: center;
   gap: 6px;

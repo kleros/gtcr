@@ -533,7 +533,7 @@ export const LivePreview = ({
   const hours = typedNumber(tcrState.challengePeriodDuration)
 
   return (
-    <Panel $padding="none">
+    <Panel $featured $padding="none">
       <Tag>
         <i aria-hidden />
         Preview

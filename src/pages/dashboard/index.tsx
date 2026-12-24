@@ -53,7 +53,7 @@ import { HeroFigures, HoldFigures } from './figures'
 import { ListsTable } from './lists-table'
 import { useCurateRewards } from './rewards'
 import type { OpenListChip } from './board-rows'
-import { LoadStateLine, isTrouble, loadState } from './load-state'
+import { LoadStateLine, loadState } from './load-state'
 import type {
   DashboardActivity,
   DashboardData,
@@ -252,6 +252,7 @@ const Actions = styled.div`
  */
 const Featured = styled(Surface)`
   display: grid;
+  margin-bottom: 28px;
   grid-template-columns: minmax(0, 1fr) 320px;
   padding: 26px 28px 20px;
   ${reveal}
@@ -276,13 +277,9 @@ const FeaturedMain = styled.div`
   min-width: 0;
 `
 
-/* How current the page is: under the panel, or over it when data is missing. */
+/* How current the page is, said before its first figure. */
 const Freshness = styled(LoadStateLine)`
-  margin: 10px 2px 28px;
-
-  &[data-trouble] {
-    margin: 0 2px 14px;
-  }
+  margin: 0 0 14px;
 `
 
 const CuratorsAside = styled.section`
@@ -956,6 +953,7 @@ const Dashboard = () => {
     <Page>
       <Hero>
         <Say>
+          {freshness}
           <Headline style={{ ['--i' as string]: 0 }}>
             {/* Read once, whole: the changing word is for the eye only. */}
             <VisuallyHidden>
@@ -1003,8 +1001,8 @@ const Dashboard = () => {
         />
       </Hero>
 
-      {isTrouble(current) && freshness}
       <Featured
+        $featured
         $padding="none"
         aria-label="Kleros Curate in figures"
         style={{ ['--i' as string]: 4 }}
@@ -1068,6 +1066,7 @@ const Dashboard = () => {
               upLabel="Requests"
               downLabel="Challenges"
               partialLast
+              live={current === 'live'}
               ariaLabel={`Requests and challenges ${RANGE_WORDS[range]}: ${formatInt(
                 chartRequests,
               )} requests, ${formatInt(chartChallenges)} challenges`}
@@ -1159,7 +1158,6 @@ const Dashboard = () => {
           )}
         </CuratorsAside>
       </Featured>
-      {!isTrouble(current) && freshness}
 
       <LiveBoard
         open={board.open}

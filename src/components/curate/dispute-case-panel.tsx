@@ -1,5 +1,5 @@
 import React from 'react'
-import styled, { css } from 'styled-components'
+import styled, { css, keyframes } from 'styled-components'
 import {
   openEvidenceComposer,
   scrollToEvidenceHistory,
@@ -69,7 +69,8 @@ const Panel = styled(Surface)<{ $live?: boolean }>`
     border-top: 1px solid var(--glass-border);
   }
 
-  /* A case running right now is edged in the contested status role. */
+  /* A case running right now is lit in the contested status role: its edge,
+     and a light pooled in the corner under its dot. */
   ${({ $live }) =>
     $live &&
     css`
@@ -78,6 +79,16 @@ const Panel = styled(Surface)<{ $live?: boolean }>`
         var(--status-contested) 45%,
         var(--glass-border)
       );
+      background:
+        radial-gradient(
+          90% 170px at 0 0,
+          color-mix(in srgb, var(--status-contested) 10%, transparent),
+          transparent 70%
+        ),
+        var(--color-surface);
+      box-shadow:
+        0 0 0 3px color-mix(in srgb, var(--status-contested) 9%, transparent),
+        var(--shadow-card);
     `}
 
   @media (max-width: 720px) {
@@ -87,10 +98,21 @@ const Panel = styled(Surface)<{ $live?: boolean }>`
   }
 `
 
-/* The dot of a case being decided right now, a step larger than a row's. */
+const pulse = keyframes`
+  from { box-shadow: 0 0 0 0 color-mix(in srgb, var(--status-contested) 55%, transparent); }
+  70%, to { box-shadow: 0 0 0 9px transparent; }
+`
+
+/* The dot of a case being decided right now, a step larger than a row's: it
+   pulses like the home page's "Live", because the case is running. */
 const LiveDot = styled(StatusDot)`
   width: 10px;
   height: 10px;
+  animation: ${pulse} 2.4s ease-out infinite;
+
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+  }
 `
 
 const LiveLine = styled.span`

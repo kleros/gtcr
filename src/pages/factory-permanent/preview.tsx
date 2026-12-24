@@ -645,7 +645,7 @@ export const StakePreview = ({
   )
 
   return (
-    <Panel $padding="none">
+    <Panel $featured $padding="none">
       <Heading>
         <i aria-hidden />
         Preview

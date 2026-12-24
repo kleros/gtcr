@@ -150,6 +150,17 @@ const GlobalStyle = createGlobalStyle`
     --mark-2: ${({ theme }) => theme.markHues[1]};
     --mark-3: ${({ theme }) => theme.markHues[2]};
 
+    /* The light (DESIGN.md, Light). */
+    --edge-1: ${({ theme }) => theme.edge[0]};
+    --edge-2: ${({ theme }) => theme.edge[1]};
+    --edge-3: ${({ theme }) => theme.edge[2]};
+    --cta-top: ${({ theme }) => theme.ctaTop};
+    --cta-bottom: ${({ theme }) => theme.ctaBottom};
+    --glass-top: ${({ theme }) => theme.glassTop};
+    --glass-bottom: ${({ theme }) => theme.glassBottom};
+    --glass-ink: ${({ theme }) => theme.glassInk};
+    --glow: ${({ theme }) => theme.glow};
+
     /* Controls (DESIGN.md, Surfaces and controls): recessed tracks with a
        raised thumb, solid popovers. */
     --recess: ${({ theme }) => theme.recess};
@@ -373,6 +384,15 @@ const GlobalStyle = createGlobalStyle`
       animation-iteration-count: 1 !important;
       transition-duration: 0.01ms !important;
     }
+  }
+
+  /*
+   * A lit edge's angle, registered so that it can turn under the pointer.
+   */
+  @property --edge-angle {
+    syntax: '<angle>';
+    inherits: false;
+    initial-value: 210deg;
   }
 `
 

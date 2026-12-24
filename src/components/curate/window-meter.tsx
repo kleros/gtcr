@@ -66,6 +66,22 @@ const Track = styled.div<{ $tone: Tone }>`
     min-width: 6px;
     border-radius: inherit;
     background: var(--tone);
+    box-shadow: 0 0 14px -2px color-mix(in srgb, var(--tone) 70%, transparent);
+  }
+
+  /* Now: the lit end the time runs from. */
+  .left::before {
+    content: '';
+    position: absolute;
+    top: -2px;
+    left: -3px;
+    width: 10px;
+    height: 10px;
+    border-radius: var(--radius-pill);
+    background: color-mix(in srgb, var(--tone) 55%, #fff);
+    box-shadow:
+      0 0 0 3px var(--color-surface),
+      0 0 12px 3px color-mix(in srgb, var(--tone) 65%, transparent);
   }
 
   /* Cut out of the bar with a ring of the panel's own colour, so it reads

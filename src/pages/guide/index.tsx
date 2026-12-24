@@ -442,6 +442,7 @@ const Guide = () => {
           {!desktop && toc('strip')}
 
           <LifecyclePanel
+            $featured
             ref={panelRef}
             as="section"
             id="lifecycle"

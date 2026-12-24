@@ -679,7 +679,7 @@ const AddressPage = () => {
               }.`}
         </Quiet>
       ) : (
-        <Panel $padding="none">
+        <Panel $featured $padding="none">
           <VisuallyHidden as="h2">Record</VisuallyHidden>
           <RecordStrip
             loading={loading || settling}

@@ -2,8 +2,9 @@ import styled from 'styled-components'
 import { Link } from 'react-router-dom'
 import {
   kitTransition,
-  primaryButton,
-  primaryButtonHover,
+  edgeTransition,
+  glassButton,
+  glassButtonHover,
 } from 'components/ui/kit-styles'
 
 /*
@@ -44,8 +45,8 @@ export const BarIconButton = styled.button`
 `
 
 /*
- * Connect, while no wallet is connected: the bar's one call to action, so it
- * wears the primary look. Icon only on phones, a 38px circle.
+ * Connect, while no wallet is connected: the bar's one call to action, on
+ * glass so that the page's own main button leads. Icon only on phones, a 38px circle.
  */
 export const BarConnectButton = styled.button`
   position: relative;
@@ -56,21 +57,22 @@ export const BarConnectButton = styled.button`
   height: 38px;
   padding: 0 16px 0 13px;
   border-radius: var(--radius-pill);
-  ${primaryButton}
+  ${glassButton}
   font-family: var(--font-sans);
   font-size: var(--fs-small);
   line-height: 16px;
   font-weight: 500;
   white-space: nowrap;
   cursor: pointer;
-  transition: ${kitTransition('background')};
+  transition: ${kitTransition('box-shadow')}, ${edgeTransition};
 
   svg {
     flex: 0 0 auto;
   }
 
-  &:hover {
-    ${primaryButtonHover}
+  &:hover,
+  &:focus-visible {
+    ${glassButtonHover}
   }
 
   @media (max-width: 600px) {

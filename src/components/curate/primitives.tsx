@@ -6,7 +6,9 @@ import { CurateIcon, type CurateIconName } from './icons'
 import ChainLogo from 'components/chain-logo'
 import { NETWORKS_INFO } from 'config/networks'
 import {
+  edgeTransition,
   popover,
+  litRim,
   primaryButton,
   primaryButtonHover,
   quietButton,
@@ -86,6 +88,8 @@ export const Surface = styled.div<{
   $padding?: 'none' | 'compact' | 'standard'
   $interactive?: boolean
   $raised?: boolean
+  /** The page's main panel wears the lit rim: one per page. */
+  $featured?: boolean
 }>`
   position: relative;
   min-width: 0;
@@ -102,6 +106,8 @@ export const Surface = styled.div<{
     border-color var(--motion),
     box-shadow var(--motion),
     transform var(--motion);
+
+  ${({ $featured }) => $featured && litRim}
 
   ${({ $interactive }) =>
     $interactive &&
@@ -283,7 +289,7 @@ export const VisuallyHidden = styled.span`
 
 /*
  * The control language (DESIGN.md, Surfaces and controls). Primary is the
- * accent, solid, one per view; secondary is a hairline; ghost is text that
+ * accent with a lit edge, one per view; secondary is a hairline; ghost is text that
  * fills on hover; danger is a soft red tint. Every button is a pill.
  */
 export type ButtonVariant = 'primary' | 'secondary' | 'ghost' | 'danger'
@@ -316,7 +322,9 @@ const buttonStyles = css<{
   transition:
     background-color var(--motion),
     border-color var(--motion),
+    box-shadow var(--motion),
     color var(--motion),
+    ${edgeTransition},
     transform 260ms var(--ease-spring);
 
   @media (prefers-reduced-motion: no-preference) {
@@ -1805,7 +1813,11 @@ export type StatusTone =
   | 'off'
   | 'neutral'
 
-/** 8px dot in a status role color. Never alone: pair it with a label. */
+/**
+ * 8px dot in a status role color. Never alone: pair it with a label. A halo
+ * says that it is still running (open to challenge, in court); what is
+ * settled is a plain dot.
+ */
 export const StatusDot = styled.span<{ $tone: StatusTone }>`
   display: inline-block;
   flex: 0 0 auto;
@@ -1813,6 +1825,13 @@ export const StatusDot = styled.span<{ $tone: StatusTone }>`
   height: 8px;
   border-radius: var(--radius-pill);
   background: var(--status-${({ $tone }) => $tone});
+  ${({ $tone }) =>
+    ($tone === 'window' || $tone === 'contested') &&
+    css`
+      box-shadow:
+        0 0 0 3px color-mix(in srgb, var(--status-${$tone}) 20%, transparent),
+        0 0 10px color-mix(in srgb, var(--status-${$tone}) 45%, transparent);
+    `}
 `
 
 const StatusWrap = styled.span<{ $wrap?: boolean }>`
