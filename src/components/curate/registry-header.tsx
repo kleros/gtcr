@@ -1,5 +1,5 @@
-import React, { useLayoutEffect, useRef, useState } from 'react'
-import styled, { css, keyframes } from 'styled-components'
+import React, { useState } from 'react'
+import styled, { keyframes } from 'styled-components'
 import { parseIpfs, storedFileUrl } from 'utils/ipfs-parse'
 import { toGatewayUrl } from 'utils/image-guard'
 import { useCheckedImage } from 'hooks/use-checked-image'
@@ -14,10 +14,10 @@ import { getAddressPage } from 'utils/network-utils'
 import {
   Button,
   ButtonAnchor,
+  ButtonLink,
   ChainChip,
   Label,
   SkeletonBlock,
-  StatusDot,
   Surface,
   truncateMiddle,
   VisuallyHidden,
@@ -27,55 +27,39 @@ import { TrustTag } from './verified-badge'
 import { KindTag } from './stake-tag'
 import { AddressWrap, CopyValue } from './chrome-address'
 import { Explainer, type ExplainerStep } from './explainer'
-import { RingGauge } from './motion/ring-gauge'
-import { reveal } from './motion/reveal'
-import { CountUpText, isPlainCount } from './registry-shared-count'
+import { quietLink, quietToggle } from './quiet-link'
 
 /*
- * Registry header, a portfolio panel (YMax): identity first, with the list's
- * own address as an explorer link (its arrow shown at rest, copy beside it),
- * then the headline figure with the live counts and the list's terms beside
- * it, and at the right end of that row the list's two gauges — the share of
- * its entries on the list, and beside it the share of its resolved
- * challenges that took an entry off, with the ones that kept an entry and
- * the ones still in court under it. Each is drawn once the page passes its
- * counts; the challenges gauge is drawn on every list whose challenges were
- * read, an empty ring when none has been resolved yet. One inline stat can
- * be marked as the list's live work (open requests): it reads in the window
- * blue behind a haloed dot, so it carries the status colour rather than the
- * look of a link. Then the one action with its exact deposit and what
- * happens to it (a deposit on Standard, a locked stake on Stake), and under
- * it the slot for a control only the list's governor sees (`governance`):
- * the page passes it, and it draws nothing for anyone else. Parameters
- * slide open as a drawer; the per-list explainer waits in a pill.
+ * A list's header, for both kinds: what the list is, the one thing to do on
+ * it with its exact deposit, and where its rules are. It stays short, since
+ * most people come for the entries under it: the counts are the tabs below
+ * (view-tabs.tsx), where each one opens what it counts, so nothing here
+ * repeats them. What is left to say is two or three facts in a line. The
+ * parameters and the explainer open under it when asked for.
+ *
+ * The list's address links to the explorer, with a copy beside it. Under the
+ * action there is a place for a control only the list's governor sees
+ * (`governance`): the page passes it, and it draws nothing for anyone else.
  */
 
 const integer = new Intl.NumberFormat('en-US')
 
-const Shell = styled(Surface)`
-  ${reveal}
-`
-
+/*
+ * Wide: the logo, the names and what the list is, and the action at the
+ * right. Narrow: the names beside the logo, then the rest across the page.
+ */
 const Top = styled.div`
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 24px 40px;
-  padding: 28px 28px 24px;
+  display: grid;
+  grid-template:
+    'logo names action' auto
+    'logo about action' 1fr / auto minmax(0, 1fr) auto;
+  gap: 10px 18px;
 
-  @media (max-width: 860px) {
-    flex-direction: column;
-    align-items: stretch;
-    padding: 20px 18px;
-  }
-`
-
-const Identity = styled.div`
-  display: flex;
-  gap: 18px;
-  min-width: 0;
-
-  @media (max-width: 520px) {
+  @media (max-width: 960px) {
+    grid-template:
+      'logo names' auto
+      'about about' auto
+      'action action' auto / auto minmax(0, 1fr);
     gap: 14px;
   }
 `
@@ -87,11 +71,11 @@ const Logo = styled.span`
   align-items: center;
   justify-content: center;
   flex: 0 0 auto;
-  width: 60px;
-  height: 60px;
+  width: 56px;
+  height: 56px;
   overflow: hidden;
   border: 1px solid var(--glass-border);
-  border-radius: 18px;
+  border-radius: 16px;
   background: var(--color-raised);
   color: var(--color-faint);
 
@@ -115,7 +99,7 @@ const Logo = styled.span`
 const LogoCard = styled(ImageNotPreviewedCard)`
   flex: 0 0 auto;
   width: 150px;
-  min-height: 60px;
+  min-height: 56px;
 `
 
 const LogoMark = ({ value }: { value?: string | null }) => {
@@ -141,10 +125,15 @@ const LogoMark = ({ value }: { value?: string | null }) => {
   )
 }
 
-const IdText = styled.div`
+const LogoPlace = styled.div`
+  grid-area: logo;
+`
+
+const Names = styled.div`
+  grid-area: names;
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 8px;
   min-width: 0;
 `
 
@@ -152,11 +141,16 @@ const Title = styled.h1`
   margin: 0;
   color: var(--color-text);
   font-family: var(--font-display);
-  font-size: clamp(30px, 1.6vw + 18px, 40px);
-  line-height: 1.04;
+  font-size: 32px;
+  line-height: 36px;
   font-weight: 500;
   letter-spacing: -0.03em;
   overflow-wrap: anywhere;
+
+  @media (max-width: 720px) {
+    font-size: 26px;
+    line-height: 30px;
+  }
 `
 
 const Chips = styled.div`
@@ -178,6 +172,20 @@ const TrustSlot = styled.span`
 
   @media (prefers-reduced-motion: reduce) {
     animation: none;
+  }
+`
+
+/*
+ * The list's address, after its chips; on a phone it takes a line of its own,
+ * in line with the name above it.
+ */
+const ContractLine = styled.span`
+  display: inline-flex;
+  min-width: 0;
+
+  @media (max-width: 560px) {
+    flex: 1 0 100%;
+    margin: -2px 0 -4px -4px;
   }
 `
 
@@ -243,22 +251,53 @@ const ContractLink = styled.a`
 `
 
 const Description = styled.div`
+  grid-area: about;
   max-width: 72ch;
   color: var(--color-muted);
   font-size: var(--fs-body);
   line-height: var(--lh-body);
+  text-wrap: pretty;
 `
 
 const Action = styled.div`
+  grid-area: action;
   display: flex;
   flex-direction: column;
-  align-items: stretch;
-  gap: 10px;
-  flex: 0 0 auto;
-  width: min(100%, 300px);
+  align-items: flex-end;
+  gap: 8px;
+  max-width: 440px;
+  margin-left: 14px;
 
-  @media (max-width: 860px) {
-    width: 100%;
+  @media (max-width: 960px) {
+    align-items: stretch;
+    max-width: none;
+    margin-left: 0;
+  }
+`
+
+const Buttons = styled.div`
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+
+  @media (max-width: 960px) {
+    justify-content: flex-start;
+  }
+
+  @media (max-width: 560px) {
+    > * {
+      flex: 1 1 auto;
+      padding: 0 16px;
+    }
+  }
+
+  @media (max-width: 359px) {
+    gap: 6px;
+
+    > * {
+      padding: 0 11px;
+    }
   }
 `
 
@@ -269,346 +308,104 @@ const Amount = styled.span`
   font-variant-numeric: tabular-nums;
 `
 
+/* Words a phone leaves out of the review button; its name keeps them. */
+const Wide = styled.span`
+  @media (max-width: 560px) {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+`
+
 const Note = styled.span`
   color: var(--color-faint);
   font-size: 12px;
   line-height: 16px;
-  text-align: center;
+  text-align: right;
+
+  @media (max-width: 960px) {
+    text-align: left;
+  }
 `
 
-/* Every figure sits on the band's bottom line: the headline, the inline
-   stats and the ring's caption share one row of labels and one of values.
-   The challenges' split hangs below that line, so the band keeps room under
-   it rather than letting it touch the footer's hairline. */
-const Figures = styled.div`
+/* Where the rules are, then the facts that are not a count. */
+const Bar = styled.div`
   display: flex;
   flex-wrap: wrap;
-  align-items: flex-end;
-  gap: 24px 48px;
-  padding: 24px 28px;
-  border-top: 1px solid var(--glass-border);
-
-  &[data-split] {
-    padding-bottom: 36px;
-  }
-
-  @media (max-width: 860px) {
-    padding: 20px 18px;
-    gap: 20px 32px;
-
-    &[data-split] {
-      padding-bottom: 32px;
-    }
-  }
-
-  /* Phones (round 10): the band is centred, the headline, the stats and the
-     gauges each on the page's middle, rather than left with a gap beside. */
-  @media (max-width: 520px) {
-    justify-content: center;
-    text-align: center;
-  }
-`
-
-const Headline = styled.div`
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  min-width: 0;
-
-  @media (max-width: 520px) {
-    align-items: center;
-    width: 100%;
-  }
-`
-
-const Big = styled.span`
-  display: inline-flex;
   align-items: center;
-  gap: 14px;
-  color: var(--color-text);
-  font-family: var(--font-figure);
-  font-size: clamp(48px, 2.6vw + 26px, 64px);
-  line-height: 0.92;
-  font-weight: 500;
-  letter-spacing: -0.045em;
-  font-variant-numeric: tabular-nums;
+  gap: 4px 22px;
+  min-height: 32px;
+  margin-top: 18px;
 
-  /* The window role, the same one the inline stats mark, at headline size:
-     the open requests are the list's live work and what a challenger came
-     for, so they lead. The haloed dot is what keeps a blue figure from
-     reading as a link. */
-  &[data-accent] {
-    color: var(--status-window);
+  @media (max-width: 1100px) {
+    gap: 4px 16px;
+  }
+
+  @media (max-width: 560px) {
+    gap: 0 18px;
+    margin-top: 10px;
+  }
+
+  @media (max-width: 359px) {
+    gap: 0 11px;
   }
 `
 
-/* A count the indexer did not return: a quiet word, not a display-size dash. */
-const Unknown = styled.span`
-  display: inline-block;
-  color: var(--color-muted);
-  font-family: var(--font-sans);
-  font-size: 20px;
-  line-height: 28px;
-  font-weight: 500;
-  letter-spacing: -0.01em;
+const QuietButton = styled.button`
+  ${quietLink}
 `
 
-const Missing = styled.span`
-  color: var(--color-muted);
+/* Its own words, not the link's: never underlined. A phone leaves it out;
+   the policy opens under its own date. */
+const PolicyDate = styled.span`
+  && {
+    text-decoration: none;
+  }
+
+  @media (max-width: 560px) {
+    display: none;
+  }
 `
 
-const InlineStats = styled.dl`
+const ParamsToggle = styled.button`
+  ${quietLink}
+  ${quietToggle}
+`
+
+/* On a phone they are in Parameters, with the rest. */
+const Facts = styled.dl`
   display: flex;
   flex-wrap: wrap;
-  gap: 18px 36px;
-  margin: 0 auto 4px 0;
+  gap: 4px 22px;
+  margin: 0 0 0 auto;
+  font-size: var(--fs-small);
+  line-height: var(--lh-small);
 
-  div {
+  > div {
     display: flex;
-    flex-direction: column;
-    gap: 6px;
-    min-width: 0;
+    gap: 7px;
   }
 
   dt {
-    white-space: nowrap;
+    color: var(--color-muted);
   }
 
   dd {
     margin: 0;
     color: var(--color-text);
-    font-family: var(--font-figure);
-    font-size: 18px;
-    line-height: 22px;
     font-weight: 500;
     font-variant-numeric: tabular-nums;
   }
 
-  /* The one stat the page marks. The blue is the status role for an open
-     window, which is what an open request is; the dot and its halo are what
-     keep a blue figure from reading as a link. */
-  dd[data-accent] {
-    display: inline-flex;
-    align-items: center;
-    gap: 8px;
-    color: var(--status-window);
-    font-size: 24px;
-    line-height: 28px;
+  @media (max-width: 1000px) {
+    flex-basis: 100%;
+    margin-left: 0;
   }
 
-  @media (max-width: 520px) {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    width: 100%;
-    margin: 0;
-    gap: 16px 20px;
-
-    div {
-      align-items: center;
-    }
-
-    /* An odd last stat (the challenge period) takes the row, centred. */
-    div:last-child:nth-child(odd) {
-      grid-column: 1 / -1;
-    }
-
-    dd {
-      font-size: 16px;
-    }
-
-    dd[data-accent] {
-      font-size: 20px;
-    }
-  }
-`
-
-/*
- * The gauges wrap as one block at the end of the figure row, so a narrow
- * page breaks the row before them rather than between them. On the row's
- * line they take its spare room and sit at its right end. Once they have
- * wrapped onto a line of their own (a laptop or tablet width), they spread
- * across it, the first ring under the headline and the second at the right
- * edge, rather than hugging the left and leaving half the band empty.
- */
-const Gauges = styled.div`
-  display: flex;
-  flex: 1 1 auto;
-  align-items: flex-end;
-  justify-content: flex-end;
-  flex-wrap: wrap;
-  gap: 28px;
-
-  &[data-wrapped] {
-    justify-content: space-between;
-  }
-
-  @media (max-width: 640px) {
-    gap: 20px 24px;
-  }
-
-  /* Phones: the two gauges side by side, each centred over its caption. */
-  @media (max-width: 520px) {
-    &,
-    &[data-wrapped] {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(0, 1fr));
-      align-items: start;
-      justify-items: center;
-      width: 100%;
-      gap: 20px 12px;
-    }
-  }
-`
-
-/*
- * Whether the gauges sit on a line of their own under the figures. It is
- * read from the layout because where the row breaks depends on the figures'
- * own widths (the counts, the period, a Stake list's locked stake), not on
- * the viewport. Only the gauges' justify-content follows it, and that never
- * moves the break, so the reading cannot flip back and forth.
- */
-const useGaugesWrapped = () => {
-  const row = useRef<HTMLDivElement>(null)
-  const [wrapped, setWrapped] = useState(false)
-  useLayoutEffect(() => {
-    const node = row.current
-    if (!node || typeof ResizeObserver === 'undefined') return undefined
-    const measure = () => {
-      const gauges = node.querySelector('[data-gauges]')
-      const first = node.firstElementChild
-      setWrapped(
-        !!gauges &&
-          !!first &&
-          gauges !== first &&
-          gauges.getBoundingClientRect().top >=
-            first.getBoundingClientRect().bottom - 1,
-      )
-    }
-    measure()
-    const observer = new ResizeObserver(measure)
-    observer.observe(node)
-    return () => observer.disconnect()
-  }, [])
-  return [row, wrapped] as const
-}
-
-const RingBlock = styled.figure`
-  display: flex;
-  align-items: flex-end;
-  gap: 16px;
-  margin: 0;
-
-  /*
-   * The gauge's arc is painted from 10% to 78% of its box (the gap is at the
-   * bottom), so a box aligned on the row's bottom draws the ring well above
-   * the figures beside it. Hanging the box 26px lower puts the painted ring's
-   * middle on the middle of the label and value lines; the hanging part is
-   * the empty gap, inside the row's padding.
-   */
-  > figure {
-    margin-bottom: -26px;
-  }
-
-  figcaption {
-    display: flex;
-    flex-direction: column;
-    gap: 6px;
-    margin-bottom: 5px;
-  }
-
-  @media (max-width: 520px) {
-    flex-direction: column;
-    align-items: center;
-    gap: 6px;
-
-    > figure {
-      margin-bottom: -18px;
-    }
-
-    figcaption {
-      align-items: center;
-      margin-bottom: 0;
-      text-wrap: balance;
-    }
-  }
-
-  b {
-    color: var(--color-text);
-    font-size: 15px;
-    line-height: 20px;
-    font-weight: 500;
-    font-variant-numeric: tabular-nums;
-    white-space: nowrap;
-  }
-`
-
-/*
- * The two outcomes the challenges ring does not draw: the ones that kept
- * the entry and the ones still in court. Muted, under the figure, and hung
- * below the caption into the row's padding (as the ring hangs below its own
- * box), so the figure above it stays on the row's one line of values.
- */
-const Split = styled.span`
-  margin-bottom: -22px;
-  color: var(--color-muted);
-  font-size: 12px;
-  line-height: 16px;
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
-`
-
-const Footer = styled.div`
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 12px 22px;
-  padding: 14px 28px;
-  border-top: 1px solid var(--glass-border);
-
-  @media (max-width: 860px) {
-    padding: 14px 18px;
-  }
-`
-
-const quiet = css`
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  min-height: 24px;
-  padding: 0;
-  border: 0;
-  background: none;
-  color: var(--color-muted);
-  font-size: var(--fs-small);
-  line-height: var(--lh-small);
-  font-weight: 500;
-  text-decoration: none;
-  cursor: pointer;
-  transition: color var(--motion);
-
-  &:hover {
-    color: var(--color-text);
-  }
-
-  svg {
-    flex: 0 0 auto;
-  }
-`
-
-const QuietButton = styled.button`
-  ${quiet}
-`
-
-const ParamsToggle = styled.button`
-  ${quiet}
-  color: var(--color-text);
-
-  svg {
-    transition: transform 360ms cubic-bezier(0.34, 1.4, 0.64, 1);
-  }
-
-  &[aria-expanded='true'] svg {
-    transform: rotate(180deg);
+  @media (max-width: 560px) {
+    display: none;
   }
 `
 
@@ -630,21 +427,23 @@ const Drawer = styled.div<{ $open: boolean }>`
   }
 `
 
+const ParamsPanel = styled(Surface)`
+  margin-top: 12px;
+`
+
 const ParamsGrid = styled.dl`
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
   gap: 0 32px;
   margin: 0;
-  padding: 4px 28px 24px;
-  border-top: 1px solid var(--glass-border);
+  padding: 6px 24px 14px;
 
   > div {
     display: flex;
     flex-direction: column;
-    gap: 4px;
+    gap: 3px;
     min-width: 0;
-    padding: 16px 0 14px;
-    border-bottom: 1px solid var(--glass-border);
+    padding: 14px 0 12px;
   }
 
   dd {
@@ -665,7 +464,55 @@ const ParamsGrid = styled.dl`
   }
 
   @media (max-width: 860px) {
-    padding: 4px 18px 18px;
+    padding: 4px 16px 10px;
+  }
+
+  /* On a phone a parameter is a line: its name, its value at the right, what
+     it means under both. */
+  @media (max-width: 560px) {
+    grid-template-columns: minmax(0, 1fr);
+    padding: 2px 16px;
+
+    > div {
+      display: grid;
+      grid-template-columns: auto minmax(0, 1fr);
+      align-items: baseline;
+      gap: 4px 16px;
+      padding: 11px 0;
+    }
+
+    > div + div {
+      border-top: 1px solid var(--glass-border);
+    }
+
+    dt > * {
+      color: var(--color-muted);
+      font-size: var(--fs-small);
+      line-height: var(--lh-small);
+      font-weight: 400;
+      letter-spacing: 0;
+      text-transform: none;
+    }
+
+    dd {
+      font-size: var(--fs-small);
+      line-height: var(--lh-small);
+      text-align: right;
+    }
+
+    dd + dd {
+      grid-column: 1 / -1;
+      text-align: left;
+    }
+  }
+`
+
+/* The facts a phone's header leaves out, in with the parameters. */
+const PhoneFact = styled.div`
+  @media (min-width: 561px) {
+    && {
+      display: none;
+    }
   }
 `
 
@@ -675,37 +522,13 @@ export interface RegistryParameter {
   hint?: string
 }
 
-export interface RegistryStat {
+/** A figure worth a glance that is not a count of entries. */
+export interface RegistryFact {
   label: string
-  value?: React.ReactNode
-  /**
-   * Marks this stat as the list's live work: drawn in the window blue with a
-   * haloed dot. One stat at most, or the row is a page of blue figures and
-   * nothing stands out.
-   */
-  tone?: 'window'
+  value: React.ReactNode
+  /** What it was counted from, on hover. */
+  title?: string
 }
-
-const isMissing = (value?: React.ReactNode) =>
-  value === undefined || value === null || value === ''
-
-/** A count worth a status dot: "84" yes, "0" and "—" no. */
-const isLiveCount = (value?: React.ReactNode) =>
-  isPlainCount(value) && Number(value.replace(/,/g, '')) > 0
-
-/** A figure from a capped read is a lower bound: it reads "n+". */
-const lowerBound = (value: number, capped?: boolean) =>
-  `${integer.format(value)}${capped && value > 0 ? '+' : ''}`
-
-/** Plain counts climb; anything else (durations, amounts, nodes) stays put. */
-const StatValue = ({ value }: { value?: React.ReactNode }) =>
-  isMissing(value) ? (
-    <Missing>—</Missing>
-  ) : isPlainCount(value) ? (
-    <CountUpText value={value} />
-  ) : (
-    <>{value}</>
-  )
 
 /**
  * A Kleros court's name as a phrase, for the explainer and the Parameters
@@ -737,29 +560,25 @@ export const RegistryHeader = ({
   listOfLists = false,
   kind,
   itemName,
-  itemNamePlural,
   primaryLabel,
   primaryAmount,
   depositNote,
   onPrimary,
   primaryPending = false,
+  review,
   policyURI,
   onOpenPolicy,
   policyUpdated = true,
-  stats,
+  facts,
   parameters,
   explainerId,
   explainerHeading,
   explainerSteps,
   loading,
-  registeredCount,
-  totalCount,
-  registeredLabel = 'Registered now',
-  challenges,
   governance,
 }: {
   title?: string
-  description?: string
+  description?: React.ReactNode
   logoURI?: string | null
   chainId?: number
   address: string
@@ -775,8 +594,6 @@ export const RegistryHeader = ({
   /** A Stake list carries the Stake tag; a standard list carries none. */
   kind: 'standard' | 'permanent'
   itemName: string
-  /** The list's own plural, where its metadata gives one ("entries"). */
-  itemNamePlural?: string
   primaryLabel: string
   /** The exact amount the button sends; also listed in Parameters. */
   primaryAmount?: React.ReactNode
@@ -790,6 +607,8 @@ export const RegistryHeader = ({
    * so a button never shows and then goes.
    */
   primaryPending?: boolean
+  /** The list's requests nobody has challenged, on the review page. */
+  review?: { href: string; count: number }
   policyURI?: string | null
   onOpenPolicy?: () => void
   /**
@@ -797,34 +616,13 @@ export const RegistryHeader = ({
    * (Stake lists), so no placeholder appears and then vanishes.
    */
   policyUpdated?: boolean
-  stats: RegistryStat[]
+  /** Two or three figures in a line; those not known yet are left out. */
+  facts: RegistryFact[]
   parameters: RegistryParameter[]
   explainerId: string
   explainerHeading: string
   explainerSteps: ExplainerStep[]
   loading?: boolean
-  /** Entries registered right now; with `totalCount`, drawn as a ring. */
-  registeredCount?: number
-  /** Every entry the registered share is taken from. */
-  totalCount?: number
-  /** Names the first gauge: a Stake list lists, it does not register. */
-  registeredLabel?: string
-  /**
-   * What the challenges on this list did to its entries, as the second
-   * gauge: the share of the resolved ones that took an entry off, with the
-   * ones that kept it and the ones still in court under it. Passed once the
-   * challenges are read, even when there are none: the gauge is then an
-   * honest empty ring. `scope` names what they were counted from when that
-   * read was capped, and is what makes the figures read "n+".
-   */
-  challenges?: {
-    offList: number
-    onList: number
-    /** Challenges not resolved yet: their disputes are still open. */
-    inCourt?: number
-    /** The phrase after "of": "the newest 1,000 challenges". */
-    scope?: string
-  }
   /**
    * A control only the list's governor sees, under the action and its note
    * (components/curate/list-governance.tsx); it renders nothing for anyone
@@ -833,84 +631,44 @@ export const RegistryHeader = ({
   governance?: React.ReactNode
 }) => {
   const [paramsOpen, setParamsOpen] = useState(false)
-  const [figuresRef, gaugesWrapped] = useGaugesWrapped()
   const policyStored = !!storedFileUrl(policyURI)
   const explorer = chainId
     ? getAddressPage({ networkId: chainId, address })
     : null
-  const [headline, ...rest] = stats
-  // The list's window sits beside the counts; its deposit is in the button
-  // and in Parameters, never printed a third time here.
-  const period = parameters.find((parameter) =>
-    /period$/i.test(parameter.label),
-  )
-  const inline: RegistryStat[] = [
-    ...rest,
-    ...(period ? [{ label: period.label, value: period.value }] : []),
-  ]
-  const showRing =
-    registeredCount !== undefined &&
-    totalCount !== undefined &&
-    Number.isFinite(registeredCount) &&
-    Number.isFinite(totalCount) &&
-    totalCount > 0
-  const registeredShare = showRing
-    ? Math.min(1, Math.max(0, registeredCount / totalCount))
-    : 0
-  // The challenges gauge is drawn on every list whose challenges were read,
-  // the owner's "for all lists": a list where none has been resolved shows
-  // an empty ring and says so, rather than leaving the green gauge alone as
-  // if this one did not apply. The ring is the share of the resolved ones
-  // that took an entry off; the line under it names the other two outcomes
-  // so the count of challenges is whole: the ones that kept the entry, and
-  // the ones still in court, which no ring share can include yet.
-  const showChallenges = challenges !== undefined
-  const offList = challenges?.offList ?? 0
-  const kept = challenges?.onList ?? 0
-  const inCourt = challenges?.inCourt ?? 0
-  const resolved = offList + kept
-  const raised = resolved + inCourt
-  const challengeScope = challenges?.scope
-  const capped = !!challengeScope
-  const challengeNote = challengeScope
-    ? `Counted from ${challengeScope}.`
-    : undefined
-  // A capped read cannot say "none" of the whole list, only of what it read.
-  const challengeFigure =
-    resolved > 0
-      ? `${lowerBound(offList, capped)} of ${lowerBound(resolved, capped)} resolved`
-      : raised > 0
-        ? capped
-          ? `None resolved in ${challengeScope}`
-          : 'None resolved yet'
-        : capped
-          ? `None in ${challengeScope}`
-          : 'No challenges yet'
-  const challengeSplit =
-    raised > 0
-      ? `${lowerBound(kept, capped)} kept · ${lowerBound(inCourt, capped)} in court`
-      : undefined
 
   return (
-    <Shell
-      $padding="none"
-      role="region"
-      aria-busy={loading}
-      aria-label={title ?? 'List'}
-    >
+    <section aria-busy={loading} aria-label={title ?? 'List'}>
       <Top>
-        <Identity>
+        <LogoPlace>
           <LogoMark key={logoURI ?? 'none'} value={logoURI} />
-          <IdText>
-            <Title>{title ?? (loading ? 'Loading list…' : 'List')}</Title>
-            <Chips>
-              {chainId && <ChainChip chainId={chainId} />}
-              <KindTag kind={kind} size="md" />
-              {verified !== undefined && (
-                <TrustSlot>
-                  <TrustTag verified={verified} listOfLists={listOfLists} />
-                </TrustSlot>
-              )}
+        </LogoPlace>
+        <Names>
+          <Title>
+            {title ??
+              (loading ? (
+                <>
+                  <VisuallyHidden>Loading the list</VisuallyHidden>
+                  <SkeletonBlock
+                    as="span"
+                    $width="min(260px, 80%)"
+                    $height="1em"
+                    style={{ display: 'block' }}
+                    aria-hidden
+                  />
+                </>
+              ) : (
+                'List'
+              ))}
+          </Title>
+          <Chips>
+            {chainId && <ChainChip chainId={chainId} />}
+            <KindTag kind={kind} size="md" />
+            {verified !== undefined && (
+              <TrustSlot>
+                <TrustTag verified={verified} listOfLists={listOfLists} />
+              </TrustSlot>
+            )}
+            <ContractLine>
               {explorer ? (
                 <AddressWrap>
                   <ContractLink
@@ -938,30 +696,62 @@ export const RegistryHeader = ({
                   {truncateMiddle(address, 8, 6)}
                 </Address>
               )}
-            </Chips>
-            {description && <Description>{description}</Description>}
-          </IdText>
-        </Identity>
+            </ContractLine>
+          </Chips>
+        </Names>
+        {description ? (
+          <Description>{description}</Description>
+        ) : (
+          loading && (
+            <Description aria-hidden>
+              <SkeletonBlock $width="min(420px, 90%)" $height="14px" />
+            </Description>
+          )
+        )}
 
         <Action>
           {primaryPending ? (
             <>
-              <SkeletonBlock $height="44px" aria-hidden />
-              <SkeletonBlock $height="16px" aria-hidden />
+              <SkeletonBlock
+                $width="min(230px, 100%)"
+                $height="44px"
+                style={{ borderRadius: 'var(--radius-pill)' }}
+                aria-hidden
+              />
+              <SkeletonBlock
+                $width="min(400px, 100%)"
+                $height="12px"
+                aria-hidden
+              />
             </>
           ) : (
             <>
-              {onPrimary && (
-                <Button
-                  type="button"
-                  $variant="primary"
-                  $block
-                  onClick={onPrimary}
-                >
-                  <CurateIcon name="submit" size={16} />
-                  {primaryLabel}
-                  {primaryAmount && <Amount>· {primaryAmount}</Amount>}
-                </Button>
+              {(onPrimary || review) && (
+                <Buttons>
+                  {review && review.count > 0 && (
+                    <ButtonLink to={review.href} $variant="secondary">
+                      <span>
+                        Review {integer.format(review.count)}
+                        <Wide>
+                          {' '}
+                          open {review.count === 1 ? 'request' : 'requests'}
+                        </Wide>
+                      </span>
+                    </ButtonLink>
+                  )}
+                  {onPrimary && (
+                    <Button
+                      type="button"
+                      $variant="primary"
+                      onClick={onPrimary}
+                    >
+                      <span>
+                        {primaryLabel}
+                        {primaryAmount && <Amount> · {primaryAmount}</Amount>}
+                      </span>
+                    </Button>
+                  )}
+                </Buttons>
               )}
               <Note>{depositNote ?? depositNoteFor(kind, itemName)}</Note>
             </>
@@ -970,120 +760,36 @@ export const RegistryHeader = ({
         </Action>
       </Top>
 
-      <Figures ref={figuresRef} data-split={challengeSplit ? '' : undefined}>
-        <Headline>
-          <Label $tone="faint">{headline?.label ?? 'Entries'}</Label>
-          {isMissing(headline?.value) ? (
-            loading ? (
-              <SkeletonBlock $width="148px" $height="56px" aria-hidden />
-            ) : (
-              <Unknown title="The indexer did not return this count">
-                Not available
-              </Unknown>
-            )
-          ) : (
-            <Big data-accent={headline?.tone === 'window' || undefined}>
-              {headline?.tone === 'window' && isLiveCount(headline.value) && (
-                <StatusDot $tone="window" aria-hidden />
-              )}
-              <StatValue value={headline?.value} />
-            </Big>
-          )}
-        </Headline>
-        {inline.length > 0 && (
-          <InlineStats>
-            {inline.map((stat) => (
-              <div key={stat.label}>
-                <dt>
-                  <Label $tone="faint">{stat.label}</Label>
-                </dt>
-                <dd data-accent={stat.tone === 'window' || undefined}>
-                  {stat.tone === 'window' && isLiveCount(stat.value) && (
-                    <StatusDot $tone="window" aria-hidden />
-                  )}
-                  <StatValue value={stat.value} />
-                </dd>
-              </div>
-            ))}
-          </InlineStats>
+      <Bar>
+        {policyURI && onOpenPolicy && !policyStored && (
+          <UnverifiedLink value={policyURI}>Listing policy</UnverifiedLink>
         )}
-        {(showRing || showChallenges) && (
-          <Gauges data-gauges data-wrapped={gaugesWrapped || undefined}>
-            {showRing && (
-              <RingBlock>
-                <RingGauge
-                  size={96}
-                  ratio={registeredShare}
-                  from="color-mix(in srgb, var(--status-registered) 35%, var(--color-raised))"
-                  to="var(--status-registered)"
-                  label={`${registeredLabel}: ${integer.format(registeredCount)} of ${integer.format(totalCount)} entries`}
-                />
-                <figcaption>
-                  <Label $tone="faint">{registeredLabel}</Label>
-                  <b>
-                    {integer.format(registeredCount)} of{' '}
-                    {integer.format(totalCount)}
-                  </b>
-                </figcaption>
-              </RingBlock>
+        {policyURI && onOpenPolicy && policyStored && (
+          <QuietButton type="button" onClick={onOpenPolicy}>
+            <CurateIcon name="policy" size={15} />
+            <span>Listing policy</span>
+            {policyUpdated && (
+              <PolicyDate>
+                <PolicyUpdatedBadge registryAddress={address} kind={kind} />
+              </PolicyDate>
             )}
-            {showChallenges && (
-              <RingBlock title={challengeNote}>
-                <RingGauge
-                  size={96}
-                  ratio={resolved > 0 ? offList / resolved : 0}
-                  // No share of nothing: an empty ring holds a dash, the
-                  // house mark for a figure there is none of, never "0%".
-                  value={resolved > 0 ? undefined : '—'}
-                  from="var(--status-contested)"
-                  to="var(--status-off)"
-                  label={`Challenges that took ${itemNamePlural ?? `${itemName}s`} off the list: ${challengeFigure}${
-                    challengeSplit ? `, ${challengeSplit}` : ''
-                  }${challengeScope ? `, of ${challengeScope}` : ''}`}
-                />
-                <figcaption>
-                  {/*
-                   * The caption says challenges, not just the outcome: the
-                   * toolbar below carries an "Off the list" chip counting
-                   * entries, and the two figures must not read as one.
-                   */}
-                  <Label $tone="faint">Challenges off the list</Label>
-                  <b>{challengeFigure}</b>
-                  {challengeSplit && <Split>{challengeSplit}</Split>}
-                </figcaption>
-              </RingBlock>
-            )}
-          </Gauges>
+          </QuietButton>
         )}
-      </Figures>
-
-      <Footer>
         <ParamsToggle
           type="button"
           aria-expanded={paramsOpen}
           aria-controls="registry-parameters"
           onClick={() => setParamsOpen((open) => !open)}
         >
-          <CurateIcon name="layers" size={14} />
-          Parameters
+          <CurateIcon name="layers" size={15} />
+          <span>Parameters</span>
           <CurateIcon name="chevron-down" size={14} />
         </ParamsToggle>
-        {policyURI && onOpenPolicy && !policyStored && (
-          <UnverifiedLink value={policyURI}>Listing policy</UnverifiedLink>
-        )}
-        {policyURI && onOpenPolicy && policyStored && (
-          <QuietButton type="button" onClick={onOpenPolicy}>
-            <CurateIcon name="policy" size={14} />
-            Listing policy
-            {policyUpdated && (
-              <PolicyUpdatedBadge registryAddress={address} kind={kind} />
-            )}
-          </QuietButton>
-        )}
         <Explainer
           embedded
+          quiet
           id={explainerId}
-          eyebrow="How this list works"
+          eyebrow="How it works"
           heading={explainerHeading}
           steps={explainerSteps}
           footer={
@@ -1104,24 +810,49 @@ export const RegistryHeader = ({
             ) : undefined
           }
         />
-      </Footer>
+        {facts.length > 0 && (
+          <Facts>
+            {facts.map((fact) => (
+              <div key={fact.label} title={fact.title}>
+                <dt>{fact.label}</dt>
+                <dd>{fact.value}</dd>
+              </div>
+            ))}
+          </Facts>
+        )}
+      </Bar>
 
       <Drawer $open={paramsOpen} id="registry-parameters">
         <div>
-          <ParamsGrid aria-label="Parameters">
-            {parameters.map((parameter) => (
-              <div key={parameter.label}>
-                <dt>
-                  <Label $tone="faint">{parameter.label}</Label>
-                </dt>
-                <dd>{parameter.value ?? '—'}</dd>
-                {parameter.hint && <dd>{parameter.hint}</dd>}
-              </div>
-            ))}
-          </ParamsGrid>
+          <ParamsPanel $padding="none">
+            <ParamsGrid aria-label="Parameters">
+              {parameters.map((parameter) => (
+                <div key={parameter.label}>
+                  <dt>
+                    <Label $tone="faint">{parameter.label}</Label>
+                  </dt>
+                  <dd>{parameter.value ?? '—'}</dd>
+                  {parameter.hint && <dd>{parameter.hint}</dd>}
+                </div>
+              ))}
+              {facts
+                .filter((fact) =>
+                  parameters.every(({ label }) => label !== fact.label),
+                )
+                .map((fact) => (
+                  <PhoneFact key={fact.label}>
+                    <dt>
+                      <Label $tone="faint">{fact.label}</Label>
+                    </dt>
+                    <dd>{fact.value}</dd>
+                    {fact.title && <dd>{fact.title}</dd>}
+                  </PhoneFact>
+                ))}
+            </ParamsGrid>
+          </ParamsPanel>
         </div>
       </Drawer>
-    </Shell>
+    </section>
   )
 }
 

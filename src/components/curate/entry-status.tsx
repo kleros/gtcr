@@ -2,7 +2,7 @@ import React from 'react'
 import styled from 'styled-components'
 import type { BigNumber } from 'ethers'
 import { StatusDot, type StatusTone } from './primitives'
-import { formatAbsolute, formatDuration } from 'utils/time'
+import { formatAbsolute, formatDate, formatDuration } from 'utils/time'
 import {
   STATUS_CODE as STANDARD_STATUS,
   SUBGRAPH_RULING,
@@ -45,6 +45,11 @@ export interface EntryStatusView {
   detail?: string
   /** Shown once the deadline has passed instead of `detail`. */
   passedDetail?: string
+  /**
+   * Unix seconds a settled status began, where the page knows it: its day is
+   * shown when there is no deadline and nothing else to say.
+   */
+  since?: number
 }
 
 const toNum = (value: unknown): number => {
@@ -301,17 +306,27 @@ export const stakeEntryStatus = (
   }
 }
 
+/**
+ * Verbs a narrow row leaves out: its label already says which period runs.
+ * Who funds an appeal it does not, so that verb stays.
+ */
+const SAID_BY_LABEL = new Set(['to challenge', 'until accepted'])
+
 export const statusDetail = (
   status: EntryStatusView,
   now: number,
+  short = false,
 ): string | undefined => {
   if (status.deadline) {
     const left = status.deadline - now
+    const verb = status.deadlineVerb ?? 'left'
     if (left > 0)
-      return `${formatDuration(left)} ${status.deadlineVerb ?? 'left'}`
+      return `${formatDuration(left)} ${
+        short && SAID_BY_LABEL.has(verb) ? 'left' : verb
+      }`
     return status.passedDetail ?? status.detail
   }
-  return status.detail
+  return status.detail ?? (status.since ? formatDate(status.since) : undefined)
 }
 
 const Line = styled.span`
@@ -331,6 +346,26 @@ const Name = styled.span`
   font-weight: 500;
 `
 
+/* The status, and what it says under it: at the right of a phone's row, at
+   the left of a card's foot, in line with the label. */
+const Stack = styled.span<{ $at: 'start' | 'end' }>`
+  display: flex;
+  flex-direction: column;
+  align-items: flex-${({ $at }) => $at};
+  max-width: 100%;
+  text-align: ${({ $at }) => $at};
+
+  > span {
+    white-space: normal;
+  }
+
+  > span:last-child:not(:first-child) {
+    padding-left: ${({ $at }) => ($at === 'start' ? 16 : 0)}px;
+    font-size: 12px;
+    line-height: 18px;
+  }
+`
+
 const Detail = styled.span`
   overflow: hidden;
   color: var(--color-muted);
@@ -344,14 +379,19 @@ export const EntryStatus = ({
   status,
   now,
   clock = true,
+  stacked,
 }: {
   status: EntryStatusView
   now: number
   /** Off where the page draws the same deadline as a clock right beside it. */
   clock?: boolean
+  /** The detail under the label, both at that side: a phone's row, a card. */
+  stacked?: 'start' | 'end'
 }) => {
   const detail =
-    clock || !status.deadline ? statusDetail(status, now) : undefined
+    clock || !status.deadline
+      ? statusDetail(status, now, stacked === 'end')
+      : undefined
   const deadline = status.deadline ?? 0
   const passed = deadline <= now
   const deadlineText = status.deadline
@@ -365,7 +405,22 @@ export const EntryStatus = ({
     status.windowEnd && status.windowEnd > deadline
       ? `the period closes ${formatAbsolute(status.windowEnd)}`
       : undefined
-  const title = [deadlineText, endText].filter(Boolean).join(' · ') || undefined
+  const sinceText =
+    !status.deadline && status.since
+      ? `Since ${formatAbsolute(status.since)}`
+      : undefined
+  const title =
+    [deadlineText, endText, sinceText].filter(Boolean).join(' · ') || undefined
+  if (stacked)
+    return (
+      <Stack title={title} $at={stacked}>
+        <Line>
+          <StatusDot $tone={status.tone} aria-hidden />
+          <Name>{status.label}</Name>
+        </Line>
+        {detail && <Detail>{detail}</Detail>}
+      </Stack>
+    )
   return (
     <Line title={title}>
       <StatusDot $tone={status.tone} aria-hidden />

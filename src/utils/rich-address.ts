@@ -52,6 +52,13 @@ export const namespaces: Namespace[] = [
   },
 ]
 
+/**
+ * A network's name as people say it, for a row with little room: "Ethereum",
+ * "Avalanche". A test network keeps its whole name ("Ethereum Sepolia").
+ */
+export const shortNetworkName = (name: string): string =>
+  name.replace(/\s+(Mainnet|C-Chain)$/i, '')
+
 // https://github.com/ethereum-lists/chains
 export const references: Reference[] = [
   {
@@ -367,6 +374,24 @@ export const parseRichAddress = (crude: string): RichAddress | null => {
   const link = `https://${reference.explorer}/address/${address}`
   const passedTest = namespacesMap[namespaceId].test(address)
   return { reference, crude, address, link, passedTest }
+}
+
+const CHAIN_ID_LABEL = /\bchain[\s_-]*id\b/i
+
+/**
+ * The network a "chain id" column's number stands for, if this app knows it:
+ * 43114 says Avalanche to few people.
+ */
+export const chainOfId = (
+  label: unknown,
+  value: unknown,
+): Reference | undefined => {
+  if (typeof label !== 'string' || !CHAIN_ID_LABEL.test(label)) return undefined
+  if (typeof value !== 'string' && typeof value !== 'number') return undefined
+  const id = String(value).trim()
+  return /^\d+$/.test(id) && hasOwn(referencesMap.eip155, id)
+    ? referencesMap.eip155[id]
+    : undefined
 }
 
 export default {

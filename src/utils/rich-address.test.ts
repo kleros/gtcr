@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest'
-import { namespaces, parseRichAddress, references } from './rich-address'
+import {
+  chainOfId,
+  namespaces,
+  parseRichAddress,
+  references,
+  shortNetworkName,
+} from './rich-address'
 
 const ETH = '0x5aAeb6053F3E94C9b9A09f33669435E7Ef1BeAed'
 const BTC = '000000000019d6689c085ae165831e93'
@@ -174,5 +180,29 @@ describe('references', () => {
   it('no two share a namespace and reference id, which would hide one', () => {
     const keys = references.map(({ namespaceId, id }) => `${namespaceId}:${id}`)
     expect(new Set(keys).size).toBe(keys.length)
+  })
+})
+
+describe('shortNetworkName', () => {
+  it('drops what everybody leaves out, and never tells a test network short', () => {
+    expect(shortNetworkName('Ethereum Mainnet')).toBe('Ethereum')
+    expect(shortNetworkName('Avalanche C-Chain')).toBe('Avalanche')
+    expect(shortNetworkName('Ethereum Sepolia')).toBe('Ethereum Sepolia')
+    expect(shortNetworkName('Gnosis Chain')).toBe('Gnosis Chain')
+  })
+})
+
+describe('chainOfId', () => {
+  it('names the network a chain id column stands for', () => {
+    expect(chainOfId('EVM Chain ID', '43114')?.name).toBe('Avalanche C-Chain')
+    expect(chainOfId('chainId', 100)?.name).toBe('Gnosis Chain')
+  })
+
+  it('takes no other number for a chain, and no chain it does not know', () => {
+    expect(chainOfId('Decimals', '1')).toBeUndefined()
+    expect(chainOfId('EVM Chain ID', '999999999')).toBeUndefined()
+    expect(chainOfId('EVM Chain ID', 'constructor')).toBeUndefined()
+    expect(chainOfId(undefined, '1')).toBeUndefined()
+    expect(chainOfId('EVM Chain ID', { toString: () => '1' })).toBeUndefined()
   })
 })

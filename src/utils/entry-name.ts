@@ -1,4 +1,4 @@
-import { parseRichAddress } from 'utils/rich-address'
+import { parseRichAddress, shortNetworkName } from 'utils/rich-address'
 
 /*
  * How a row names an entry from its fields, shared by the profile and the
@@ -15,7 +15,7 @@ export interface EntryName {
   address?: boolean
   /** The whole address `text` shortens, when the name is one. */
   value?: string
-  /** The network of a rich address ("Polygon Mainnet"). */
+  /** The network of a rich address ("Polygon", "Ethereum"). */
   network?: string
   /**
    * The EVM chain a rich address names (eip155); null for a rich address on
@@ -78,12 +78,20 @@ const labelRank = (label: string) =>
       : 2
 
 /** "github.com/kleros/atq", from a link: its host and path. */
-const linkText = (value: string): string =>
+export const linkText = (value: string): string =>
   value
     .replace(/^https?:\/\/(www\.)?/i, '')
     .replace(/[?#].*$/, '')
     .replace(/\.git$/i, '')
     .replace(/\/+$/, '')
+
+/** A repository by the name GitHub itself gives it: "kleros/atq". */
+const repositoryName = (link: string): string | undefined =>
+  /^github\.com\/([\w.-]+\/[\w.-]+)$/i.exec(linkText(link))?.[1]
+
+/** A text's letters and digits alone: "PT-apyUSD" and "PT apyUSD" are one. */
+const lettersOf = (value: string) =>
+  value.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '')
 
 const byLabel = (a: EntryProp, b: EntryProp) =>
   a.label.localeCompare(b.label, 'en')
@@ -93,9 +101,9 @@ const byLabel = (a: EntryProp, b: EntryProp) =>
  * ("Uniswap · Universal Router V2.1.2"), the ones a list calls a name first,
  * in label order, since the indexer returns an entry's fields in no column
  * order; a text that names nothing (a dash, a commit hash) is passed over.
- * Else a link's own address ("github.com/kleros/atq"), an address shown
- * short with its network, or a hash shown short; else the first value that
- * is not a picture. Never an image or a file: on some lists the only picture
+ * Else a link's own address, a GitHub repository by its name there
+ * ("kleros/atq"), an address shown short with its network, or a hash shown
+ * short; else the first value that is not a picture. Never an image or a file: on some lists the only picture
  * is a proof screenshot, which names nothing.
  */
 export const nameEntry = (
@@ -122,17 +130,21 @@ export const nameEntry = (
     .map((prop) =>
       /^https?:\/\//i.test(prop.value) ? linkText(prop.value) : prop.value,
     )
-    // Two columns can say the same thing ("SEAL" and "SEAL"): once is enough.
+    // Two columns can say the same thing ("PT apyUSD" and "PT-apyUSD"): once
+    // is enough.
     .filter(
       (value, index, all) =>
-        all.findIndex(
-          (other) => other.toLowerCase() === value.toLowerCase(),
-        ) === index,
+        all.findIndex((other) => lettersOf(other) === lettersOf(value)) ===
+        index,
     )
   if (said.length > 0)
     return { entry: { text: said.slice(0, 2).join(' · ') }, fields }
   const link = identifiers.find((prop) => prop.type === 'link')
-  if (link) return { entry: { text: linkText(link.value) }, fields }
+  if (link)
+    return {
+      entry: { text: repositoryName(link.value) ?? linkText(link.value) },
+      fields,
+    }
   const [first] = identifiers.length > 0 ? identifiers : usable
   if (!first) return {}
   if (first.type === 'rich address') {
@@ -145,7 +157,7 @@ export const nameEntry = (
           text: shortValue(address),
           address: true,
           value: address,
-          network: rich?.reference.name,
+          network: rich ? shortNetworkName(rich.reference.name) : undefined,
           chainId:
             rich?.reference.namespaceId === 'eip155'
               ? Number(rich.reference.id)
@@ -196,6 +208,15 @@ const LOGO_LABEL = /\b(logo|icon|thumb\w*|avatar|picture)\b/i
 export const isLogoLabel = (label?: unknown): boolean =>
   typeof label === 'string' && LOGO_LABEL.test(label)
 
+/**
+ * An image column that holds a proof (a screenshot, a scan) rather than the
+ * entry's own picture: at the size of a row it shows nothing, and it can be
+ * megabytes.
+ */
+const PROOF_LABEL = /\b(proof|screenshot|evidence|scan)\b/i
+export const isProofLabel = (label?: unknown): boolean =>
+  typeof label === 'string' && PROOF_LABEL.test(label)
+
 /** Everything a row shows of an entry, from its fields. */
 export const describeEntry = (props: EntryProp[]): EntryLine | undefined => {
   const { entry: name, fields } = nameEntry(props)
@@ -214,7 +235,7 @@ export const describeEntry = (props: EntryProp[]): EntryLine | undefined => {
       ? {
           text: shortValue(whole),
           value: whole,
-          network: rich?.reference.name,
+          network: rich ? shortNetworkName(rich.reference.name) : undefined,
         }
       : undefined,
     picture,

@@ -3,7 +3,7 @@ import { StandardTCRViewProvider } from 'contexts/standard-tcr-view-context'
 import { useParams, useSearchParams } from 'react-router-dom'
 import { useQueryClient } from '@tanstack/react-query'
 import { STALE_TIME } from 'consts'
-import Loading from 'components/loading'
+import { ListPageSkeleton } from 'components/curate/page-skeletons'
 import ErrorPage from 'pages/error-page'
 import ClassicRetired from 'pages/classic-retired'
 import AttachmentDisplay from 'components/attachment-display'
@@ -16,53 +16,11 @@ import { StakeContext } from 'contexts/stake-context'
 import { useGraphqlBatcher } from 'contexts/graphql-batcher'
 import { getChainById } from 'config/chains'
 import { STANDARD_ITEMS_QUERY } from 'utils/graphql'
-import { searchStrToFilterObjStandard } from 'utils/filters'
 import { getAllowedAttachmentUrl } from 'utils/url-validation'
-
-const STANDARD_ITEMS_PER_PAGE = 40
+import { firstStandardItemsVariables } from './standard-items/query'
 
 const StandardItems = lazy(() => import('./standard-items/index'))
 const PermanentItems = lazy(() => import('./permanent-items/index'))
-
-function computeItemsWhere(queryOptions: Record<string, any>, addr: string) {
-  const {
-    absent,
-    registered,
-    submitted,
-    removalRequested,
-    challengedSubmissions,
-    challengedRemovals,
-  } = queryOptions
-  const conditions: Record<string, any>[] = []
-
-  if (absent) conditions.push({ status: { _eq: 'Absent' } })
-  if (registered) conditions.push({ status: { _eq: 'Registered' } })
-  if (submitted)
-    conditions.push({
-      status: { _eq: 'RegistrationRequested' },
-      disputed: { _eq: false },
-    })
-  if (removalRequested)
-    conditions.push({
-      status: { _eq: 'ClearingRequested' },
-      disputed: { _eq: false },
-    })
-  if (challengedSubmissions)
-    conditions.push({
-      status: { _eq: 'RegistrationRequested' },
-      disputed: { _eq: true },
-    })
-  if (challengedRemovals)
-    conditions.push({
-      status: { _eq: 'ClearingRequested' },
-      disputed: { _eq: true },
-    })
-
-  if (conditions.length === 0) return { registry_id: { _eq: addr } }
-  if (conditions.length === 1)
-    return { registry_id: { _eq: addr }, ...conditions[0] }
-  return { registry_id: { _eq: addr }, _or: conditions }
-}
 
 const ItemsRouter = () => {
   const { tcrAddress } = useParams<{
@@ -117,32 +75,21 @@ const ItemsRouter = () => {
     'latest',
   )
 
-  // Prefetch items data in parallel with the existence check.
-  // This overlaps the items fetch with the registry type check,
-  // eliminating the serial waterfall.
+  // The page's first read, started beside the check of what kind of list
+  // this is, so its entries do not wait for it.
   useEffect(() => {
     if (!chainId || !tcrAddress) return
-    const addr = tcrAddress.toLowerCase()
-    const search = window.location.search || ''
-    const queryOptions = searchStrToFilterObjStandard(search)
-    const orderDirection = queryOptions.oldestFirst ? 'asc' : 'desc'
-    const page = Number(queryOptions.page) || 1
-    const where = computeItemsWhere(queryOptions, addr)
-
-    const standardVars = {
-      offset: (page - 1) * STANDARD_ITEMS_PER_PAGE,
-      limit: STANDARD_ITEMS_PER_PAGE,
-      order_by: [{ latestRequestSubmissionTime: orderDirection }],
-      where,
-      registryId: addr,
-    }
+    const variables = firstStandardItemsVariables(
+      window.location.search,
+      tcrAddress.toLowerCase(),
+    )
     queryClient.prefetchQuery({
-      queryKey: ['standardItems', standardVars],
+      queryKey: ['standardItems', variables],
       queryFn: () =>
         graphqlBatcher.fetch({
           id: crypto.randomUUID(),
           document: STANDARD_ITEMS_QUERY,
-          variables: standardVars,
+          variables,
           chainId,
         }),
       staleTime: STALE_TIME,
@@ -167,7 +114,7 @@ const ItemsRouter = () => {
     </>
   )
 
-  if (checking) return withViewer(<Loading />)
+  if (checking) return withViewer(<ListPageSkeleton />)
 
   if (error)
     return withViewer(
@@ -190,7 +137,7 @@ const ItemsRouter = () => {
 
   if (isStandardCurate)
     return withViewer(
-      <Suspense fallback={<Loading />}>
+      <Suspense fallback={<ListPageSkeleton />}>
         <StandardTCRViewProvider tcrAddress={tcrAddress}>
           <StandardItems />
         </StandardTCRViewProvider>
@@ -202,7 +149,7 @@ const ItemsRouter = () => {
     )
   if (isPermanentCurate)
     return withViewer(
-      <Suspense fallback={<Loading />}>
+      <Suspense fallback={<ListPageSkeleton />}>
         <PermanentItems />
       </Suspense>,
     )

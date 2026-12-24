@@ -16,6 +16,7 @@ import useTcrMetaEvidence from 'hooks/use-tcr-meta-evidence'
 import useCheckPermanentList from 'hooks/use-check-permanent-list'
 import useUrlChainId from 'hooks/use-url-chain-id'
 import { CurateIcon } from './icons'
+import { inkPlate, useLogoInk } from './logo-ink'
 import { Chip, SkeletonBlock, Small, truncateMiddle } from './primitives'
 
 /*
@@ -165,10 +166,12 @@ const logoBox = css<{ $detailed?: boolean }>`
     inset 0 1px 0 var(--glass-highlight);
 `
 
+/* A logo whose ink is lost on the tile gets a plate (logo-ink.tsx). */
 const ListReferenceLogo = styled.img<{ $detailed?: boolean }>`
   ${logoBox}
   display: block;
   object-fit: contain;
+  ${inkPlate}
 `
 
 const ListReferenceFallbackLogo = styled.span<{ $detailed?: boolean }>`
@@ -318,11 +321,9 @@ const V2ListReferenceField = ({
   const metadata = metaEvidence?.metadata
   const logoURI = metadata?.logoURI
   const logo = useCheckedImage(toGatewayUrl(logoURI && parseIpfs(logoURI)))
-  const [brokenLogo, setBrokenLogo] = useState<string>()
+  const ink = useLogoInk(logo.status === 'ready' ? logo.src : null)
   const logoFailed =
-    isKnownImage(logoURI) &&
-    (logo.status === 'failed' ||
-      (logo.status === 'ready' && brokenLogo === logo.src))
+    isKnownImage(logoURI) && (logo.status === 'failed' || ink.failed)
   const title = metadata?.tcrTitle || metadata?.title
   const listHref = linked && chainId ? `/tcr/${chainId}/${address}` : undefined
 
@@ -336,11 +337,13 @@ const V2ListReferenceField = ({
         </ListReferenceFallbackLogo>
       ) : logo.status === 'ready' ? (
         <ListReferenceLogo
+          key={ink.key}
           ref={logo.ref}
           $detailed={detailed}
           src={logo.src}
           alt=""
-          onError={() => setBrokenLogo(logo.src)}
+          {...ink.img}
+          {...ink.plate}
         />
       ) : (
         <ListReferenceFallbackLogo

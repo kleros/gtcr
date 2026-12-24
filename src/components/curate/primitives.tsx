@@ -2049,7 +2049,11 @@ export const SkeletonBlock = styled.div<{ $height?: string; $width?: string }>`
   width: ${({ $width }) => $width || '100%'};
   min-height: ${({ $height }) => $height || '20px'};
   border-radius: var(--radius-sm);
+  /* A trace of the text's own colour, so a block shows on the page and on a
+     panel alike, in every theme (the first line is for a browser without
+     color-mix()). */
   background: var(--color-raised);
+  background: color-mix(in srgb, var(--color-text) 7%, transparent);
 
   &::after {
     content: '';
@@ -2058,10 +2062,9 @@ export const SkeletonBlock = styled.div<{ $height?: string; $width?: string }>`
     background: linear-gradient(
       90deg,
       transparent,
-      var(--color-surface),
+      color-mix(in srgb, var(--color-text) 5%, transparent),
       transparent
     );
-    opacity: 0.6;
     animation: ${shimmer} 1.4s ease-in-out infinite;
   }
 

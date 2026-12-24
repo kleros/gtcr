@@ -7,7 +7,6 @@ import UnverifiedLink from 'components/unverified-link'
 import ChainLogo from 'components/chain-logo'
 import { NETWORKS_INFO } from 'config/networks'
 import { CurateIcon } from './icons'
-import { reveal } from './motion/reveal'
 import { Button, SkeletonBlock, Surface, VisuallyHidden } from './primitives'
 
 /*
@@ -35,7 +34,6 @@ const CrumbRow = styled.nav`
   color: var(--color-faint);
   font-size: var(--fs-small);
   line-height: 24px;
-  ${reveal}
 
   a {
     display: inline-flex;
@@ -98,7 +96,6 @@ const HeroBox = styled(Surface)`
   grid-template-columns: minmax(0, 1fr) 360px;
   align-items: start;
   margin-top: 12px;
-  ${reveal}
 
   @media (max-width: 1000px) {
     display: flex;
@@ -120,7 +117,6 @@ export const Hero = ({
     data-entry-hero
     $padding="none"
     aria-label={label}
-    style={{ ['--i' as string]: 1 }}
   >
     {children}
   </HeroBox>

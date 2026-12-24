@@ -75,17 +75,39 @@ const statusAt = (item: SubgraphItem, now: number): number | undefined =>
   itemToStatusCode(item, BigNumber.from(now), PERIOD)
 
 describe('itemToStatusCode', () => {
-  describe('before its data has loaded', () => {
-    it.each(Object.values(CONTRACT_STATUS))(
-      'has no status for a %s entry with no request',
-      (status) => {
-        expect(statusAt(entry(status), WINDOW_END)).toBeUndefined()
-        expect(
-          statusAt({ ...entry(status), requests: undefined }, WINDOW_END),
-        ).toBeUndefined()
-      },
-    )
+  describe('an entry its list’s relayer added, which has no request', () => {
+    const without = (status: string) => [
+      statusAt(entry(status), WINDOW_END),
+      statusAt({ ...entry(status), requests: undefined }, WINDOW_END),
+    ]
 
+    it('is registered from the start', () => {
+      expect(without(CONTRACT_STATUS.REGISTERED)).toEqual([
+        STATUS_CODE.REGISTERED,
+        STATUS_CODE.REGISTERED,
+      ])
+    })
+
+    it('is removed once the relayer takes it off', () => {
+      expect(without(CONTRACT_STATUS.ABSENT)).toEqual([
+        STATUS_CODE.REMOVED,
+        STATUS_CODE.REMOVED,
+      ])
+    })
+
+    it('has no status when it says a request is open and there is none', () => {
+      expect(without(CONTRACT_STATUS.REGISTRATION_REQUESTED)).toEqual([
+        undefined,
+        undefined,
+      ])
+      expect(without(CONTRACT_STATUS.REMOVAL_REQUESTED)).toEqual([
+        undefined,
+        undefined,
+      ])
+    })
+  })
+
+  describe('before its data has loaded', () => {
     it('has no open-request status until the clock and the challenge period load', () => {
       const items = [
         entry(CONTRACT_STATUS.REGISTRATION_REQUESTED, {}),

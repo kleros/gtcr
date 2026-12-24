@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useRef, useState } from 'react'
 import styled, { css, keyframes } from 'styled-components'
 import { CurateIcon } from './icons'
 import { Label, Surface } from './primitives'
+import { quietLink, quietToggle } from './quiet-link'
 import { reveal } from './motion/reveal'
 
 /*
@@ -61,6 +62,20 @@ const Embedded = styled.section`
   min-width: 0;
   padding-top: 20px;
   border-top: 1px solid var(--glass-border);
+
+  /* In a row of links: a panel of its own under all of them. */
+  &[data-quiet] {
+    order: 1;
+    margin-top: 12px;
+    padding: 20px 24px;
+    border: 1px solid var(--glass-border);
+    border-radius: var(--radius-lg);
+    background: var(--color-surface);
+
+    @media (max-width: 860px) {
+      padding: 16px;
+    }
+  }
 `
 
 const Top = styled.div`
@@ -319,6 +334,12 @@ const Pill = styled.button<{ $embedded: boolean }>`
   }
 `
 
+/* The same way in, as one quiet link among others. */
+const QuietPill = styled.button`
+  ${quietLink}
+  ${quietToggle}
+`
+
 export interface ExplainerStep {
   title: string
   body: React.ReactNode
@@ -333,6 +354,7 @@ export const Explainer = ({
   schematic,
   footer,
   embedded = false,
+  quiet = false,
 }: {
   id: string
   eyebrow?: string
@@ -343,6 +365,8 @@ export const Explainer = ({
   footer?: React.ReactNode
   /** Open inside another panel (hairline on top) instead of its own panel. */
   embedded?: boolean
+  /** Closed, one link in a row of them; open, a panel under that row. */
+  quiet?: boolean
 }) => {
   const [hidden, setHidden] = useExplainerHidden(id)
   const pillRef = useRef<HTMLButtonElement>(null)
@@ -366,6 +390,21 @@ export const Explainer = ({
     toggle(true)
   }
 
+  // One link among others: it stays where it is, open or closed.
+  const quietTrigger = quiet && (
+    <QuietPill
+      ref={pillRef}
+      type="button"
+      aria-expanded={!hidden}
+      aria-controls={hidden ? undefined : `explainer-${id}`}
+      onClick={() => toggle(!hidden)}
+    >
+      <CurateIcon name="help" size={15} />
+      <span>{eyebrow ?? 'How it works'}</span>
+      <CurateIcon name="chevron-down" size={14} />
+    </QuietPill>
+  )
+  if (hidden && quietTrigger) return quietTrigger
   if (hidden)
     return (
       <Pill
@@ -384,7 +423,8 @@ export const Explainer = ({
     <>
       <TopRow>
         <Top>
-          {eyebrow && <Label $tone="faint">{eyebrow}</Label>}
+          {/* The quiet link right above it already says so. */}
+          {eyebrow && !quiet && <Label $tone="faint">{eyebrow}</Label>}
           <Heading ref={headingRef} tabIndex={-1}>
             {heading}
           </Heading>
@@ -415,6 +455,20 @@ export const Explainer = ({
     </>
   )
 
+  if (quietTrigger)
+    return (
+      <>
+        {quietTrigger}
+        <Embedded
+          id={`explainer-${id}`}
+          aria-label={heading}
+          data-quiet=""
+          onKeyDown={onKeyDown}
+        >
+          {content}
+        </Embedded>
+      </>
+    )
   return embedded ? (
     <Embedded aria-label={heading} onKeyDown={onKeyDown}>
       {content}

@@ -159,25 +159,3 @@ export const updateStandardFilter = ({
 
   return `?${params.toString()}`
 }
-
-/**
- * The list page's one status choice (round 6: a dropdown, "All" first): the
- * chosen key alone in the URL, every other status key cleared, back to the
- * first page. "all" clears them all.
- */
-export const selectStatusFilter = ({
-  prevQuery: search,
-  keys,
-  value,
-}: {
-  prevQuery: string
-  /** Every status key the page's menu offers. */
-  keys: string[]
-  value: string
-}): string => {
-  const params = new URLSearchParams(search)
-  for (const key of keys) params.delete(key)
-  if (value !== 'all') params.set(value, 'true')
-  params.set(FILTER_KEYS.PAGE, '1')
-  return `?${params.toString()}`
-}

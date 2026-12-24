@@ -1,21 +1,16 @@
 import React from 'react'
-import styled, { keyframes } from 'styled-components'
-import { Body, Grid, SkeletonBlock, Surface, Title } from './primitives'
+import styled from 'styled-components'
+import { useMediaQuery } from 'pages/guide/hooks'
+import { EmptyState, Grid, SkeletonBlock, Surface } from './primitives'
 import type { RegistryLayout } from './registry-shared-layout'
 
 /*
- * The registry lists' two stand-ins for rows: a skeleton shaped like the
- * layout it replaces (the table on its glass panel, or the cards), so
- * nothing jumps when the entries land, and an empty state (a soft halo
- * behind three fanned tiles that drift, one title, at most one line, one
- * action) whose copy and action the page picks from why the list is empty.
- * Both registry pages use the skeleton, so their lists load into the shapes
- * they will render in.
+ * What stands in for a list's entries: a skeleton shaped like the layout it
+ * replaces, so nothing jumps when they land, and an empty state whose words
+ * and action the page picks from why the list is empty.
  */
 
-/* ---------- Skeleton ---------- */
-
-const TableSkeleton = styled.div`
+const Rows = styled.div`
   overflow: hidden;
   border: 1px solid var(--glass-border);
   border-radius: var(--radius-lg);
@@ -26,40 +21,42 @@ const TableSkeleton = styled.div`
 
   > div {
     display: grid;
-    grid-template-columns: 1.3fr 1.4fr 1fr 1fr 1fr;
+    grid-template-columns: 1.3fr 1.2fr 1fr 1fr 1fr;
     align-items: center;
     gap: 32px;
-    height: 56px;
+    height: 48px;
     padding: 0 16px;
     border-bottom: 1px solid var(--glass-border);
   }
 
-  /* The heading band, on the same glass the real one sticks on. */
-  > div:first-child {
-    height: 44px;
-    background:
-      linear-gradient(
-        180deg,
-        color-mix(in srgb, var(--glass-highlight) 40%, transparent),
-        transparent 70%
-      ),
-      linear-gradient(var(--color-raised), var(--color-raised)),
-      var(--color-surface);
+  /* The table's heading. */
+  > div[data-heading] {
+    height: 39px;
+    background: var(--color-raised);
   }
 
   > div:last-child {
     border-bottom: 0;
   }
 
+  /* A phone's rows: a name over an address, the status at the right. */
   @media (max-width: 720px) {
     > div {
-      grid-template-columns: 1fr 1.2fr;
-      gap: 20px;
+      grid-template-columns: minmax(0, 1fr) 84px;
+      gap: 0 12px;
+      height: 63px;
+      padding: 0 14px;
     }
+  }
+`
 
-    > div > :nth-child(n + 3) {
-      display: none;
-    }
+const TwoLines = styled.div`
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+
+  &:last-child {
+    align-items: flex-end;
   }
 `
 
@@ -67,146 +64,58 @@ const CardSkeleton = styled(SkeletonBlock)`
   border-radius: var(--radius-lg);
 `
 
-const TABLE_WIDTHS = ['72%', '86%', '64%', '58%', '70%']
+const WIDTHS = ['72%', '86%', '64%', '58%', '70%']
 
 export const RegistryListSkeleton = ({
   layout,
 }: {
   layout: RegistryLayout
 }) => {
+  const phone = useMediaQuery('(max-width: 720px)')
   if (layout === 'cards')
     return (
-      <Grid $min={300} aria-hidden>
-        {Array.from({ length: 6 }).map((_, index) => (
+      <Grid $min={272} aria-hidden>
+        {Array.from({ length: phone ? 3 : 8 }).map((_, index) => (
           <CardSkeleton key={index} $height="265px" />
         ))}
       </Grid>
     )
+  if (phone)
+    return (
+      <Rows aria-hidden>
+        {Array.from({ length: 8 }).map((_, row) => (
+          <div key={row}>
+            <TwoLines>
+              <SkeletonBlock $width="64%" $height="12px" />
+              <SkeletonBlock $width="46%" $height="10px" />
+            </TwoLines>
+            <TwoLines>
+              <SkeletonBlock $width="100%" $height="12px" />
+              <SkeletonBlock $width="62%" $height="10px" />
+            </TwoLines>
+          </div>
+        ))}
+      </Rows>
+    )
   return (
-    <TableSkeleton aria-hidden>
-      {Array.from({ length: 9 }).map((_, row) => (
+    <Rows aria-hidden>
+      <div data-heading="">
+        {WIDTHS.map((width) => (
+          <SkeletonBlock key={width} $width="44%" $height="8px" />
+        ))}
+      </div>
+      {Array.from({ length: 10 }).map((_, row) => (
         <div key={row}>
-          {TABLE_WIDTHS.map((width, column) => (
-            <SkeletonBlock
-              key={column}
-              $width={row === 0 ? '44%' : width}
-              $height={row === 0 ? '8px' : '12px'}
-            />
+          {WIDTHS.map((width) => (
+            <SkeletonBlock key={width} $width={width} $height="12px" />
           ))}
         </div>
       ))}
-    </TableSkeleton>
+    </Rows>
   )
 }
 
-/* ---------- Empty state ---------- */
-
-const drift = keyframes`
-  from { transform: translateX(var(--x)) rotate(calc(var(--r) - 3deg)); }
-  to { transform: translateX(var(--x)) rotate(calc(var(--r) + 3deg)); }
-`
-
-const Stage = styled.div`
-  position: relative;
-  isolation: isolate;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 6px;
-  padding: 40px 24px 36px;
-  overflow: hidden;
-  text-align: center;
-
-  /* The halo the tiles sit in. */
-  &::before {
-    content: '';
-    position: absolute;
-    top: -40px;
-    left: 50%;
-    z-index: -1;
-    width: 420px;
-    height: 240px;
-    transform: translateX(-50%);
-    background: radial-gradient(
-      closest-side,
-      color-mix(in srgb, var(--color-primary) 18%, transparent),
-      transparent
-    );
-    pointer-events: none;
-  }
-`
-
-const Fan = styled.div`
-  position: relative;
-  width: 150px;
-  height: 92px;
-  margin-bottom: 14px;
-`
-
-const Tile = styled.span`
-  position: absolute;
-  top: 4px;
-  left: 50%;
-  width: 60px;
-  height: 78px;
-  margin-left: -30px;
-  border: 1px solid var(--glass-border);
-  border-radius: var(--radius);
-  /* The raised tint over an opaque surface, so the tile behind never shows
-     through (the raised token is translucent in the dark themes). */
-  background:
-    linear-gradient(var(--color-raised), var(--color-raised)),
-    var(--color-surface);
-  box-shadow:
-    inset 0 1px 0 var(--glass-highlight),
-    var(--shadow-card);
-  transform: translateX(var(--x)) rotate(var(--r));
-  transform-origin: 50% 120%;
-  animation: ${drift} 6s var(--ease-in-out) infinite alternate;
-  animation-delay: var(--d);
-
-  /* A title bar and a shorter meta bar, the way a row reads. */
-  &::before,
-  &::after {
-    content: '';
-    position: absolute;
-    left: 10px;
-    height: 5px;
-    border-radius: var(--radius-pill);
-    background: var(--color-border-strong);
-  }
-
-  &::before {
-    top: 14px;
-    width: 34px;
-  }
-
-  &::after {
-    top: 26px;
-    width: 22px;
-    opacity: 0.6;
-  }
-
-  &:nth-child(2) {
-    z-index: 1;
-
-    &::before {
-      background: color-mix(in srgb, var(--color-primary) 60%, transparent);
-    }
-  }
-
-  @media (prefers-reduced-motion: reduce) {
-    animation: none;
-  }
-`
-
-const TILES = [
-  { x: '-34px', r: '-10deg', d: '0s' },
-  { x: '0px', r: '0deg', d: '-2s' },
-  { x: '34px', r: '10deg', d: '-4s' },
-]
-
-export const RegistryStandardEmpty = ({
+export const RegistryEmpty = ({
   title,
   line,
   action,
@@ -216,24 +125,8 @@ export const RegistryStandardEmpty = ({
   action?: React.ReactNode
 }) => (
   <Surface $padding="none">
-    <Stage>
-      <Fan aria-hidden>
-        {TILES.map((tile) => (
-          <Tile
-            key={tile.r}
-            style={
-              {
-                '--x': tile.x,
-                '--r': tile.r,
-                '--d': tile.d,
-              } as React.CSSProperties
-            }
-          />
-        ))}
-      </Fan>
-      <Title as="h2">{title}</Title>
-      {line && <Body $muted>{line}</Body>}
-      {action && <div style={{ marginTop: 12 }}>{action}</div>}
-    </Stage>
+    <EmptyState icon="list" titleAs="h2" title={title} action={action}>
+      {line}
+    </EmptyState>
   </Surface>
 )

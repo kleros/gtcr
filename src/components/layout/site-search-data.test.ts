@@ -75,7 +75,7 @@ describe('hits', () => {
     expect(hit.registry).toBe(TAGS)
     expect(hit.href).toBe(`/tcr/100/${TAGS}/0xabc`)
     expect(hit.name.address).toBe(true)
-    expect(hit.name.network).toBe('Base Mainnet')
+    expect(hit.name.network).toBe('Base')
     expect(hit.status).toEqual({ tone: 'registered', label: 'Registered' })
   })
 

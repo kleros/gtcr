@@ -326,6 +326,8 @@ interface DisplaySelectorProps {
   truncateLinks?: boolean
   /** An entry's own page: the address in full, with its network's name. */
   wholeAddress?: boolean
+  /** A table with room to spare: the address in full, on its one line. */
+  lineAddress?: boolean
   disabled?: boolean
 }
 
@@ -336,6 +338,7 @@ const DisplaySelector = ({
   allowedFileTypes = null,
   truncateLinks = false,
   wholeAddress = false,
+  lineAddress = false,
   disabled = false,
 }: DisplaySelectorProps) => {
   const value = displayableValue(rawValue) ?? null
@@ -348,13 +351,21 @@ const DisplaySelector = ({
       )
     case ItemTypes.ADDRESS:
       return value ? (
-        <ETHAddress address={String(value)} whole={wholeAddress} />
+        <ETHAddress
+          address={String(value)}
+          whole={wholeAddress}
+          line={lineAddress}
+        />
       ) : (
         <Small $faint>No address</Small>
       )
     case ItemTypes.RICH_ADDRESS:
       return value ? (
-        <RichAddress crude={String(value)} whole={wholeAddress} />
+        <RichAddress
+          crude={String(value)}
+          whole={wholeAddress}
+          line={lineAddress}
+        />
       ) : (
         <Small $faint>No address</Small>
       )

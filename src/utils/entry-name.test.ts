@@ -58,7 +58,7 @@ describe('nameEntry', () => {
           'link',
         ),
       ),
-    ).toBe('github.com/kleros/atq-module')
+    ).toBe('kleros/atq-module')
     expect(nameOf(field('Name', 'https://www.iosiro.com'))).toBe('iosiro.com')
   })
 
@@ -74,7 +74,7 @@ describe('nameEntry', () => {
     ).toMatchObject({
       text: '0x99A0…86fC',
       value: ADDRESS,
-      network: 'Base Mainnet',
+      network: 'Base',
       chainId: 8453,
     })
   })
@@ -90,7 +90,7 @@ describe('describeEntry', () => {
     expect(line?.address).toEqual({
       text: '0x99A0…86fC',
       value: ADDRESS,
-      network: 'Base Mainnet',
+      network: 'Base',
     })
     expect(line?.picture).toBe('/ipfs/Qm/logo.png')
     expect(line?.fields).toContain('Name: USD Coin')

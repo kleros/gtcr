@@ -86,6 +86,13 @@ const Row = styled.div`
       gap: 8px;
     `,
   )}
+
+  /* The smallest phones: the seven controls close up, so the last one stays
+     on the screen. */
+  @media (max-width: 359px) {
+    gap: 2px;
+    padding: 0 10px;
+  }
 `
 
 const LeftGroup = styled.div`
@@ -100,6 +107,10 @@ const LeftGroup = styled.div`
       flex: 0 0 auto;
     `,
   )}
+
+  @media (max-width: 359px) {
+    gap: 2px;
+  }
 `
 
 /*
@@ -136,6 +147,10 @@ const RightGroup = styled.div`
   /* never narrower than its controls: the nav moves aside instead of
      sliding under them */
   min-width: max-content;
+
+  @media (max-width: 359px) {
+    gap: 1px;
+  }
 `
 
 const MobileNavMenu = styled.nav`

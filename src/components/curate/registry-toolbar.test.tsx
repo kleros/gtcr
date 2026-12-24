@@ -1,41 +1,17 @@
-import React from 'react'
-import { screen, waitFor } from '@testing-library/react'
+import React, { useState } from 'react'
+import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { renderWithProviders } from 'test/render'
 import { RegistryToolbar } from './registry-toolbar'
 
-const Toolbar = ({
-  networks,
-  onExport,
-  exporting,
-  exportPending,
-  status,
-}: {
-  networks?: string[]
-  onExport?: () => void
-  exporting?: boolean
-  exportPending?: boolean
-  /** The status chosen, if not All. */
-  status?: string
-}) => (
+type Props = Partial<React.ComponentProps<typeof RegistryToolbar>>
+
+const Toolbar = (props: Props) => (
   <RegistryToolbar
     search=""
     onSearch={() => {}}
     placeholder="Search entries"
-    chips={[
-      {
-        key: 'registered',
-        label: 'Registered',
-        checked: status === 'registered',
-      },
-      {
-        key: 'challengedSubmissions',
-        label: 'Challenged submissions',
-        checked: status === 'challengedSubmissions',
-      },
-    ]}
-    onStatusChange={() => {}}
     sort="newest"
     onSortChange={() => {}}
     layout="table"
@@ -46,15 +22,13 @@ const Toolbar = ({
     ]}
     nsfwFilter={false}
     onNsfwChange={() => {}}
-    networks={networks}
-    onNetworkToggle={networks ? () => {} : undefined}
-    onExport={onExport}
-    exporting={exporting}
-    exportPending={exportPending}
+    sensitiveHint="Rejected entries stay covered."
+    onNetworkToggle={props.networks ? () => {} : undefined}
+    {...props}
   />
 )
 
-/** The window as wide or as narrow as the toolbar's three-line layout. */
+/** The window as wide or as narrow as the toolbar's phone layout. */
 const narrowWindow = (narrow: boolean) =>
   vi.stubGlobal('matchMedia', (query: string) => ({
     matches: narrow && query.includes('max-width: 720px'),
@@ -77,41 +51,151 @@ const tabOrder = async (stops: number) => {
   for (let i = 0; i < stops; i++) {
     await user.tab()
     const el = document.activeElement as HTMLElement
-    const labelledBy = el.getAttribute('aria-labelledby')
-    const labelledByEl =
-      labelledBy && document.querySelector(`[id="${labelledBy}"]`)
-    names.push(
-      el.getAttribute('aria-label') ??
-        (labelledByEl ? spokenText(labelledByEl) : spokenText(el)),
-    )
+    names.push(el.getAttribute('aria-label') ?? spokenText(el))
   }
   return names.map((name) => name.trim())
 }
 
-describe('RegistryToolbar', () => {
-  it('tabs in the drawn order on a wide screen: the switch before the sort', async () => {
+describe('RegistryToolbar: the order of its controls', () => {
+  it('is the drawn one on a wide screen: what narrows the list, then how it shows', async () => {
     narrowWindow(false)
-    renderWithProviders(<Toolbar />)
+    renderWithProviders(<Toolbar networks={[]} onExport={() => {}} />)
     expect(await tabOrder(5)).toEqual([
       'Search entries',
-      expect.stringMatching(/^Status/),
-      'Hide sensitive content',
+      expect.stringMatching(/^Network/),
+      'Export CSV',
       'Newest',
-      'Table',
+      'Display',
     ])
   })
 
-  it('tabs line by line on a phone: the sort and the layout, then the switch', async () => {
-    // Narrow: search / status / sort, layout / switch.
+  it('is the drawn one on a phone, whose export waits in Display', async () => {
     narrowWindow(true)
-    renderWithProviders(<Toolbar />)
-    expect(await tabOrder(5)).toEqual([
+    renderWithProviders(<Toolbar networks={[]} onExport={() => {}} />)
+    expect(await tabOrder(4)).toEqual([
       'Search entries',
-      expect.stringMatching(/^Status/),
-      'Newest',
-      'Table',
-      'Hide sensitive content',
+      expect.stringMatching(/^Network/),
+      expect.stringMatching(/^Order/),
+      'Display',
     ])
+    expect(screen.queryByRole('button', { name: 'Export CSV' })).toBeNull()
+  })
+})
+
+describe('RegistryToolbar: the search', () => {
+  it('says how many it found, once it knows', () => {
+    narrowWindow(false)
+    const { rerender } = renderWithProviders(<Toolbar search="usdc" />)
+    expect(screen.getByRole('status')).toBeEmptyDOMElement()
+    rerender(<Toolbar search="usdc" found={44} />)
+    expect(screen.getByRole('status')).toHaveTextContent('44 found')
+    rerender(<Toolbar search="usdc" found={100} foundCapped />)
+    expect(screen.getByRole('status')).toHaveTextContent('100+ found')
+  })
+
+  it('clears in one press, and leaves the reader in the field', async () => {
+    narrowWindow(false)
+    const Page = () => {
+      const [search, setSearch] = useState('usdc')
+      return <Toolbar search={search} onSearch={setSearch} />
+    }
+    renderWithProviders(<Page />)
+    await userEvent.click(
+      screen.getByRole('button', { name: 'Clear the search' }),
+    )
+    const field = screen.getByRole('searchbox', { name: 'Search entries' })
+    expect(field).toHaveValue('')
+    expect(field).toHaveFocus()
+    expect(
+      screen.queryByRole('button', { name: 'Clear the search' }),
+    ).toBeNull()
+  })
+})
+
+describe('RegistryToolbar: submissions and removals', () => {
+  it('splits a view that holds both, each with its count', async () => {
+    narrowWindow(false)
+    const onChange = vi.fn()
+    renderWithProviders(
+      <Toolbar
+        requests={{ value: 'all', submissions: 69, removals: 2, onChange }}
+      />,
+    )
+    await userEvent.click(screen.getByRole('combobox', { name: /^Requests/ }))
+    await userEvent.click(screen.getByRole('option', { name: /Removals.*2/ }))
+    expect(onChange).toHaveBeenCalledWith('removals')
+  })
+
+  it('is not there where a view holds one kind', () => {
+    narrowWindow(false)
+    renderWithProviders(<Toolbar />)
+    expect(screen.queryByRole('combobox', { name: /^Requests/ })).toBeNull()
+  })
+})
+
+describe('RegistryToolbar: the order', () => {
+  it('names oldest first for what it means in this view', async () => {
+    narrowWindow(false)
+    const onSortChange = vi.fn()
+    renderWithProviders(
+      <Toolbar oldestLabel="Closing soonest" onSortChange={onSortChange} />,
+    )
+    const order = screen.getByRole('radiogroup', { name: 'Order' })
+    await userEvent.click(
+      within(order).getByRole('radio', { name: 'Closing soonest' }),
+    )
+    expect(onSortChange).toHaveBeenCalledWith('oldest')
+  })
+})
+
+describe('RegistryToolbar: Display', () => {
+  const open = async () => {
+    const button = screen.getByRole('button', { name: 'Display' })
+    await userEvent.click(button)
+    return screen.findByRole('group', { name: 'Display' })
+  }
+
+  it('holds the layout and the cover over sensitive entries', async () => {
+    narrowWindow(false)
+    const onLayoutChange = vi.fn()
+    const onNsfwChange = vi.fn()
+    renderWithProviders(
+      <Toolbar onLayoutChange={onLayoutChange} onNsfwChange={onNsfwChange} />,
+    )
+    const panel = await open()
+    await userEvent.click(within(panel).getByRole('radio', { name: 'Cards' }))
+    expect(onLayoutChange).toHaveBeenCalledWith('cards')
+    const cover = within(panel).getByRole('switch', {
+      name: 'Hide sensitive content',
+    })
+    expect(cover).toHaveAccessibleDescription('Rejected entries stay covered.')
+    await userEvent.click(cover)
+    expect(onNsfwChange).toHaveBeenCalledWith(true)
+  })
+
+  it('says whether it is open, and closes on Escape with the focus back', async () => {
+    narrowWindow(false)
+    renderWithProviders(<Toolbar />)
+    const button = screen.getByRole('button', { name: 'Display' })
+    expect(button).toHaveAttribute('aria-expanded', 'false')
+    await open()
+    expect(button).toHaveAttribute('aria-expanded', 'true')
+    await userEvent.keyboard('{Escape}')
+    await waitFor(() =>
+      expect(button).toHaveAttribute('aria-expanded', 'false'),
+    )
+    expect(button).toHaveFocus()
+  })
+
+  it('holds the export on a phone', async () => {
+    narrowWindow(true)
+    const onExport = vi.fn()
+    renderWithProviders(<Toolbar onExport={onExport} />)
+    const panel = await open()
+    await userEvent.click(
+      within(panel).getByRole('button', { name: 'Export CSV' }),
+    )
+    expect(onExport).toHaveBeenCalledTimes(1)
   })
 })
 
@@ -120,49 +204,6 @@ describe('RegistryToolbar: Export CSV', () => {
     narrowWindow(false)
     renderWithProviders(<Toolbar />)
     expect(screen.queryByRole('button', { name: /Export/ })).toBeNull()
-  })
-
-  it('sits next to the filters on a wide screen, after the network menu', async () => {
-    narrowWindow(false)
-    renderWithProviders(<Toolbar networks={[]} onExport={() => {}} />)
-    expect(await tabOrder(7)).toEqual([
-      'Search entries',
-      expect.stringMatching(/^Status/),
-      expect.stringMatching(/^Network/),
-      'Export CSV',
-      'Hide sensitive content',
-      'Newest',
-      'Table',
-    ])
-  })
-
-  it("ends the switch's line on a phone", async () => {
-    // Narrow: search / status / sort, layout / switch, export.
-    narrowWindow(true)
-    renderWithProviders(<Toolbar onExport={() => {}} />)
-    expect(await tabOrder(6)).toEqual([
-      'Search entries',
-      expect.stringMatching(/^Status/),
-      'Newest',
-      'Table',
-      'Hide sensitive content',
-      'Export CSV',
-    ])
-  })
-
-  it("ends the switch's line on a phone with a network menu too", async () => {
-    // Narrow: search / status, network / sort, layout / switch, export.
-    narrowWindow(true)
-    renderWithProviders(<Toolbar networks={[]} onExport={() => {}} />)
-    expect(await tabOrder(7)).toEqual([
-      'Search entries',
-      expect.stringMatching(/^Status/),
-      expect.stringMatching(/^Network/),
-      'Newest',
-      'Table',
-      'Hide sensitive content',
-      'Export CSV',
-    ])
   })
 
   it('exports on a press', async () => {
@@ -184,24 +225,18 @@ describe('RegistryToolbar: Export CSV', () => {
     expect(button).toHaveFocus()
   })
 
-  it.each([
-    ['a wide screen', false],
-    ['a phone', true],
-  ])(
-    'keeps focus when the network menu arrives with the columns, on %s',
-    (_screen, narrow) => {
-      narrowWindow(narrow)
-      const { rerender } = renderWithProviders(
-        <Toolbar onExport={() => {}} exportPending />,
-      )
-      const button = screen.getByRole('button', { name: 'Export CSV' })
-      button.focus()
-      rerender(<Toolbar onExport={() => {}} networks={[]} />)
-      expect(screen.getByRole('combobox', { name: /^Network/ })).toBeTruthy()
-      expect(screen.getByRole('button', { name: 'Export CSV' })).toBe(button)
-      expect(button).toHaveFocus()
-    },
-  )
+  it('keeps focus when the network menu arrives with the columns', () => {
+    narrowWindow(false)
+    const { rerender } = renderWithProviders(
+      <Toolbar onExport={() => {}} exportPending />,
+    )
+    const button = screen.getByRole('button', { name: 'Export CSV' })
+    button.focus()
+    rerender(<Toolbar onExport={() => {}} networks={[]} />)
+    expect(screen.getByRole('combobox', { name: /^Network/ })).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Export CSV' })).toBe(button)
+    expect(button).toHaveFocus()
+  })
 
   it('waits, and says so, while an export runs, keeping focus', async () => {
     narrowWindow(false)
@@ -231,168 +266,5 @@ describe('RegistryToolbar: Export CSV', () => {
     // Waiting for the list is not an export running.
     expect(button).not.toHaveAttribute('aria-busy', 'true')
     expect(button).not.toBeDisabled()
-  })
-})
-
-/*
- * The controls' widths as a browser lays them out, by their place in the
- * bar: search, status, network, export, the space, switch, sort, layout.
- * jsdom lays nothing out, so the toolbar's measure reads these.
- */
-const layOut = (barWidth: number, widths: number[], cutValue = 0) => {
-  const widthOf = (el: HTMLElement) => {
-    if (el.getAttribute('role') === 'region') return barWidth
-    const bar = el.parentElement
-    if (bar?.getAttribute('role') !== 'region') return 0
-    return widths[[...bar.children].indexOf(el)] ?? 0
-  }
-  vi.spyOn(HTMLElement.prototype, 'offsetWidth', 'get').mockImplementation(
-    function (this: HTMLElement) {
-      return widthOf(this)
-    },
-  )
-  vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(
-    function (this: HTMLElement) {
-      return { width: widthOf(this) } as DOMRect
-    },
-  )
-  // Each menu's value 100px wide, the status menu's cut short by
-  // `cutValue` pixels.
-  vi.spyOn(HTMLElement.prototype, 'scrollWidth', 'get').mockImplementation(
-    function (this: HTMLElement) {
-      if (this.dataset.part !== 'value') return 0
-      const status = this.closest('[aria-label^="Status"]')
-      return 100 + (status ? cutValue : 0)
-    },
-  )
-  vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockImplementation(
-    function (this: HTMLElement) {
-      return this.dataset.part === 'value' ? 100 : 0
-    },
-  )
-}
-
-const lines = () =>
-  screen.getByRole('region', { name: 'Filters' }).getAttribute('data-lines')
-
-describe('RegistryToolbar: how many lines', () => {
-  afterEach(() => vi.restoreAllMocks())
-
-  // Kleros Tokens' controls, as laid out at 1440px: search (its least is
-  // counted), status, network, export, the space, switch, sort, layout.
-  const controls = (status: number, network = 124) => [
-    0,
-    status,
-    network,
-    119,
-    0,
-    184,
-    151,
-    175,
-  ]
-
-  it('takes one line where every control fits whole, the search at 220px', () => {
-    narrowWindow(false)
-    // 220 + 112 + 124 + 119 + 184 + 151 + 175 and seven gaps: 1155px.
-    layOut(1232, controls(112))
-    renderWithProviders(<Toolbar networks={[]} onExport={() => {}} />)
-    expect(lines()).toBe('1')
-  })
-
-  it('takes two lines rather than cut a long choice short', () => {
-    narrowWindow(false)
-    layOut(1232, controls(112))
-    const { rerender } = renderWithProviders(
-      <Toolbar networks={[]} onExport={() => {}} />,
-    )
-    expect(lines()).toBe('1')
-    // "Challenged submissions": 1305px, more than the line.
-    layOut(1232, controls(262))
-    rerender(
-      <Toolbar
-        networks={[]}
-        onExport={() => {}}
-        status="challengedSubmissions"
-      />,
-    )
-    expect(lines()).toBe('2')
-  })
-
-  it('counts a menu that more lines cut short at its full width, so it stays', () => {
-    narrowWindow(false)
-    // On two lines of a narrower bar the status menu is 150px, its value
-    // short by 112px: 262px whole, which one line of 1240px cannot hold.
-    layOut(1240, controls(150), 112)
-    renderWithProviders(
-      <Toolbar
-        networks={[]}
-        onExport={() => {}}
-        status="challengedSubmissions"
-      />,
-    )
-    expect(lines()).toBe('2')
-  })
-
-  it('puts the search on a line of its own where the filters need it, on a narrow tablet', () => {
-    narrowWindow(false)
-    // 721px: the filters' line would leave the search under 220px.
-    layOut(689, controls(262, 236))
-    renderWithProviders(
-      <Toolbar
-        networks={['eip155:56']}
-        onExport={() => {}}
-        status="challengedSubmissions"
-      />,
-    )
-    expect(lines()).toBe('3')
-  })
-
-  it('keeps three lines until the bar is laid out', () => {
-    narrowWindow(false)
-    layOut(0, controls(112))
-    renderWithProviders(<Toolbar networks={[]} onExport={() => {}} />)
-    expect(lines()).toBe('3')
-  })
-
-  it('counts no lines on a phone, whose lines follow the page order', () => {
-    narrowWindow(true)
-    layOut(358, controls(112))
-    renderWithProviders(<Toolbar networks={[]} onExport={() => {}} />)
-    expect(lines()).toBeNull()
-  })
-
-  it('holds its lines while a menu is open, and settles once it closes', async () => {
-    const user = userEvent.setup()
-    narrowWindow(false)
-    layOut(1232, controls(112))
-    const { rerender } = renderWithProviders(
-      <Toolbar networks={[]} onExport={() => {}} />,
-    )
-    expect(lines()).toBe('1')
-    await user.click(screen.getByRole('combobox', { name: /^Network/ }))
-    // A network ticked in the open menu: "Ethereum Mainnet" would want a
-    // second line (1269px), which would move the menu from its panel.
-    layOut(1232, controls(112, 238))
-    rerender(<Toolbar networks={['eip155:1']} onExport={() => {}} />)
-    expect(screen.getByRole('listbox')).toBeInTheDocument()
-    expect(lines()).toBe('1')
-    await user.keyboard('{Escape}')
-    expect(screen.queryByRole('listbox')).not.toBeInTheDocument()
-    await waitFor(() => expect(lines()).toBe('2'))
-  })
-
-  it('counts its lines again, a menu open or not, when its own width changes', async () => {
-    const user = userEvent.setup()
-    narrowWindow(false)
-    layOut(1232, controls(112))
-    const { rerender } = renderWithProviders(
-      <Toolbar networks={[]} onExport={() => {}} />,
-    )
-    await user.click(screen.getByRole('combobox', { name: /^Status/ }))
-    // A narrower window: 1155px of controls on a 1100px bar.
-    layOut(1100, controls(112))
-    rerender(<Toolbar networks={[]} onExport={() => {}} />)
-    expect(screen.getByRole('listbox')).toBeInTheDocument()
-    expect(lines()).toBe('2')
   })
 })

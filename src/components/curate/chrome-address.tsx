@@ -343,6 +343,7 @@ export const ChromeAddress = ({
   invalid = false,
   whole = false,
   copyValue,
+  copyLabel,
 }: {
   /** The full value: the link title and what the copy button copies. */
   address: string
@@ -355,6 +356,8 @@ export const ChromeAddress = ({
   /** Every character, wrapping where it must, with both controls in view. */
   whole?: boolean
   copyValue?: string
+  /** What the copy button is called, where the value is no address. */
+  copyLabel?: string
 }) => {
   const shown = display ?? address
   // An already-shortened address is never cut again: a dense table scrolls
@@ -382,7 +385,7 @@ export const ChromeAddress = ({
           <span>{shown}</span>
         </Anchor>
       )}
-      <CopyValue value={copyValue ?? address} />
+      <CopyValue value={copyValue ?? address} label={copyLabel} />
     </AddressWrap>
   )
 }

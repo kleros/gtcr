@@ -56,10 +56,14 @@ const Whole = styled.span`
   font-family: var(--font-sans);
 `
 
-const RichAddress: React.FC<{ crude: string; whole?: boolean }> = ({
-  crude,
-  whole = false,
-}) => {
+/** The longest address a table's one line takes in full (Solana's 44). */
+const LINE_LENGTH = 44
+
+const RichAddress: React.FC<{
+  crude: string
+  whole?: boolean
+  line?: boolean
+}> = ({ crude, whole = false, line = false }) => {
   const richAddress = parseRichAddress(crude)
   if (richAddress === null)
     return (
@@ -70,7 +74,10 @@ const RichAddress: React.FC<{ crude: string; whole?: boolean }> = ({
     )
 
   const { address, reference, link, passedTest } = richAddress
-  const display = whole ? address : truncateMiddle(address, 6, 4)
+  const display =
+    whole || (line && address.length <= LINE_LENGTH)
+      ? address
+      : truncateMiddle(address, 6, 4)
   if (!passedTest)
     return (
       <Tooltip title="This address is not valid">

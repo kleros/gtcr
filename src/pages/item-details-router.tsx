@@ -8,7 +8,7 @@ import useCheckStandardCurate from 'hooks/use-check-standard-curate'
 import useUrlChainId from 'hooks/use-url-chain-id'
 import { useAttachmentPlace } from 'hooks/use-attachment'
 import { policyKindOf, usePolicyHistory } from 'hooks/use-policy-history'
-import Loading from 'components/loading'
+import { EntryPageSkeleton } from 'components/curate/page-skeletons'
 import ErrorPage from 'pages/error-page'
 import ClassicRetired from 'pages/classic-retired'
 import AttachmentDisplay from 'components/attachment-display'
@@ -126,7 +126,7 @@ const ItemDetailsRouter = () => {
     </>
   )
 
-  if (checking) return withViewer(<Loading />)
+  if (checking) return withViewer(<EntryPageSkeleton />)
 
   if (error)
     return withViewer(
@@ -149,7 +149,7 @@ const ItemDetailsRouter = () => {
 
   if (isStandardCurate)
     return withViewer(
-      <Suspense fallback={<Loading />}>
+      <Suspense fallback={<EntryPageSkeleton />}>
         <StandardTCRViewProvider tcrAddress={tcrAddress}>
           <StandardItemDetails search={search} itemID={itemID} />
         </StandardTCRViewProvider>
@@ -161,7 +161,7 @@ const ItemDetailsRouter = () => {
     )
   if (isPermanentCurate)
     return withViewer(
-      <Suspense fallback={<Loading />}>
+      <Suspense fallback={<EntryPageSkeleton />}>
         <PermanentItemDetails search={search} itemID={itemID} />
       </Suspense>,
     )

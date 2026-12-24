@@ -20,12 +20,12 @@ import { PERMANENT_DISPUTED_BEFORE_QUERY } from 'utils/graphql/permanent-items'
 import {
   P_FILTER_KEYS,
   searchStrToFilterObjPermanent,
-  selectStatusFilter,
   updateStandardFilter,
 } from 'utils/filters'
 import { parseIpfs, storedFileUrl } from 'utils/ipfs-parse'
 import { sanitizeMetaEvidence } from 'utils/meta-evidence-guard'
 import {
+  asSentence,
   capitalizeFirstLetter,
   jurorsAndCourtIDFromExtraData,
 } from 'utils/string'
@@ -49,14 +49,19 @@ import { Pagination } from 'components/ui'
 import {
   courtPhrase,
   RegistryHeader,
+  type RegistryFact,
   type RegistryParameter,
-  type RegistryStat,
 } from 'components/curate/registry-header'
 import {
   RegistryToolbar,
   scrollToToolbar,
-  type FilterChip,
 } from 'components/curate/registry-toolbar'
+import { ViewTabs } from 'components/curate/view-tabs'
+import {
+  viewOf,
+  withFilters,
+  type ListView,
+} from 'components/curate/list-views'
 import {
   EntryList,
   tableColumns,
@@ -84,10 +89,7 @@ import {
   useStakeSummary,
 } from 'components/curate/registry-stake-summary'
 import { RegistryListSkeleton } from 'components/curate/registry-standard-states'
-import {
-  REGISTRY_LAYOUT_OPTIONS,
-  useRegistryLayout,
-} from 'components/curate/registry-shared-layout'
+import { useRegistryLayout } from 'components/curate/registry-shared-layout'
 import { useRegistryVerified } from 'components/curate/registry-shared-verified'
 import {
   listHasNetworks,
@@ -102,14 +104,14 @@ import {
 } from 'components/curate/registry-shared-search'
 import ErrorPage from '../error-page'
 import { LIST_LOAD_FAILED } from '../error-page/copy'
+import { stakeSettledAt } from './settled'
 
 /*
- * Stake Curate registry page. The registry is read first (its periods and
- * multipliers are needed to derive statuses), then the items for the current
- * filters and page, and a summary of every entry for the counts and the
- * challenge figures. The UI is RegistryHeader (identity, action, "Update
- * list parameters" for the list's governor alone, figures, the two gauges,
- * parameters, explainer), RegistryToolbar, EntryList and Pagination.
+ * A Stake list's page. The list is read first (its periods and multipliers
+ * are needed to derive statuses), then the entries for the current view and
+ * page, and a summary of every entry for the counts and the challenge
+ * figures. The page itself is drawn as a Standard list's is: the header, the
+ * tabs with their counts, what narrows and orders the entries, the entries.
  */
 
 const NSFW_FILTER_KEY = 'NSFW_FILTER_KEY'
@@ -258,6 +260,10 @@ const Notice = styled.div`
   margin-bottom: 12px;
 `
 
+const Views = styled.div`
+  margin-top: 18px;
+`
+
 const Entries = styled.section`
   min-width: 0;
 `
@@ -349,7 +355,8 @@ const StakeRegistry = () => {
   const { graphqlBatcher } = useGraphqlBatcher()
   const library = useEthersProvider({ chainId: chainId ?? undefined })
   const nativeCurrency = useNativeCurrency()
-  const [layout, setLayout] = useRegistryLayout('registry-entries')
+  const { layout, setLayout, layoutOptions } =
+    useRegistryLayout('registry-entries')
   // The pager sits at the foot of the list: a new page starts at its top.
   const toolbarRef = useRef<HTMLDivElement>(null)
   const trust = useRegistryVerified(chainId, tcrAddress)
@@ -684,11 +691,7 @@ const StakeRegistry = () => {
   const itemNamePlural = metadata?.itemNamePlural || `${itemName}s`
   const policyURI = metadata?.policyURI
 
-  const normalizedDescription = metadata?.description
-    ? metadata.description.endsWith('.')
-      ? metadata.description
-      : `${metadata.description}.`
-    : ''
+  const normalizedDescription = asSentence(metadata?.description)
   const description = capitalizeFirstLetter(normalizedDescription)
   const descriptionNode = description
     ? withTermsLink(description, tcrAddress)
@@ -727,20 +730,22 @@ const StakeRegistry = () => {
           status?.code !== undefined &&
           HIDDEN_STATUSES.has(status.code)
         const onList = status ? status.tone !== 'off' : true
+        const stake =
+          onList && item.stake && tokenReady
+            ? `${formatToken(item.stake, tokenDecimals)} ${tokenSymbol}`
+            : ''
         return {
           id: item.itemID,
           href: `/tcr/${chainId}/${tcrAddress}/${item.itemID}`,
-          fields: [
-            ...itemFields(item),
-            {
-              ...stakeColumn,
-              value:
-                onList && item.stake && tokenReady
-                  ? `${formatToken(item.stake, tokenDecimals)} ${tokenSymbol}`
-                  : '',
-            },
-          ],
-          status,
+          fields: [...itemFields(item), { ...stakeColumn, value: stake }],
+          note:
+            stake && stakeColumn.label
+              ? { column: stakeColumn.label, text: `${stake} locked` }
+              : undefined,
+          status: status && {
+            ...status,
+            since: stakeSettledAt(item, status.code, registry ?? {}),
+          },
           hidden,
           onReveal: hidden ? () => reveal(item.itemID) : undefined,
         }
@@ -766,75 +771,60 @@ const StakeRegistry = () => {
     [baseColumns, stakeColumn],
   )
 
-  // The status menu (round 6) carries the counts, as the Standard page's
-  // does, once they are settled and trusted (undefined otherwise).
   // The counts do not split by network: none while networks are chosen.
-  const chipCount = (value?: number) =>
+  const viewCount = (value?: number) =>
     countsReady && !networkKey ? value : undefined
-  const chips: FilterChip[] = [
+  const views: ListView[] = [
+    { key: 'all', label: 'All', filters: [], count: viewCount(counts.total) },
     {
-      // Every entry on the list, the disputed ones included: the same
-      // "Listed" figure the header and Browse print, so the word means one
-      // thing on the page.
-      key: P_FILTER_KEYS.REGISTERED,
+      // Every entry on the list, the disputed ones included: the same figure
+      // Browse prints, so the word means one thing everywhere.
+      key: 'listed',
       label: 'Listed',
-      count: chipCount(onListCount),
+      filters: [P_FILTER_KEYS.REGISTERED],
+      count: viewCount(onListCount),
       tone: 'registered',
-      checked: !!registered,
     },
     {
-      key: P_FILTER_KEYS.DISPUTED,
-      label: 'Disputed now',
-      count: chipCount(counts.disputed),
+      key: 'court',
+      label: 'In court',
+      filters: [P_FILTER_KEYS.DISPUTED],
+      count: viewCount(counts.disputed),
       tone: 'contested',
-      checked: !!disputed,
+      hint: 'Challenged, and not settled yet',
     },
     {
-      // Withdrawn entries count here too, so it reads "Off the list"
-      // rather than "Removed".
-      key: P_FILTER_KEYS.ABSENT,
+      // Withdrawn entries count here too, so it reads "Off the list" rather
+      // than "Removed".
+      key: 'absent',
       label: 'Off the list',
-      count: chipCount(counts.absent),
+      filters: [P_FILTER_KEYS.ABSENT],
+      count: viewCount(counts.absent),
       tone: 'off',
-      checked: !!absent,
+      hint: 'Withdrawn, or removed after a challenge',
     },
     {
-      key: P_FILTER_KEYS.DISPUTED_BEFORE,
+      key: 'history',
       label: 'Previously disputed',
+      filters: [P_FILTER_KEYS.DISPUTED_BEFORE],
       hint: 'Every entry that has been challenged, whatever its status now',
-      led: true,
-      divider: true,
-      checked: !!disputedBefore,
     },
   ]
-  const setStatus = (value: string) =>
-    navigate({
-      search: selectStatusFilter({
-        prevQuery: search,
-        keys: chips.map((chip) => chip.key),
-        value,
-      }),
-    })
+  const {
+    view,
+    filters: statusFilters,
+    mixed,
+  } = viewOf(views, (filter) => !!queryOptions[filter])
+  const searchOf = (target: ListView) =>
+    withFilters(search, views, target.filters)
 
-  // The menu shows one status, the first checked; an old link may carry
-  // several. The link is narrowed to that one, so the list agrees with it.
-  const checkedStatuses = chips.filter((chip) => chip.checked)
-  const shownStatus =
-    checkedStatuses.length > 1 ? checkedStatuses[0].key : undefined
-  const statusKeys = chips.map((chip) => chip.key).join(',')
+  // An old link may mix two views: it is narrowed to the first, so the tab
+  // and the entries agree.
+  const narrowed = mixed ? withFilters(search, views, statusFilters) : undefined
   useEffect(() => {
-    if (!shownStatus) return
-    navigate(
-      {
-        search: selectStatusFilter({
-          prevQuery: search,
-          keys: statusKeys.split(','),
-          value: shownStatus,
-        }),
-      },
-      { replace: true },
-    )
-  }, [shownStatus, statusKeys, search, navigate])
+    if (narrowed !== undefined)
+      navigate({ search: narrowed }, { replace: true })
+  }, [narrowed, navigate])
 
   const setFilter = (filter: string, checked: boolean) =>
     navigate({
@@ -902,24 +892,28 @@ const StakeRegistry = () => {
     ? `${court.numberOfJurors} juror${court.numberOfJurors === 1 ? '' : 's'}`
     : undefined
 
-  // RegistryHeader prints '—' (or a skeleton) for an undefined value.
-  const countValue = (value?: number) =>
-    countsReady && value !== undefined ? formatInt(value) : undefined
-
-  const stats: RegistryStat[] = [
-    { label: 'Entries', value: countValue(counts.total) },
-    { label: 'Listed', value: countValue(onListCount) },
-    { label: 'Disputed', value: countValue(counts.disputed) },
-    // Summed from every entry, so only with the whole list; the slot holds
-    // its place while the summary and the token's decimals load.
-    ...(fullSummary || summaryLoading
+  // What the header says that is not a count, each once it is known. The
+  // locked stake is summed from every entry, so only with the whole list.
+  const decided = summary
+    ? summary.challenges.removed + summary.challenges.kept
+    : 0
+  const facts: RegistryFact[] = [
+    ...(fullSummary && tokenReady && !fullSummary.locked.isZero()
       ? [
           {
             label: 'Locked stake',
-            value:
-              fullSummary && tokenReady
-                ? `${formatToken(fullSummary.locked.toString(), tokenDecimals)} ${tokenSymbol}`
-                : undefined,
+            value: `${formatToken(fullSummary.locked.toString(), tokenDecimals)} ${tokenSymbol}`,
+          },
+        ]
+      : []),
+    ...(!summaryFailed && summary && decided > 0
+      ? [
+          {
+            label: 'Challengers won',
+            value: `${formatInt(summary.challenges.removed)} of ${formatInt(decided)}`,
+            title: summary.partial
+              ? `Of the challenges decided among the latest ${formatInt(SUMMARY_CAP)} entries`
+              : 'Of the challenges the court has decided',
           },
         ]
       : []),
@@ -1017,11 +1011,6 @@ const StakeRegistry = () => {
         <CuratorAddress address={contractQuery.data.governor} />
       ) : undefined,
       hint: 'Can change the periods, the multipliers and the arbitration settings.',
-    },
-    {
-      label: 'Off the list',
-      value: countValue(counts.absent),
-      hint: `${capitalizeFirstLetter(itemNamePlural)} no longer on the list: withdrawn, or removed after a challenge.`,
     },
   ]
 
@@ -1155,9 +1144,7 @@ const StakeRegistry = () => {
     <Page>
       <RegistryHeader
         title={title}
-        // RegistryHeader types the description as a string; the terms link
-        // needs a node. React renders either, so the node goes through.
-        description={descriptionNode as string}
+        description={descriptionNode}
         logoURI={metadata?.logoURI}
         chainId={chainId}
         address={tcrAddress}
@@ -1165,7 +1152,6 @@ const StakeRegistry = () => {
         listOfLists={trust.listOfLists}
         kind="permanent"
         itemName={itemName}
-        itemNamePlural={itemNamePlural}
         primaryLabel={`Submit ${itemName}`}
         primaryAmount={primaryAmount}
         depositNote={
@@ -1179,27 +1165,7 @@ const StakeRegistry = () => {
         // The policy history reads Standard events only; on a
         // Stake list it would shimmer and then show nothing.
         policyUpdated={false}
-        stats={stats}
-        // The same figure the "Listed" stat above carries, as the list's
-        // first gauge: a Stake entry is listed from the moment it was
-        // submitted, so the word is "listed", never "registered".
-        registeredCount={countsReady ? onListCount : undefined}
-        totalCount={countsReady ? counts.total : undefined}
-        registeredLabel="Listed now"
-        // The second gauge: what the challenges did to the entries read. A
-        // capped read is a lower bound, and says what it was counted from.
-        challenges={
-          summaryFailed || !summary
-            ? undefined
-            : {
-                offList: summary.challenges.removed,
-                onList: summary.challenges.kept,
-                inCourt: summary.challenges.open,
-                scope: summary.partial
-                  ? `the latest ${formatInt(SUMMARY_CAP)} entries`
-                  : undefined,
-              }
-        }
+        facts={facts}
         parameters={parameters}
         explainerId={`registry-stake-${tcrAddress.toLowerCase()}`}
         explainerHeading="A stake backs every entry. Spot a bad one and it is yours."
@@ -1229,13 +1195,18 @@ const StakeRegistry = () => {
         }
       />
 
-      <div ref={toolbarRef}>
+      <Views ref={toolbarRef}>
+        <ViewTabs views={views} current={view.key} searchOf={searchOf} />
         <RegistryToolbar
           search={itemSearch}
           onSearch={setItemSearch}
-          placeholder={`Search ${itemNamePlural}`}
-          chips={chips}
-          onStatusChange={setStatus}
+          // The search reads the page on screen: on a longer list it says so.
+          placeholder={
+            (toolbarTotal ?? 0) > ITEMS_PER_PAGE
+              ? 'Search this page'
+              : `Search ${itemNamePlural}`
+          }
+          found={countUnknown ? undefined : entries.length}
           networks={hasNetworks ? networks : undefined}
           onNetworkToggle={(key) =>
             navigate({ search: withNetworkToggled(search, key) })
@@ -1246,12 +1217,10 @@ const StakeRegistry = () => {
           }
           layout={layout}
           onLayoutChange={setLayout}
-          layoutOptions={REGISTRY_LAYOUT_OPTIONS}
+          layoutOptions={layoutOptions}
           nsfwFilter={nsfwFilterOn}
           onNsfwChange={toggleNsfwFilter}
-          shown={countUnknown ? undefined : entries.length}
-          total={countUnknown ? undefined : toolbarTotal}
-          totalCapped={fullPageFloor !== undefined}
+          sensitiveHint={`Disputed, rejected and removed ${itemNamePlural} stay covered until you open them.`}
           // From the first paint, so the export is not added beside the
           // filters when the list arrives; it waits for the list's name and
           // for its columns, or their first failed read (the page's own
@@ -1265,7 +1234,7 @@ const StakeRegistry = () => {
               columnsQuery.failureCount === 0)
           }
         />
-      </div>
+      </Views>
 
       {columnsQuery.isError && (
         <Notice role="status">
