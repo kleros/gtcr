@@ -144,10 +144,14 @@ const ItemActionButton = ({
       aria-disabled={isDisabled}
       title={disabled ? blocker : undefined}
     >
-      {loading
-        ? (loadingLabel ?? 'Waiting for your wallet…')
-        : itemActionLabel(statusCode, itemName)}
-      {!loading && amount ? <span>· {amount}</span> : null}
+      {loading ? (
+        (loadingLabel ?? 'Waiting for your wallet…')
+      ) : (
+        <span>
+          {itemActionLabel(statusCode, itemName)}
+          {amount && ` · ${amount}`}
+        </span>
+      )}
     </Button>
   )
 }

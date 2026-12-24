@@ -11,7 +11,7 @@ import {
   Button,
   ButtonAnchor,
   ButtonLink,
-  ChainChip,
+  ChainLabel,
   Label,
   Page,
   Small,
@@ -576,8 +576,8 @@ const Guide = () => {
                 </dt>
                 <dd>
                   <b>
-                    <ChainChip chainId={NETWORKS.ethereum} size="sm" />
-                    <ChainChip chainId={NETWORKS.gnosis} size="sm" />
+                    <ChainLabel chainId={NETWORKS.ethereum} />
+                    <ChainLabel chainId={NETWORKS.gnosis} />
                   </b>
                   <span>
                     Plus the Sepolia testnet. Paid in the chain’s currency: ETH

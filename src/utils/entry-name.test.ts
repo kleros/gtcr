@@ -91,6 +91,7 @@ describe('describeEntry', () => {
       text: '0x99A0…86fC',
       value: ADDRESS,
       network: 'Base',
+      networkId: 'eip155:8453',
     })
     expect(line?.picture).toBe('/ipfs/Qm/logo.png')
     expect(line?.fields).toContain('Name: USD Coin')

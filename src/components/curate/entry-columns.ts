@@ -1,5 +1,5 @@
 import { ItemTypes } from '@kleros/gtcr-encoder'
-import { chainOfId } from 'utils/rich-address'
+import { chainOfId, shortNetworkName } from 'utils/rich-address'
 import { displayableValue } from 'utils/display-value'
 import type { V2Field } from './v2'
 
@@ -45,13 +45,13 @@ const textOf = (value: unknown): string => {
 }
 
 /* The least each kind of column takes, its padding included. An address is
-   counted with its network's label. */
+   counted with its network's logo. */
 const LEAST: Record<ColumnKind, number> = {
   image: 88,
   list: 260,
   address: 204,
   hash: 188,
-  chain: 200,
+  chain: 164,
   number: 124,
   words: 170,
 }
@@ -65,11 +65,13 @@ export const NAME_LINES = 4
 const WRAPPED = 0.9
 const OPEN_LIST = 124
 const OPEN = 52
-/** A network's label, a whole address and its two controls. */
+/** A network's logo, a whole address and its two controls. */
 const WHOLE_ADDRESS = 420
 /** A character of a row's text, a little generous, and a cell's padding. */
 const CHARACTER = 7.4
 const PADDING = 32
+/** The logo before a network's name, the space after it, and the padding. */
+const CHAIN_MARK = 62
 /** The status is set smaller, after a dot; its column keeps to these. */
 const STATUS_CHARACTER = 6.7
 const STATUS_DOT = 16
@@ -115,10 +117,22 @@ export const planColumn = (
   const type = typeOf(column)
   const kind = KINDS[type] ?? 'words'
   if (type === BARE) return of('address', BARE_ADDRESS)
-  if (kind === 'number')
-    return of(
-      said.some((value) => chainOfId(column.label, value)) ? 'chain' : 'number',
-    )
+  if (kind === 'number') {
+    // "Avalanche 43114": as wide as the longest of the networks shown.
+    const named = said.flatMap((value) => {
+      const chain = chainOfId(column.label, value)
+      return chain ? [`${shortNetworkName(chain.name)} ${chain.id}`.length] : []
+    })
+    return named.length > 0
+      ? of(
+          'chain',
+          Math.max(
+            LEAST.chain,
+            Math.ceil(Math.max(...named) * STATUS_CHARACTER) + CHAIN_MARK,
+          ),
+        )
+      : of('number')
+  }
   if (kind !== 'words') return of(kind)
   // Anyone can type anything into a text column: most of it decides.
   if (said.filter(isHashText).length > said.length / 2) return of('hash')

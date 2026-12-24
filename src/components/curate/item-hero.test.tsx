@@ -117,7 +117,7 @@ describe('an address on the entry’s own page', () => {
 
   it('names its network under it', () => {
     renderWithProviders(<FieldValue field={rich} detailed />)
-    expect(screen.getByText('Base Mainnet')).toBeVisible()
+    expect(screen.getByText('Base')).toBeVisible()
   })
 
   it('is shortened anywhere else', () => {

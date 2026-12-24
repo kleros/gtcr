@@ -15,7 +15,7 @@ import {
   Button,
   ButtonAnchor,
   ButtonLink,
-  ChainChip,
+  ChainLabel,
   Label,
   SkeletonBlock,
   Surface,
@@ -153,11 +153,11 @@ const Title = styled.h1`
   }
 `
 
-const Chips = styled.div`
+const Marks = styled.div`
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 6px;
+  gap: 4px 14px;
 `
 
 /* The trust mark arrives with its data: it fades in rather than popping. */
@@ -357,13 +357,8 @@ const QuietButton = styled.button`
   ${quietLink}
 `
 
-/* Its own words, not the link's: never underlined. A phone leaves it out;
-   the policy opens under its own date. */
-const PolicyDate = styled.span`
-  && {
-    text-decoration: none;
-  }
-
+/* A phone leaves the date out; the policy opens under it. */
+const Updated = styled.span`
   @media (max-width: 560px) {
     display: none;
   }
@@ -660,9 +655,9 @@ export const RegistryHeader = ({
                 'List'
               ))}
           </Title>
-          <Chips>
-            {chainId && <ChainChip chainId={chainId} />}
-            <KindTag kind={kind} size="md" />
+          <Marks>
+            {chainId && <ChainLabel chainId={chainId} />}
+            <KindTag kind={kind} />
             {verified !== undefined && (
               <TrustSlot>
                 <TrustTag verified={verified} listOfLists={listOfLists} />
@@ -697,7 +692,7 @@ export const RegistryHeader = ({
                 </Address>
               )}
             </ContractLine>
-          </Chips>
+          </Marks>
         </Names>
         {description ? (
           <Description>{description}</Description>
@@ -767,12 +762,14 @@ export const RegistryHeader = ({
         {policyURI && onOpenPolicy && policyStored && (
           <QuietButton type="button" onClick={onOpenPolicy}>
             <CurateIcon name="policy" size={15} />
-            <span>Listing policy</span>
-            {policyUpdated && (
-              <PolicyDate>
-                <PolicyUpdatedBadge registryAddress={address} kind={kind} />
-              </PolicyDate>
-            )}
+            <span>
+              Listing policy
+              {policyUpdated && (
+                <Updated>
+                  <PolicyUpdatedBadge registryAddress={address} kind={kind} />
+                </Updated>
+              )}
+            </span>
           </QuietButton>
         )}
         <ParamsToggle

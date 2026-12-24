@@ -19,8 +19,7 @@ import Tooltip from 'components/ui/Tooltip'
  *   <VerifiedBadge />                      the seal alone, 16px, named
  *                                          "Kleros Verified" (role img)
  *   <VerifiedBadge size={14} />            12 to 24px: rows, cards, avatars
- *   <VerifiedBadge variant="pill" />       seal + "Kleros Verified", 24px
- *                                          tall, the chip row's height
+ *   <VerifiedBadge variant="named" />      the seal, then "Kleros Verified"
  *   tooltip                                true: the one-line explanation on
  *                                          hover and focus (the badge
  *                                          becomes a tab stop); a string
@@ -30,7 +29,7 @@ import Tooltip from 'components/ui/Tooltip'
  *   decorative                             seal only: hidden from assistive
  *                                          tech when "Kleros Verified" is
  *                                          already written next to it
- *   <CommunityTag />                       the quiet chip "Community"; takes
+ *   <CommunityTag />                       the word "Community", quiet; takes
  *                                          tooltip too
  *   <TrustTag verified listOfLists />      the right one of the two, or
  *                                          nothing while `verified` is
@@ -53,8 +52,8 @@ import Tooltip from 'components/ui/Tooltip'
  * mark hues: the first at the upper left, the second at the right, the third
  * underneath. White facet lines and a gradient edge finish it; the check
  * sits on the front facet in mark-ink over a mark-bottom keyline, so it
- * reads at 14px in every theme (12:1 or more). The pill is a chip with the
- * seal in it. Nothing here is a button: no hover state, no pointer.
+ * reads at 14px in every theme (12:1 or more). Nothing here is a button: no
+ * outline, no hover state, no pointer.
  */
 
 /* ---------- Wording ---------- */
@@ -259,44 +258,23 @@ const SealHost = styled.span`
   ${focusRing}
 `
 
-const tagType = `
-  font-family: var(--font-label);
-  font-size: 11px;
-  line-height: var(--lh-label);
-  font-weight: 500;
-  letter-spacing: 0.02em;
-  white-space: nowrap;
-`
-
-const Pill = styled.span`
+const Named = styled.span`
   display: inline-flex;
   flex: 0 0 auto;
   align-items: center;
-  gap: 5px;
-  height: 24px;
-  padding: 0 10px 0 4px;
-  border: 1px solid var(--color-border-strong);
-  border-radius: var(--radius-pill);
-  background: var(--glass);
+  gap: 6px;
+  border-radius: 4px;
   color: var(--color-text);
-  vertical-align: middle;
-  ${tagType}
+  font-size: var(--fs-small);
+  line-height: var(--lh-small);
+  font-weight: 500;
+  white-space: nowrap;
   ${focusRing}
-`
 
-const Quiet = styled.span`
-  display: inline-flex;
-  flex: 0 0 auto;
-  align-items: center;
-  height: 24px;
-  padding: 0 10px;
-  border: 1px solid var(--glass-border);
-  border-radius: var(--radius-pill);
-  background: var(--glass);
-  color: var(--color-muted);
-  vertical-align: middle;
-  ${tagType}
-  ${focusRing}
+  &[data-quiet] {
+    color: var(--color-muted);
+    font-weight: 400;
+  }
 `
 
 /* ---------- Components ---------- */
@@ -317,9 +295,9 @@ const withTip = (tip: string | null, node: React.ReactElement) =>
   tip ? <Tooltip title={<TipText>{tip}</TipText>}>{node}</Tooltip> : node
 
 export interface VerifiedBadgeProps {
-  /** "seal" (default): the gem alone; "pill": the gem and "Kleros Verified". */
-  variant?: 'seal' | 'pill'
-  /** The seal's size in px, 12 to 24 (16 by default); the pill's is 16. */
+  /** "seal" (default): the gem alone; "named": the gem and "Kleros Verified". */
+  variant?: 'seal' | 'named'
+  /** The seal's size in px, 12 to 24 (16 by default). */
   size?: number
   /** The list is itself a list of lists: its own explanation. */
   listOfLists?: boolean
@@ -345,13 +323,13 @@ export const VerifiedBadge = ({
   )
   const focusable = tip ? 0 : undefined
 
-  if (variant === 'pill')
+  if (variant === 'named')
     return withTip(
       tip,
-      <Pill className={className} tabIndex={focusable}>
+      <Named className={className} tabIndex={focusable}>
         <Seal size={16} />
         {VERIFIED_LABEL}
-      </Pill>,
+      </Named>,
     )
 
   const hidden = decorative && !tip
@@ -369,7 +347,7 @@ export const VerifiedBadge = ({
   )
 }
 
-/** The quiet counterpart: "Community", in the chip style. */
+/** The quiet counterpart: the word "Community". */
 export const CommunityTag = ({
   tooltip,
   className,
@@ -381,14 +359,14 @@ export const CommunityTag = ({
   const tip = explanationFor(tooltip, COMMUNITY_EXPLANATION)
   return withTip(
     tip,
-    <Quiet className={className} tabIndex={tip ? 0 : undefined}>
+    <Named className={className} data-quiet="" tabIndex={tip ? 0 : undefined}>
       {COMMUNITY_LABEL}
-    </Quiet>,
+    </Named>,
   )
 }
 
 /**
- * The trust mark for one list: the Verified pill, the Community tag, or
+ * The trust mark for one list: the seal and its name, "Community", or
  * nothing while `verified` is unknown (loading, or the indexer failed).
  */
 export const TrustTag = ({
@@ -402,7 +380,11 @@ export const TrustTag = ({
 }) => {
   if (verified === undefined) return null
   return verified ? (
-    <VerifiedBadge variant="pill" listOfLists={listOfLists} tooltip={tooltip} />
+    <VerifiedBadge
+      variant="named"
+      listOfLists={listOfLists}
+      tooltip={tooltip}
+    />
   ) : (
     <CommunityTag tooltip={tooltip} />
   )

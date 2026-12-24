@@ -9,11 +9,12 @@ import { ImageNotPreviewedLabel } from 'components/image-not-previewed'
 import { asSentence } from 'utils/string'
 import { normalizeDecimalInput } from 'utils/decimal-input'
 import {
+  networkIdOf,
   parseRichAddress,
   references,
   richAddressFromLink,
-  type Reference,
 } from 'utils/rich-address'
+import NetworkLogo from 'components/network-logo'
 import { Button } from 'components/curate/primitives'
 import { CurateIcon } from 'components/curate/icons'
 import {
@@ -49,10 +50,8 @@ const IMAGE_TYPES = new Set([
 const integer = new Intl.NumberFormat('en-US')
 const IMAGE_MAX_MB = 2
 const FILE_MAX_MB = 4
-const chainKeyOf = (reference: Reference) =>
-  `${reference.namespaceId}:${reference.id}`
 const chainOptions = references.filter((reference) => !reference.deprecated)
-const CHAIN_KEYS = references.map(chainKeyOf)
+const CHAIN_KEYS = references.map(networkIdOf)
 const DEFAULT_CHAIN_KEY = CHAIN_KEYS[0]
 
 /**
@@ -759,8 +758,10 @@ const RichAddressField = ({
         >
           {chainOptions.map((reference) => (
             <Select.Option
-              key={chainKeyOf(reference)}
-              value={chainKeyOf(reference)}
+              key={networkIdOf(reference)}
+              value={networkIdOf(reference)}
+              icon={<NetworkLogo network={networkIdOf(reference)} size={18} />}
+              keywords={`${reference.aka ?? ''} ${reference.id}`}
             >
               {reference.name}
             </Select.Option>

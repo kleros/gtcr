@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import styled from 'styled-components'
-import { Link, useNavigate } from 'react-router-dom'
+import { useNavigate } from 'react-router-dom'
 import { useDebounce } from 'use-debounce'
 import { ethers } from 'ethers'
 import { useWeb3Context } from 'hooks/use-web3-context'
@@ -23,9 +23,10 @@ import {
 } from 'config/tcr-addresses'
 import { CurateIcon } from 'components/curate/icons'
 import { Explainer } from 'components/curate/explainer'
+import ChainLogo from 'components/chain-logo'
 import {
-  ChainChip,
-  Chip,
+  ButtonLink,
+  ChainLabel,
   Data,
   EmptyState,
   Label,
@@ -38,6 +39,7 @@ import {
   Stack,
   Statement,
   Surface,
+  Tag,
   truncateMiddle,
 } from 'components/curate/primitives'
 import {
@@ -456,12 +458,6 @@ const ChainLinks = styled.div`
   gap: 8px;
 `
 
-const ChainLink = styled(Link)`
-  display: inline-flex;
-  border-radius: var(--radius-pill);
-  text-decoration: none;
-`
-
 /* ---------- Previous deployments ---------- */
 
 /** One list deployed from this browser: logo, title and address, linking to the list. */
@@ -621,7 +617,7 @@ const FactoryPermanentPage = () => {
           <Row $gap={10} $wrap>
             <Label $tone="faint">Launch a list</Label>
             {factoryChainId !== undefined && (
-              <ChainChip chainId={factoryChainId} size="sm" />
+              <ChainLabel chainId={factoryChainId} />
             )}
           </Row>
           <Statement>Create a Stake list</Statement>
@@ -696,13 +692,16 @@ const FactoryPermanentPage = () => {
               action={
                 <ChainLinks>
                   {SUPPORTED_CHAINS.map((chainId) => (
-                    <ChainLink
+                    <ButtonLink
                       key={chainId}
                       to={`/factory-permanent/${chainId}`}
                       aria-label={`Create a Stake list on ${chainNameOf(chainId)}`}
+                      $variant="secondary"
+                      $size="sm"
                     >
-                      <ChainChip chainId={chainId} />
-                    </ChainLink>
+                      <ChainLogo chainId={chainId} size={16} />
+                      {chainNameOf(chainId)}
+                    </ButtonLink>
                   ))}
                 </ChainLinks>
               }
@@ -798,7 +797,7 @@ const FactoryPermanentPage = () => {
             <h2>
               Your deployments
               {previousDeployments.length > 0 && (
-                <Chip>{previousDeployments.length}</Chip>
+                <Tag>{previousDeployments.length}</Tag>
               )}
             </h2>
             <Small $faint>

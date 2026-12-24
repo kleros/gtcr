@@ -4,6 +4,7 @@ import type { ListLayout } from 'hooks/use-stored-layout'
 import Popover from 'components/ui/Popover'
 import Switch from 'components/ui/Switch'
 import { quietButton } from 'components/ui/kit-styles'
+import NetworkLogo from 'components/network-logo'
 import { useMediaQuery } from 'pages/guide/hooks'
 import {
   SegmentedControl,
@@ -161,6 +162,7 @@ const NETWORK_MENU: SelectMenuOption<string>[] = [
   ...NETWORK_OPTIONS.map((option, index) => ({
     value: option.key,
     label: option.name,
+    icon: <NetworkLogo network={option.key} size={18} />,
     divider: index === 0,
   })),
 ]

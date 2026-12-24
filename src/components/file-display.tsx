@@ -92,7 +92,7 @@ const Kind = styled.span`
   font-size: 10px;
   line-height: 1;
   font-weight: 600;
-  letter-spacing: var(--tracking-label);
+  letter-spacing: 0.02em;
   text-transform: uppercase;
 `
 

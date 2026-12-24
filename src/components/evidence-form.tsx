@@ -822,9 +822,8 @@ const EvidenceForm = ({
                   onClick={() => inputRef.current?.click()}
                 >
                   <PaperclipIcon />
-                  Attach a file
                   <span>
-                    <span aria-hidden>· </span>up to {sizeLabel}
+                    Attach a file<span aria-hidden> ·</span> up to {sizeLabel}
                   </span>
                 </Attach>
               )}

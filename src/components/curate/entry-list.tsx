@@ -17,7 +17,8 @@ import {
   type EntryLine,
   type EntryProp,
 } from 'utils/entry-name'
-import { chainOfId, shortNetworkName } from 'utils/rich-address'
+import { chainOfId, networkIdOf, shortNetworkName } from 'utils/rich-address'
+import { NetworkName } from 'components/network-logo'
 import { useMediaQuery } from 'pages/guide/hooks'
 import DisplaySelector from 'components/display-selector'
 import { parseIpfs } from 'utils/ipfs-parse'
@@ -385,7 +386,7 @@ const FieldValue = ({
 
 /* A number that names a network, by its name; the number stays beside it. */
 const ChainName = styled.span`
-  > span {
+  > span + span {
     margin-left: 7px;
     color: var(--color-faint);
     font-size: var(--fs-small);
@@ -414,7 +415,11 @@ const ColumnValue = ({
   if (chain)
     return (
       <ChainName>
-        {shortNetworkName(chain.name)}
+        <NetworkName
+          network={networkIdOf(chain)}
+          name={shortNetworkName(chain.name)}
+          size={16}
+        />
         <span>{chain.id}</span>
       </ChainName>
     )
@@ -1304,13 +1309,17 @@ const underName = (
   columns: V2Field[],
 ): React.ReactNode[] => {
   const note = entry.note ? [entry.note.text] : []
+  const at = line?.address ?? line?.name
+  const network = at?.network && (
+    <NetworkName key="network" network={at.networkId} name={at.network} />
+  )
   if (line?.address)
     return [
+      ...(network ? [network] : []),
       <code key="address">{line.address.text}</code>,
-      ...(line.address.network ? [line.address.network] : []),
       ...note,
     ]
-  if (line?.name?.network) return [line.name.network, ...note]
+  if (network) return [network, ...note]
   const name = line?.name?.text.toLowerCase() ?? ''
   const others = columns.flatMap((column): React.ReactNode[] => {
     if (column.label === entry.note?.column) return []
@@ -1325,7 +1334,17 @@ const underName = (
     if (/^(0x)?[0-9a-f]{20,}$/i.test(text))
       return [<code key={column.label}>{truncateMiddle(text, 6, 4)}</code>]
     const chain = chainOfId(column.label, text)
-    return [chain ? shortNetworkName(chain.name) : text]
+    return [
+      chain ? (
+        <NetworkName
+          key={column.label}
+          network={networkIdOf(chain)}
+          name={shortNetworkName(chain.name)}
+        />
+      ) : (
+        text
+      ),
+    ]
   })
   return [...others.slice(0, 2), ...note]
 }

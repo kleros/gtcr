@@ -34,7 +34,7 @@ describe('checkSubject', () => {
   it('reads a plain address on the list’s own chain', () => {
     expect(
       checkSubject([{ type: 'address', value: ADDRESS }], 100),
-    ).toMatchObject({ address: ADDRESS, chainId: 100, network: 'Gnosis Chain' })
+    ).toMatchObject({ address: ADDRESS, chainId: 100, network: 'Gnosis' })
   })
 
   it('names a network it cannot read, and says it cannot', () => {

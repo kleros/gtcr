@@ -94,6 +94,12 @@ const SelectValue = styled.span`
   white-space: nowrap;
 `
 
+const ValueIcon = styled.span`
+  display: inline-flex;
+  margin-right: 8px;
+  vertical-align: text-bottom;
+`
+
 const Placeholder = styled.span`
   color: var(--color-faint);
 `
@@ -207,6 +213,10 @@ const EmptyOption = styled.div`
 interface OptionProps {
   value: string | number
   disabled?: boolean
+  /** Stands before the label, in the list and in the field. */
+  icon?: React.ReactElement
+  /** Other words the search box finds the option by. */
+  keywords?: string
   children?: React.ReactNode
 }
 
@@ -246,11 +256,10 @@ interface SelectComponent extends React.FC<SelectProps> {
   Option: React.FC<OptionProps>
 }
 
-type ParsedOption = {
-  value: string | number
-  label: React.ReactNode
-  disabled?: boolean
-}
+type ParsedOption = Pick<
+  OptionProps,
+  'value' | 'disabled' | 'icon' | 'keywords'
+> & { label: React.ReactNode }
 
 const Select: SelectComponent = ({
   value,
@@ -316,6 +325,8 @@ const Select: SelectComponent = ({
       opts.push({
         value: element.props.value,
         label: element.props.children,
+        icon: element.props.icon,
+        keywords: element.props.keywords,
         disabled: element.props.disabled,
       })
     })
@@ -329,7 +340,9 @@ const Select: SelectComponent = ({
     return options.filter((opt) => {
       const label =
         typeof opt.label === 'string' ? opt.label : String(opt.value)
-      return label.toLowerCase().includes(lowerSearch)
+      return `${label} ${opt.keywords ?? ''}`
+        .toLowerCase()
+        .includes(lowerSearch)
     })
   }, [options, search, showSearch])
 
@@ -566,11 +579,11 @@ const Select: SelectComponent = ({
       ? optionId(highlighted)
       : undefined
 
-  // Find display label for selected value
-  const selectedLabel = useMemo(() => {
-    const found = options.find((opt) => opt.value === selectedValue)
-    return found ? found.label : selectedValue
-  }, [selectedValue, options])
+  // What the field shows: the chosen option, or a value it does not offer.
+  const selected = useMemo(
+    () => options.find((opt) => opt.value === selectedValue),
+    [selectedValue, options],
+  )
 
   const currentVal = selectedValue
   const hasValue =
@@ -605,7 +618,10 @@ const Select: SelectComponent = ({
       >
         <SelectValue className="ui-select-value">
           {hasValue ? (
-            selectedLabel
+            <>
+              {selected?.icon && <ValueIcon>{selected.icon}</ValueIcon>}
+              {selected ? selected.label : selectedValue}
+            </>
           ) : (
             <Placeholder className="ui-select-placeholder">
               {placeholder || ' '}
@@ -683,6 +699,7 @@ const Select: SelectComponent = ({
                     handleSelect(opt)
                   }}
                 >
+                  {opt.icon}
                   <OptionLabel>{opt.label}</OptionLabel>
                   {opt.value === currentVal && (
                     <OptionCheck aria-hidden>

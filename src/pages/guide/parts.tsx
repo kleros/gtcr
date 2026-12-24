@@ -877,8 +877,6 @@ const CompareGrid = styled.table`
       font-size: var(--fs-label);
       line-height: var(--lh-label);
       font-weight: 500;
-      letter-spacing: var(--tracking-label);
-      text-transform: uppercase;
     }
   }
 `

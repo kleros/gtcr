@@ -10,7 +10,7 @@ import Tooltip from 'components/ui/Tooltip'
 import { CurateIcon } from 'components/curate/icons'
 import { CopyValue } from 'components/curate/chrome-address'
 import {
-  Chip,
+  Tag,
   SegmentedControl,
   SkeletonBlock,
 } from 'components/curate/primitives'
@@ -325,10 +325,10 @@ export const ProfileHead = ({
         {!bare && (
           <About>
             {isYou && (
-              <Chip $selected title="The connected wallet">
+              <Tag title="The connected wallet">
                 <CurateIcon name="user" size={12} />
                 This is you
-              </Chip>
+              </Tag>
             )}
             {!known ? (
               <SkeletonBlock $width="220px" $height="12px" aria-hidden />

@@ -2,6 +2,7 @@ import React from 'react'
 import styled from 'styled-components'
 import { Link, useNavigate } from 'react-router-dom'
 import ChainLogo from 'components/chain-logo'
+import NetworkLogo, { NetworkName } from 'components/network-logo'
 import {
   EntryPicture,
   EntryRowLink,
@@ -19,6 +20,7 @@ import {
   Surface,
   Table,
   truncateMiddle,
+  VisuallyHidden,
 } from 'components/curate/primitives'
 import {
   TOOLBAR_NARROW,
@@ -185,8 +187,12 @@ const About = styled.span`
   color: var(--color-muted);
   font-size: 13px;
 
-  code {
+  > span:first-child {
     margin-right: 8px;
+    vertical-align: -3px;
+  }
+
+  code {
     color: var(--color-text);
     font-family: var(--font-mono);
     font-size: 13px;
@@ -337,11 +343,13 @@ const lineOf = (
  */
 const aboutOf = (
   line?: EntryLine,
-): { text?: string; value?: string; network?: string } | undefined => {
+): Partial<NonNullable<EntryLine['address']>> | undefined => {
   const { address, name } = line ?? {}
   if (address) return address
   if (name?.list) return name
-  return name?.network ? { network: name.network } : undefined
+  return name?.network
+    ? { network: name.network, networkId: name.networkId }
+    : undefined
 }
 
 const ActivityTable = ({
@@ -424,9 +432,14 @@ const ActivityTable = ({
                       </Link>
                       {about && (
                         <small>
-                          {[about.text, about.network]
-                            .filter(Boolean)
-                            .join(' · ')}
+                          {about.network && (
+                            <NetworkName
+                              network={about.networkId}
+                              name={about.network}
+                            />
+                          )}
+                          {about.network && about.text && ' · '}
+                          {about.text && <code>{about.text}</code>}
                         </small>
                       )}
                     </EntryName>
@@ -440,8 +453,19 @@ const ActivityTable = ({
                           .filter(Boolean)
                           .join(' · ')}
                       >
-                        {about.text && <code>{about.text}</code>}
-                        {about.network}
+                        {about.networkId && (
+                          <NetworkLogo network={about.networkId} />
+                        )}
+                        {about.text ? (
+                          <>
+                            <code>{about.text}</code>
+                            {about.network && (
+                              <VisuallyHidden>{about.network}</VisuallyHidden>
+                            )}
+                          </>
+                        ) : (
+                          about.network
+                        )}
                       </About>
                     )}
                   </td>
@@ -492,7 +516,11 @@ const forPhone = (line?: EntryLine): EntryLine | undefined =>
   line?.name && line.address
     ? {
         ...line,
-        name: { ...line.name, network: line.address.network },
+        name: {
+          ...line.name,
+          network: line.address.network,
+          networkId: line.address.networkId,
+        },
         address: undefined,
       }
     : line

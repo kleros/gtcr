@@ -1,6 +1,8 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import styled, { keyframes } from 'styled-components'
+import NetworkLogo from 'components/network-logo'
+import { networkIdOf, type Reference } from 'utils/rich-address'
 import { CurateIcon } from './icons'
 import { truncateMiddle } from './primitives'
 
@@ -46,28 +48,11 @@ export const AddressWrap = styled.span`
   vertical-align: middle;
 `
 
-/**
- * A network or chain label shown before the address ("ETH", "Base",
- * "zkSync"), in its authored case: these are names, not eyebrows.
- */
-const Prefix = styled.span`
-  /* In a tight cell the network label gives way before the address does. */
-  flex: 0 1 auto;
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  margin-right: 4px;
-  padding: 0 5px;
-  text-align: center;
-  border: 1px solid var(--glass-border);
-  border-radius: var(--radius-pill);
-  background: var(--glass);
-  color: var(--color-muted);
-  font-family: var(--font-sans);
-  font-size: var(--fs-label);
-  line-height: 18px;
-  font-weight: 500;
+/** The network's logo before the address; its name on hover, and read out. */
+const Network = styled.span`
+  display: inline-flex;
+  flex: 0 0 auto;
+  margin-right: 6px;
 `
 
 const Anchor = styled.a<{ $invalid?: boolean; $fixed?: boolean }>`
@@ -339,7 +324,7 @@ export const ChromeAddress = ({
   address,
   href,
   display,
-  prefix,
+  network,
   invalid = false,
   whole = false,
   copyValue,
@@ -351,7 +336,8 @@ export const ChromeAddress = ({
   href?: string
   /** What is shown, usually middle-truncated. Defaults to the address. */
   display?: string
-  prefix?: string
+  /** The network a multichain address is on. */
+  network?: Reference
   invalid?: boolean
   /** Every character, wrapping where it must, with both controls in view. */
   whole?: boolean
@@ -365,7 +351,12 @@ export const ChromeAddress = ({
   const fixed = shown.length <= 16
   return (
     <AddressWrap data-whole={whole || undefined}>
-      {prefix && <Prefix title={prefix}>{prefix}</Prefix>}
+      {network && (
+        <Network title={network.name}>
+          <NetworkLogo network={networkIdOf(network)} />
+          <Unseen>{network.name}: </Unseen>
+        </Network>
+      )}
       {href ? (
         <Anchor
           href={href}

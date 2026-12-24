@@ -203,7 +203,7 @@ describe('entry networks', () => {
       }),
     )
     expect(hit.name.text).toBe('USD Coin')
-    expect(hit.name.network).toBe('Ethereum Mainnet')
+    expect(hit.name.network).toBe('Ethereum')
   })
 })
 

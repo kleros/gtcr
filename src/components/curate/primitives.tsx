@@ -19,7 +19,7 @@ import {
 /*
  * Curate's primitives, built from DESIGN.md. Every page composes these:
  * layout (Page, Section, Surface), type (Statement, Heading, Label, Data, Figure),
- * controls (Button, Chip, Segmented), status (StatusDot, Status), tables and
+ * controls (Button, ChipButton, Segmented), status (StatusDot, Status), tables and
  * empty/skeleton states. Colors come only from the token roles in global-styles.
  */
 
@@ -210,7 +210,7 @@ export const Small = styled.span<{ $muted?: boolean; $faint?: boolean }>`
   line-height: var(--lh-small);
 `
 
-/** Small uppercase label (eyebrows, column headers): sans, tracked, quiet. */
+/** A figure's or a group's name: small, quiet, in sentence case. */
 export const Label = styled.span<{
   $tone?: 'muted' | 'faint' | 'text' | 'primary'
 }>`
@@ -227,8 +227,6 @@ export const Label = styled.span<{
   font-size: var(--fs-label);
   line-height: var(--lh-label);
   font-weight: 500;
-  letter-spacing: var(--tracking-label);
-  text-transform: uppercase;
 `
 
 /**
@@ -440,50 +438,59 @@ export const IconButton = styled.button<{ $active?: boolean }>`
   }
 `
 
-/*
- * 24px pill chip, sans label. A selected chip is a filter that is on: the
- * accent's own edge over its soft fill, the label in full text. It is the
- * one tinted chip, so what narrows a list is seen without reading.
+/**
+ * A word that sets one thing apart from others like it ("Submitter",
+ * "Challenger"): flat and square, since an outline or a pill means that a
+ * thing can be pressed.
  */
-const selectedChip = css`
-  border-color: color-mix(in srgb, var(--color-primary) 55%, transparent);
-  background: var(--color-primary-soft);
-  color: var(--color-text);
-`
-
-const chipStyles = css<{ $selected?: boolean }>`
+export const Tag = styled.span`
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  height: 24px;
-  padding: 0 10px;
-  border: 1px solid var(--glass-border);
-  border-radius: var(--radius-pill);
-  background: var(--glass);
+  height: 20px;
+  padding: 0 7px;
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--color-text) 8%, transparent);
   color: var(--color-muted);
-  font-family: var(--font-label);
-  font-size: 11px;
-  line-height: var(--lh-label);
+  font-family: var(--font-sans);
+  font-size: 12px;
+  line-height: 16px;
   font-weight: 500;
-  letter-spacing: 0.02em;
   white-space: nowrap;
-
-  ${({ $selected }) => $selected && selectedChip}
 `
 
-export const Chip = styled.span<{ $selected?: boolean }>`
-  ${chipStyles}
-`
-
-/** A chip that toggles; `$selected` tints it and reads as aria-pressed. */
+/**
+ * One of a few choices, a pill of its own; `$selected` tints it and reads as
+ * aria-pressed.
+ */
 export const ChipButton = styled.button.attrs<{ $selected?: boolean }>(
   ({ $selected }) => ({
     'aria-pressed': $selected === undefined ? undefined : $selected,
   }),
 )<{ $selected?: boolean }>`
-  ${chipStyles}
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
   height: 28px;
+  padding: 0 11px;
+  border: 1px solid var(--glass-border);
+  border-radius: var(--radius-pill);
+  background: var(--glass);
+  color: var(--color-muted);
+  font-family: var(--font-sans);
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 500;
+  white-space: nowrap;
   cursor: pointer;
+
+  ${({ $selected }) =>
+    $selected &&
+    css`
+      border-color: color-mix(in srgb, var(--color-primary) 55%, transparent);
+      background: var(--color-primary-soft);
+      color: var(--color-text);
+    `}
   transition:
     background var(--motion),
     color var(--motion),
@@ -499,23 +506,30 @@ export const ChipButton = styled.button.attrs<{ $selected?: boolean }>(
   }
 `
 
-export const ChainChip = ({
-  chainId,
-  size = 'md',
-}: {
-  chainId: number
-  size?: 'sm' | 'md'
-}) => {
+const ChainName = styled.span`
+  display: inline-flex;
+  align-items: center;
+  vertical-align: middle;
+  gap: 6px;
+  color: var(--color-muted);
+  font-size: var(--fs-small);
+  line-height: var(--lh-small);
+  font-weight: 400;
+  white-space: nowrap;
+`
+
+/** The network a list is on: its logo and its name. */
+export const ChainLabel = ({ chainId }: { chainId: number }) => {
   const info = NETWORKS_INFO[chainId as keyof typeof NETWORKS_INFO]
   return (
-    <Chip title={info ? `${info.name} (chain ${chainId})` : `Chain ${chainId}`}>
-      <ChainLogo chainId={chainId} size={size === 'sm' ? 12 : 14} />
+    <ChainName title={`Chain ${chainId}`}>
+      <ChainLogo chainId={chainId} size={16} />
       {info?.name ?? `Chain ${chainId}`}
-    </Chip>
+    </ChainName>
   )
 }
 
-/* Each mark's plate is opaque (see chain-logo), so the overlap reads cleanly. */
+/* Logos are opaque discs, so the overlap reads cleanly. */
 const StackWrap = styled.span<{ $size: number }>`
   display: inline-flex;
   flex: 0 0 auto;
@@ -729,8 +743,6 @@ const SegmentTag = styled.span`
   font-size: var(--fs-micro);
   line-height: 14px;
   font-weight: 500;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
 `
 
 /** A CurateIcon by name, or an element; an element with a `size` prop takes this size. */
@@ -1159,8 +1171,6 @@ const MenuHeading = styled.div`
   font-size: var(--fs-label);
   line-height: var(--lh-label);
   font-weight: 500;
-  letter-spacing: var(--tracking-label);
-  text-transform: uppercase;
 `
 
 const MenuList = styled.div`
@@ -1832,12 +1842,15 @@ export const Status = ({
 }) => (
   <StatusWrap className={className} title={title}>
     <StatusDot $tone={tone} aria-hidden />
-    <Data $weight={500}>{label}</Data>
-    {detail && (
-      <Data $muted $weight={400}>
-        · {detail}
-      </Data>
-    )}
+    <span>
+      <Data $weight={500}>{label}</Data>
+      {detail && (
+        <Data $muted $weight={400}>
+          {' '}
+          · {detail}
+        </Data>
+      )}
+    </span>
   </StatusWrap>
 )
 
@@ -1891,8 +1904,6 @@ export const Table = styled.table`
     font-size: var(--fs-label);
     line-height: var(--lh-label);
     font-weight: 500;
-    letter-spacing: var(--tracking-label);
-    text-transform: uppercase;
     text-align: left;
     white-space: nowrap;
   }

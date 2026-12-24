@@ -135,10 +135,10 @@ const ItemActionButton = ({
       {loading ? (
         (loadingLabel ?? 'Waiting for your wallet…')
       ) : (
-        <>
-          <span>{stakeActionLabel({ statusCode, itemName })}</span>
-          {amounts && <Amounts>· {amounts}</Amounts>}
-        </>
+        <span>
+          {stakeActionLabel({ statusCode, itemName })}
+          {amounts && <Amounts> · {amounts}</Amounts>}
+        </span>
       )}
     </ActionButton>
   )

@@ -3,7 +3,7 @@ import styled from 'styled-components'
 import { formatAbsolute, formatAgoRough } from 'utils/time'
 import ChainLogo from 'components/chain-logo'
 import {
-  ChainChip,
+  ChainLabel,
   SkeletonBlock,
   TableScroller,
   VisuallyHidden,
@@ -405,7 +405,7 @@ export const ListRows = ({
                   </ListCell>
                 </td>
                 <td data-wide="" data-full="">
-                  <ChainChip chainId={registry.chainId} size="sm" />
+                  <ChainLabel chainId={registry.chainId} />
                 </td>
                 <td className="num">
                   <Count value={entryCount(registry)} />

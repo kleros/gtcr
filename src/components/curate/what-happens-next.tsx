@@ -389,10 +389,10 @@ export const WhatHappensNext = ({
         {loading ? (
           (loadingLabel ?? 'Waiting for your wallet…')
         ) : (
-          <>
+          <span>
             {confirmLabel}
-            {showAmount !== false && <Amount>· {total}</Amount>}
-          </>
+            {showAmount !== false && <Amount> · {total}</Amount>}
+          </span>
         )}
       </Button>
       {confirmDisabled && confirmBlocker && (

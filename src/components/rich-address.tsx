@@ -3,13 +3,18 @@ import styled from 'styled-components'
 import { Tooltip } from 'components/ui'
 import { ChromeAddress, Unseen } from 'components/curate/chrome-address'
 import { Small, StatusDot, truncateMiddle } from 'components/curate/primitives'
-import { parseRichAddress } from '../utils/rich-address'
+import { NetworkName } from 'components/network-logo'
+import {
+  networkIdOf,
+  parseRichAddress,
+  shortNetworkName,
+} from '../utils/rich-address'
 
 /*
- * A multichain address ("eip155:100:0x…"): the network label as a small pill,
- * the address in mono linking to that network's explorer, plus copy. An
- * address that fails its network's format is marked with a warning dot and
- * the word "Invalid", never by colour alone.
+ * A multichain address ("eip155:100:0x…"): the network's logo, the address in
+ * mono linking to that network's explorer, plus copy. An address that fails
+ * its network's format is marked with a warning dot and the word "Invalid",
+ * never by colour alone.
  */
 
 const Unknown = styled.span`
@@ -92,7 +97,7 @@ const RichAddress: React.FC<{
           <ChromeAddress
             address={address}
             href={link}
-            prefix={reference.label}
+            network={reference}
             display={display}
             whole={whole}
             invalid
@@ -105,7 +110,12 @@ const RichAddress: React.FC<{
     return (
       <Whole>
         <ChromeAddress address={address} href={link} display={address} whole />
-        <Small $muted>{reference.name}</Small>
+        <Small $muted>
+          <NetworkName
+            network={networkIdOf(reference)}
+            name={shortNetworkName(reference.name)}
+          />
+        </Small>
       </Whole>
     )
 
@@ -113,7 +123,7 @@ const RichAddress: React.FC<{
     <ChromeAddress
       address={address}
       href={link}
-      prefix={reference.label}
+      network={reference}
       display={display}
     />
   )

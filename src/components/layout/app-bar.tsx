@@ -1,10 +1,4 @@
-import React, {
-  useState,
-  useCallback,
-  useContext,
-  useMemo,
-  useEffect,
-} from 'react'
+import React, { useState, useCallback, useMemo, useEffect } from 'react'
 import styled, { css } from 'styled-components'
 import { smallScreenStyle } from 'styles/small-screen-style'
 import { useWeb3Context } from 'hooks/use-web3-context'
@@ -26,7 +20,6 @@ import {
   BarIconButton,
 } from 'components/layout/app-bar-controls'
 import { defaultTcrAddresses, type validChains } from 'config/tcr-addresses'
-import { StakeContext } from 'contexts/stake-context'
 import useUrlChainId from 'hooks/use-url-chain-id'
 import { warmFactory } from 'bootstrap/app-router'
 import { CurateIcon } from 'components/curate/icons'
@@ -271,28 +264,6 @@ const LogoName = styled.span`
 `
 
 /*
- * The tag gives way where the bar is tight, as the chain chip's name does:
- * between 901 and 1099px the nav is back but the room beside the logo is
- * not (the tag slid under the nav), and on narrow tablets it pushed the
- * bar's last controls off the screen.
- */
-const StakeTag = styled.span`
-  margin-left: 8px;
-  padding: 2px 8px;
-  border: 1px solid var(--glass-border);
-  border-radius: var(--radius-pill);
-  color: var(--color-muted);
-  font-family: var(--font-mono);
-  font-size: 10px;
-  letter-spacing: var(--tracking-label);
-  text-transform: uppercase;
-
-  @media (max-width: 700px), (min-width: 901px) and (max-width: 1099px) {
-    display: none;
-  }
-`
-
-/*
  * Skip link (WCAG 2.4.1): the first stop of every page, shown only while
  * focused; it moves focus past the bar to the page's main region (Page).
  */
@@ -368,7 +339,6 @@ const ALL_CHAINS = 'All chains'
 const AppBar = () => {
   const web3Context = useWeb3Context()
   const { open } = useAppKit()
-  const isPermanent = useContext(StakeContext)?.isPermanent
   const navigate = useNavigate()
   const location = useLocation()
   const { networkId } = web3Context
@@ -609,7 +579,6 @@ const AppBar = () => {
           <LogoLink to="/" aria-label="Kleros Curate, dashboard">
             <CurateMark aria-hidden />
             <LogoName>Curate</LogoName>
-            {isPermanent && <StakeTag>Stake</StakeTag>}
           </LogoLink>
         </LeftGroup>
         <AppMenu onSearch={search.show} />

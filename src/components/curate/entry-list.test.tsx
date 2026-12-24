@@ -85,7 +85,7 @@ describe('EntryList: the table', () => {
   it('says when a settled entry got its status', () => {
     show([entry(TOKEN)])
     expect(screen.getByText('Registered').parentElement).toHaveTextContent(
-      /Registered· 11 Dec 2026/,
+      /Registered · 11 Dec 2026/,
     )
   })
 
@@ -127,7 +127,7 @@ describe('EntryList: a phone’s rows', () => {
     expect(screen.queryByRole('table')).toBeNull()
     const row = screen.getByRole('listitem')
     expect(row).toHaveTextContent(/USD Coin/)
-    expect(row).toHaveTextContent('0x99A0…86fC · Base')
+    expect(row).toHaveTextContent('Base · 0x99A0…86fC')
     expect(row).toHaveTextContent('Registered11 Dec 2026')
     expect(within(row).getByRole('link')).toHaveAccessibleName(
       /^Open token: USD Coin/,

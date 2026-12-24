@@ -1,4 +1,8 @@
-import { parseRichAddress, shortNetworkName } from 'utils/rich-address'
+import {
+  networkIdOf,
+  parseRichAddress,
+  shortNetworkName,
+} from 'utils/rich-address'
 
 /*
  * How a row names an entry from its fields, shared by the profile and the
@@ -17,6 +21,8 @@ export interface EntryName {
   value?: string
   /** The network of a rich address ("Polygon", "Ethereum"). */
   network?: string
+  /** Its CAIP-2 id ("eip155:137"). */
+  networkId?: string
   /**
    * The EVM chain a rich address names (eip155); null for a rich address on
    * any other network. Absent for a plain address, which lives on the
@@ -158,6 +164,7 @@ export const nameEntry = (
           address: true,
           value: address,
           network: rich ? shortNetworkName(rich.reference.name) : undefined,
+          networkId: rich ? networkIdOf(rich.reference) : undefined,
           chainId:
             rich?.reference.namespaceId === 'eip155'
               ? Number(rich.reference.id)
@@ -192,7 +199,12 @@ export interface EntryLine {
   /** Absent when the entry's fields have not been read. */
   name?: EntryName
   /** The address behind a name in words, short, with its network. */
-  address?: { text: string; value: string; network?: string }
+  address?: {
+    text: string
+    value: string
+    network?: string
+    networkId?: string
+  }
   /** Its own logo (an IPFS path or a link), as the list stores it. */
   picture?: string
   /** Every identifying field in full, "Label: value". */
@@ -236,6 +248,7 @@ export const describeEntry = (props: EntryProp[]): EntryLine | undefined => {
           text: shortValue(whole),
           value: whole,
           network: rich ? shortNetworkName(rich.reference.name) : undefined,
+          networkId: rich ? networkIdOf(rich.reference) : undefined,
         }
       : undefined,
     picture,

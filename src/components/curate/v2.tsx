@@ -17,7 +17,8 @@ import useCheckPermanentList from 'hooks/use-check-permanent-list'
 import useUrlChainId from 'hooks/use-url-chain-id'
 import { CurateIcon } from './icons'
 import { inkPlate, useLogoInk } from './logo-ink'
-import { Chip, SkeletonBlock, Small, truncateMiddle } from './primitives'
+import { SkeletonBlock, Small, truncateMiddle } from './primitives'
+import { StakeTag } from './stake-tag'
 
 /*
  * Field rendering shared by the entry list and the item pages: a field by
@@ -388,7 +389,7 @@ const V2ListReferenceField = ({
               {truncateMiddle(address, 6, 4)}
             </ListReferenceRaw>
           )}
-          {showStakeBadge && isPermanentList && <Chip>Stake Curate</Chip>}
+          {showStakeBadge && isPermanentList && <StakeTag />}
         </ListReferenceMeta>
       </ListReferenceText>
     </ListReference>

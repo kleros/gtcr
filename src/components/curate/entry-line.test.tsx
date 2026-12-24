@@ -21,7 +21,7 @@ const TOKEN = describeEntry([
 describe('EntryWords', () => {
   it('leads with the entry’s name, then its address and its list', () => {
     expect(words({ entry: TOKEN, list: 'Kleros Tokens' })).toHaveTextContent(
-      'USD Coin · USDC0xddaf…7a83 · Gnosis Chain · Kleros Tokens',
+      'USD Coin · USDCGnosis · 0xddaf…7a83 · Kleros Tokens',
     )
   })
 

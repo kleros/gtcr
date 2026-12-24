@@ -14,7 +14,7 @@ import {
   amountFormat,
 } from 'components/curate/motion/animated-number'
 import {
-  Chip,
+  Tag,
   Label,
   SkeletonBlock,
   Surface,
@@ -68,7 +68,7 @@ const Block = styled.div`
   }
 `
 
-const Tag = styled.span`
+const Heading = styled.span`
   display: inline-flex;
   align-items: center;
   gap: 8px;
@@ -646,10 +646,10 @@ export const StakePreview = ({
 
   return (
     <Panel $padding="none">
-      <Tag>
+      <Heading>
         <i aria-hidden />
         Preview
-      </Tag>
+      </Heading>
 
       <PreviewIdentity
         logo={logo}
@@ -670,11 +670,11 @@ export const StakePreview = ({
             (loadingSymbol ? (
               <SkeletonBlock $height="24px" $width="72px" />
             ) : (
-              <Chip title={tcrState.tokenAddress}>
+              <Tag title={tcrState.tokenAddress}>
                 {symbolKnown
                   ? `Stake in ${symbol}`
                   : truncateMiddle(tcrState.tokenAddress, 6, 4)}
-              </Chip>
+              </Tag>
             ))}
         </BlockHead>
 

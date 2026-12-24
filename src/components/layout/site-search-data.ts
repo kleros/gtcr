@@ -1,6 +1,10 @@
 import { gql } from 'graphql-request'
 import { nameEntry, oneLine, type EntryName } from 'utils/entry-name'
-import { parseRichAddress } from 'utils/rich-address'
+import {
+  networkIdOf,
+  parseRichAddress,
+  shortNetworkName,
+} from 'utils/rich-address'
 import type { StatusTone } from 'components/curate/primitives'
 import type { DashboardRegistry, RegistryKind } from 'pages/dashboard/types'
 
@@ -193,8 +197,14 @@ const entryName = (
   const rich = fields.find(
     (field) => field.identifier && field.type === 'rich address',
   )
-  const network = rich && parseRichAddress(rich.value)?.reference.name
-  return network ? { ...name, network } : name
+  const reference = rich && parseRichAddress(rich.value)?.reference
+  return reference
+    ? {
+        ...name,
+        network: shortNetworkName(reference.name),
+        networkId: networkIdOf(reference),
+      }
+    : name
 }
 
 export const standardHit = (raw: RawStandardHit): SearchHit => {

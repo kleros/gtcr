@@ -189,7 +189,7 @@ describe('shortNetworkName', () => {
     expect(shortNetworkName('Ethereum Mainnet')).toBe('Ethereum')
     expect(shortNetworkName('Avalanche C-Chain')).toBe('Avalanche')
     expect(shortNetworkName('Ethereum Sepolia')).toBe('Ethereum Sepolia')
-    expect(shortNetworkName('Gnosis Chain')).toBe('Gnosis Chain')
+    expect(shortNetworkName('Gnosis')).toBe('Gnosis')
   })
 })
 
@@ -228,7 +228,7 @@ describe('richAddressFromLink', () => {
 describe('chainOfId', () => {
   it('names the network a chain id column stands for', () => {
     expect(chainOfId('EVM Chain ID', '43114')?.name).toBe('Avalanche C-Chain')
-    expect(chainOfId('chainId', 100)?.name).toBe('Gnosis Chain')
+    expect(chainOfId('chainId', 100)?.name).toBe('Gnosis')
   })
 
   it('takes no other number for a chain, and no chain it does not know', () => {

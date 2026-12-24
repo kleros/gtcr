@@ -2,14 +2,15 @@ import React from 'react'
 import styled from 'styled-components'
 import { Link } from 'react-router-dom'
 import type { EntryLine } from 'utils/entry-name'
+import { NetworkName } from 'components/network-logo'
 import { Avatar } from 'pages/browse/avatar'
 
 /*
- * An entry in a row: its picture, its own name, then the address it is about
- * and the list it is on. The name leads because it is what a reader looks
- * for; a row that opens with the list's name reads the same as the ten
- * around it. What follows on the right (a bounty, a time, a ruling) is the
- * caller's.
+ * An entry in a row: its picture, its own name, then the network and the
+ * address it is about and the list it is on. The name leads because it is what
+ * a reader looks for; a row that opens with the list's name reads the same as
+ * the ten around it. What follows on the right (a bounty, a time, a ruling)
+ * is the caller's.
  *
  * Rows are hairlines on one surface, not cards: a queue is read down its
  * columns, and a card's edges only get in the way of that.
@@ -114,9 +115,9 @@ const Under = styled.span`
 /* A small word beside the name, for what sets this row apart. */
 export const RowTag = styled.span`
   flex: 0 0 auto;
-  padding: 0 7px;
-  border: 1px solid var(--glass-border);
-  border-radius: var(--radius-pill);
+  padding: 0 6px;
+  border-radius: 5px;
+  background: color-mix(in srgb, var(--color-text) 8%, transparent);
   color: var(--color-muted);
   font-size: 11px;
   line-height: 18px;
@@ -124,7 +125,6 @@ export const RowTag = styled.span`
   white-space: nowrap;
 
   &[data-tone='primary'] {
-    border-color: transparent;
     background: var(--color-primary-soft);
     color: var(--color-text);
   }
@@ -155,11 +155,13 @@ export const EntryWords = ({
 }) => {
   const name = entry?.name
   const address = entry?.address
-  const network = address ? address.network : name?.network
+  const at = address ?? name
   // No field of the entry could be read: its list names the row instead.
   const parts = [
+    at?.network && (
+      <NetworkName key="network" network={at.networkId} name={at.network} />
+    ),
     address && <code key="address">{address.text}</code>,
-    network && <span key="network">{network}</span>,
   ].filter(Boolean)
   return (
     <Words title={entry?.fields?.join('\n')}>

@@ -3,7 +3,7 @@ import styled from 'styled-components'
 import { formatAbsolute, formatDuration } from 'utils/time'
 import { reveal } from 'components/curate/motion/reveal'
 import {
-  ChainChip,
+  ChainLabel,
   Label,
   StatusDot,
   Surface,
@@ -348,7 +348,7 @@ export const DepositPanel = ({
       <Block>
         <TopRow>
           <Label>You send now</Label>
-          {chainId ? <ChainChip chainId={chainId} size="sm" /> : null}
+          {chainId ? <ChainLabel chainId={chainId} /> : null}
         </TopRow>
         <Big>
           {headline ? (

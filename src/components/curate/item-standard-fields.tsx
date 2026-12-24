@@ -5,7 +5,8 @@ import DisplaySelector, { WarnedLink } from 'components/display-selector'
 import useUrlChainId from 'hooks/use-url-chain-id'
 import { getAddressPage } from 'utils/network-utils'
 import { displayableValue } from 'utils/display-value'
-import { chainOfId, shortNetworkName } from 'utils/rich-address'
+import { chainOfId, networkIdOf, shortNetworkName } from 'utils/rich-address'
+import { NetworkName } from 'components/network-logo'
 import { V2FieldDisplay, type V2Field } from './v2'
 import { Data, Small, truncateMiddle } from './primitives'
 import { ChromeAddress } from './chrome-address'
@@ -138,7 +139,12 @@ export const FieldValue = ({
     return (
       <>
         <Mono>{value}</Mono>{' '}
-        <ChainOf $muted>{shortNetworkName(chain.name)}</ChainOf>
+        <ChainOf $muted>
+          <NetworkName
+            network={networkIdOf(chain)}
+            name={shortNetworkName(chain.name)}
+          />
+        </ChainOf>
       </>
     )
   if (type === normalizeType(ItemTypes.TEXT)) return <Plain>{value}</Plain>

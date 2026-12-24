@@ -366,6 +366,13 @@ const Stack = styled.span<{ $at: 'start' | 'end' }>`
   }
 `
 
+/* One run of text, so the dot between the two stands midway. */
+const Words = styled.span`
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+`
+
 const Detail = styled.span`
   overflow: hidden;
   color: var(--color-muted);
@@ -424,8 +431,10 @@ export const EntryStatus = ({
   return (
     <Line title={title}>
       <StatusDot $tone={status.tone} aria-hidden />
-      <Name>{status.label}</Name>
-      {detail && <Detail>· {detail}</Detail>}
+      <Words>
+        <Name>{status.label}</Name>
+        {detail && <Detail> · {detail}</Detail>}
+      </Words>
     </Line>
   )
 }

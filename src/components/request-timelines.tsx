@@ -20,7 +20,7 @@ import StandardEvidenceModal from 'pages/standard-item-details/modals/evidence'
 import { klerosAddresses } from 'config/tcr-addresses'
 import { CurateIcon } from 'components/curate/icons'
 import {
-  Chip,
+  Tag,
   SkeletonBlock,
   Small,
   StatusDot,
@@ -706,7 +706,7 @@ const RequestGroup = ({
       >
         <GroupMeta>
           <Ordinal>{toOrdinal(ordinal)} request</Ordinal>
-          <Chip>{REQUEST_TYPE_LABEL[request.requestType] ?? 'Request'}</Chip>
+          <Tag>{REQUEST_TYPE_LABEL[request.requestType] ?? 'Request'}</Tag>
           <GroupState>
             <StatusDot $tone={state.tone} aria-hidden />
             {state.label}
