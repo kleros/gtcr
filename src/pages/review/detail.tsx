@@ -26,6 +26,7 @@ import {
 } from 'components/curate/primitives'
 import ListingCriteriaLink from 'components/listing-criteria-link'
 import { getNativeCurrency } from 'config/chains'
+import { isKlerosArbitrator } from 'config/tcr-addresses'
 import useNow from 'hooks/use-now'
 import useTcrMetaEvidence from 'hooks/use-tcr-meta-evidence'
 import { formatCoin } from 'pages/dashboard/board-rows'
@@ -594,7 +595,13 @@ export const Detail = ({
           <div>
             <dt>Bounty</dt>
             <dd>{bounty || `0 ${coin}`}</dd>
-            <dd>{bounty ? 'If the jurors agree' : 'None on this list'}</dd>
+            <dd>
+              {!bounty
+                ? 'None on this list'
+                : isKlerosArbitrator(entry.chainId, entry.arbitrator)
+                  ? 'If the jurors agree'
+                  : 'If the arbitrator agrees'}
+            </dd>
           </div>
           <div>
             <dt>Deposit to challenge</dt>
@@ -707,14 +714,14 @@ export const Detail = ({
             : own
               ? 'You made this request.'
               : entry.removal
-                ? 'Unchallenged, the entry is removed when the time is up.'
-                : 'Unchallenged, it is accepted when the time is up.'}
+                ? 'Unchallenged, the entry can be removed when the time is up.'
+                : 'Unchallenged, it can be accepted when the time is up.'}
         </p>
         <Checked
           type="button"
           $variant="secondary"
           aria-pressed={checked}
-          title="Marks it in this browser only; an entry nobody challenges is accepted by itself"
+          title="Marks it in this browser only"
           onClick={onCheck}
         >
           {checked && <CurateIcon name="check" size={16} />}

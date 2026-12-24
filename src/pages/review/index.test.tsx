@@ -293,6 +293,28 @@ describe('Review, beside its queue', () => {
     expect(screen.queryByRole('link', { name: /^Challenge/ })).toBeNull()
   })
 
+  it('keeps the queue on screen while a new list’s period is read', async () => {
+    const { queryClient } = await page()
+    await waitFor(() => expect(openName()).toBe('First router'))
+    read.periods.mockReturnValue(new Promise(() => {}))
+    indexed([
+      raw(4, 'New market', {
+        registry_id: `0x${'c'.repeat(40)}`,
+        registry: { title: 'Markets' },
+      }),
+      ...QUEUE,
+    ])
+    await queryClient.refetchQueries({ queryKey: ['openEntries'] })
+    expect(await screen.findByText('New market')).toBeInTheDocument()
+    expect(openName()).toBe('First router')
+  })
+
+  it('opens a link’s request though the filter is on another network', async () => {
+    await page(`/review?chain=1&entry=100/${TAGS}/${id(1)}`)
+    await waitFor(() => expect(openName()).toBe('First router'))
+    expect(screen.queryByText(/no longer open/)).toBeNull()
+  })
+
   it('says a link’s request is closed when it is', async () => {
     await page(`/review?entry=100/${TAGS}/${id(99)}`)
     expect(

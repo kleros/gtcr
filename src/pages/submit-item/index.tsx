@@ -288,15 +288,16 @@ const DepositSubmitPage = ({
           : (policy) =>
               seconds > 0 ? (
                 <>
-                  If your {itemName} follows the {policy}, it is accepted after{' '}
-                  {formatDurationLong(seconds)} and your deposit comes back. If
-                  it does not, a challenge can cost you the deposit.
+                  If your {itemName} follows the {policy}, it can be accepted
+                  after {formatDurationLong(seconds)}, and your deposit then
+                  comes back. If it does not, a challenge can cost you the
+                  deposit.
                 </>
               ) : (
                 <>
-                  This list has no challenge period: your {itemName} is accepted
-                  right away and your deposit comes back. Read the {policy}{' '}
-                  first.
+                  This list has no challenge period: your {itemName} can be
+                  accepted right away, and your deposit then comes back. Read
+                  the {policy} first.
                 </>
               )
       }

@@ -191,16 +191,17 @@ const Review = () => {
   const list = params.get('list')?.toLowerCase() ?? undefined
   // Browse links here with the networks it shows.
   const chainParam = params.get('chain')
-  const chains = useMemo(
-    () =>
-      parseChains(chainParam).filter((chainId) =>
-        MAINNET_CHAIN_IDS.includes(chainId),
-      ),
-    [chainParam],
-  )
+  const openKey = params.get('entry') ?? undefined
+  const openChain = parseEntryKey(openKey)?.chainId
+  const chains = useMemo(() => {
+    const asked = parseChains(chainParam).filter((chainId) =>
+      MAINNET_CHAIN_IDS.includes(chainId),
+    )
+    // A link to an entry on another network shows it, not "no longer open".
+    return openChain && !asked.includes(openChain) ? [] : asked
+  }, [chainParam, openChain])
   const sort: ReviewSort =
     params.get('sort') === 'newest' ? 'newest' : 'closing'
-  const openKey = params.get('entry') ?? undefined
 
   const change = useCallback(
     (next: Record<string, string | undefined>, options?: { push?: boolean }) =>
@@ -489,7 +490,7 @@ const Review = () => {
                   </>
                 )}
                 . Find one that breaks its list’s policy, and its bounty is
-                yours if the jurors agree.{' '}
+                yours if you win the case.{' '}
                 <Link to="/guide#challenging">How challenging works</Link>
                 {chains.length > 0 && (
                   <>
@@ -543,8 +544,8 @@ const Review = () => {
                 </ButtonLink>
               }
             >
-              Every open request has been challenged or accepted. New ones show
-              up here as soon as they are submitted.
+              No request is in its challenge period. New ones show up here as
+              soon as they are submitted.
             </EmptyState>
           </Surface>
         ) : (
@@ -682,7 +683,7 @@ const Review = () => {
                       }
                     >
                       {target
-                        ? 'It was challenged, or its challenge period ended and it was accepted.'
+                        ? 'It was challenged, or its challenge period ended.'
                         : 'This link does not name an entry.'}
                     </EmptyState>
                   </Surface>
@@ -690,13 +691,15 @@ const Review = () => {
             </Columns>
             {!alone && (
               <Foot>
-                {undated.length > 0 && !loading && (
-                  <Small $muted role="status">
-                    {undated.map(({ key }) => titles.get(key)).join(', ')}: the
-                    challenge period did not load, so these show no deadline.
-                    Trying again.
-                  </Small>
-                )}
+                {undated.length > 0 &&
+                  !loading &&
+                  !periods.isPlaceholderData && (
+                    <Small $muted role="status">
+                      {undated.map(({ key }) => titles.get(key)).join(', ')}:
+                      the challenge period did not load, so these show no
+                      deadline. Trying again.
+                    </Small>
+                  )}
                 {open.data?.capped && (
                   <Small $muted>
                     The first {integer.format(OPEN_ENTRIES_LIMIT)} open requests

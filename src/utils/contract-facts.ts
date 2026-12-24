@@ -95,6 +95,25 @@ interface RpcAnswer {
   error?: unknown
 }
 
+/**
+ * Whether the contract itself refused the call, which is an answer: it has no
+ * such function. Any other error (a rate limit, a node at fault) is none, and
+ * must not read as a token without a name. Every endpoint above says "revert"
+ * (asked 24 Dec 2026).
+ */
+const isRefusal = (error: unknown): boolean => {
+  const { code, message } = (error ?? {}) as {
+    code?: unknown
+    message?: unknown
+  }
+  return (
+    code === 3 ||
+    /revert|opcode|out of gas|invalid jump|stack (under|over)flow/i.test(
+      String(message ?? ''),
+    )
+  )
+}
+
 const CALLS = [
   { method: 'eth_getCode' },
   { method: 'eth_call', data: '0x06fdde03' },
@@ -122,7 +141,12 @@ const readFrom = async (
   if (!response.ok) throw new Error(`The node answered ${response.status}`)
   const answers = (await response.json()) as RpcAnswer[]
   if (!Array.isArray(answers)) throw new Error('The node takes no batches')
-  const of = (id: number) => answers.find((answer) => answer.id === id)?.result
+  const of = (id: number) => {
+    const answer = answers.find((candidate) => candidate.id === id)
+    if (answer?.result === undefined && !isRefusal(answer?.error))
+      throw new Error('The node did not say')
+    return answer?.result
+  }
   const code = of(0)
   if (typeof code !== 'string') throw new Error('The node did not say')
   if (code === '0x' || isDelegation(code)) return { isContract: false }

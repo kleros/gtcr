@@ -33,7 +33,8 @@ const taken = (event: KeyboardEvent) => {
       (target.isContentEditable ||
         ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName) ||
         !!target.closest('[role="menu"], [role="listbox"]'))) ||
-    !!document.querySelector('[role="dialog"]')
+    // AppKit's window has its dialog role inside a shadow root.
+    !!document.querySelector('[role="dialog"], w3m-modal.open')
   )
 }
 

@@ -715,7 +715,7 @@ export const HoldFigures = ({
         label="Entries"
         help={
           never !== undefined && entries && record
-            ? `Of the ${formatInt(entries)} entries ever curated, ${formatInt(record.challenged)} were disputed. Anyone could have challenged the rest for a bounty.`
+            ? `${formatInt(record.challenged)} requests were disputed, over ${formatInt(entries)} entries ever curated. Anyone could have challenged the rest for a bounty.`
             : undefined
         }
         value={count(figures?.entries)}

@@ -139,7 +139,7 @@ export const ListsTable = ({
                 <th data-wide="">Chain</th>
                 {since && <th data-wide="">Verified</th>}
                 <th className="num">Entries</th>
-                <th className="num" title="Requests that can be challenged">
+                <th className="num" title="Requests nobody has challenged">
                   Open
                 </th>
                 <th className="num" data-wide="">

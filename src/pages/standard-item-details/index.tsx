@@ -446,11 +446,15 @@ const ItemDetails = ({ itemID, search }: ItemDetailsProps) => {
   useEffect(() => {
     if (loading) return
 
-    const params = new URLSearchParams(search)
-    if (!params.get('action')) return
+    const action = new URLSearchParams(search).get('action')
+    if (!action) return
+    // Review's "Challenge" names its dialog. By the time the link is followed,
+    // reloaded or shared the entry can be registered, and the dialog it has
+    // then asks for a deposit to remove it.
+    if (action === 'challenge' && !item?.status?.endsWith('Requested')) return
 
     setModalOpen(true)
-  }, [loading, search])
+  }, [loading, search, item?.status])
 
   // The court's appeal fee for the latest request's dispute, for the
   // crowdfunding card and dialog. It applies only while the dispute is open;

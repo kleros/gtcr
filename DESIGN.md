@@ -523,6 +523,9 @@ way (dashboard, Browse, registry pages, the profile, the landing page).
   requests. Per-list status counters drift on some deployments and are not trusted for these.
 - Counts that come from the indexer's counters say "open requests" (Browse, a list's tab): some of
   them may be past their challenge period and waiting to be carried out.
+- A list's entries are newest first, or oldest first, and nothing else reorders a page: pending ones
+  used to be pulled to the top of each page, which broke the order from one page to the next. The
+  "Open requests" tab shows all of them.
 - "Open to challenge" lists unresolved requests nobody has challenged whose challenge window is
   still open: submission time plus the list's `challengePeriodDuration`, read from its contract (the
   indexer has no challenge period). When the windows cannot be read, no window is claimed.

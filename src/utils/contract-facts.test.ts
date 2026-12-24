@@ -76,6 +76,25 @@ describe('readContractFacts', () => {
     expect(calls[0].params[0]).toBe(ADDRESS)
   })
 
+  it('asks the next node when one is too busy to say, not calling it a nameless token', async () => {
+    const busy = [
+      { jsonrpc: '2.0', id: 0, result: '0x6080' },
+      ...[1, 2, 3].map((id) => ({
+        jsonrpc: '2.0',
+        id,
+        error: { code: -32005, message: 'rate limit exceeded' },
+      })),
+    ]
+    fetchMock
+      .mockResolvedValueOnce(new Response(JSON.stringify(busy)))
+      .mockResolvedValueOnce(node('0x6080', text('Dai'), text('DAI'), uint(18)))
+    await expect(readContractFacts(1, ADDRESS)).resolves.toMatchObject({
+      name: 'Dai',
+    })
+    fetchMock.mockImplementation(async () => new Response(JSON.stringify(busy)))
+    await expect(readContractFacts(1, ADDRESS)).rejects.toThrow()
+  })
+
   it('leaves out what a contract that is no token does not answer', async () => {
     fetchMock.mockResolvedValue(node('0x6080', undefined, '0x', undefined))
     await expect(readContractFacts(1, ADDRESS)).resolves.toEqual({

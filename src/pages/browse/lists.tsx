@@ -317,7 +317,7 @@ export const ListRows = ({
               sort="activity"
               current={sort}
               onSort={onSort}
-              hint="Requests that can be challenged"
+              hint="Requests nobody has challenged"
             >
               Open
             </Heading>

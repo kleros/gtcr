@@ -26,7 +26,6 @@ import {
   FileDropWell,
   useFileDrop,
 } from 'components/file-drop'
-import {} from 'components/ui/kit-styles'
 import EvidenceText from 'components/curate/evidence-text'
 import { TimelineQuote } from 'components/curate/item-standard-timeline'
 

@@ -1,5 +1,5 @@
 import { gql } from 'graphql-request'
-import { useQuery } from '@tanstack/react-query'
+import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { subgraphUrl } from 'config/tcr-addresses'
 import { request } from 'utils/indexer-request'
 import { describeEntry, oneLine, type EntryLine } from 'utils/entry-name'
@@ -276,10 +276,19 @@ export const useOpenEntries = (
 /** Challenge periods in seconds, by listKey; a list not read yet is missing. */
 export type Periods = Map<string, number>
 
+/** In one order whichever list has the newest request, so a refresh asks nothing again. */
+const listsKey = (lists?: OpenList[]) =>
+  lists
+    ?.map(({ key }) => key)
+    .sort()
+    .join(',')
+
 /** Every list's challenge period, one call per chain. */
 export const useListPeriods = (lists?: OpenList[]) =>
   useQuery({
-    queryKey: ['openListPeriods', lists?.map((list) => list.key).join(',')],
+    queryKey: ['openListPeriods', listsKey(lists)],
+    // A request on one more list must not blank the queue being read.
+    placeholderData: keepPreviousData,
     queryFn: async (): Promise<Periods> => {
       const byChain = new Map<number, string[]>()
       for (const { chainId, registry } of lists ?? [])
@@ -308,7 +317,8 @@ export const useListPeriods = (lists?: OpenList[]) =>
 /** The lists' logos, by listKey: most of them ship with the app. */
 export const useListLogos = (lists?: OpenList[]) =>
   useQuery({
-    queryKey: ['openListLogos', lists?.map((list) => list.key).join(',')],
+    queryKey: ['openListLogos', listsKey(lists)],
+    placeholderData: keepPreviousData,
     queryFn: async () =>
       Object.fromEntries(
         await Promise.all(
