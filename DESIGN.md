@@ -737,10 +737,12 @@ way (dashboard, Browse, registry pages, the profile, the landing page).
   active, with the blue window LED beside it and its state lines on its right (a chain whose
   requests did not load, "Checking challenge periods…"); its anchor `#open-for-verification` is
   where the hero's "Up for grabs now" figure leads. The figures are in the Submissions panel's head,
-  opposite the Disputes panel's "In court" and "Rulings", the same tally: "Open now" (the count,
-  with a tooltip on what anyone can do about it) and "Up for grabs" (the collateral, dollars first
-  per coin and marked `≈`; the exact coin amounts, their chains and the price feeds are in its
-  tooltip). With windows that could not be read the count is "Unchallenged" and there is no
+  opposite the Disputes panel's "In court" and "Rulings", the same tally: "Open to challenge" (the
+  count, with a tooltip on what anyone can do about it; "Open now" until 24 Dec 2026, which read as
+  the live strip's "Open requests", the larger count that keeps the requests in court and those past
+  their window) and "Up for grabs" (the collateral, dollars first per coin and marked `≈`; the exact
+  coin amounts, their chains and the price feeds are in its tooltip). With windows that could not be
+  read the count is "Unchallenged" and there is no
   collateral figure; a count only failed requests could explain is "—". Under the head, when two or
   more lists hold requests, the lists are chips that filter the column (round 7's "lists with
   bounties up for grabs"): "All n", then each list's logo, name (cut past 16em) and count, most

@@ -456,13 +456,18 @@ const WindowRail = styled(Rail)`
 /*
  * A panel head's figures, on its right: each a figure over its label, the
  * Disputes panel's "In court" and "Rulings", and since 26 Nov 2026 the
- * Submissions panel's "Open now" and "Up for grabs" opposite them.
+ * Submissions panel's "Open to challenge" and "Up for grabs" opposite them.
+ * With no room beside the title the tally takes the next line, still on the
+ * right; a figure with no room beside the other takes a line of its own.
  */
 export const Tally = styled.div`
   display: flex;
+  flex-wrap: wrap;
   align-items: flex-end;
   gap: 18px;
   flex: 0 0 auto;
+  max-width: 100%;
+  margin-left: auto;
 
   > span {
     display: flex;
@@ -473,6 +478,8 @@ export const Tally = styled.div`
 
   /* Phones: the tally wraps under the title and reads from the left. */
   @media (max-width: 520px) {
+    margin-left: 0;
+
     > span {
       align-items: flex-start;
     }

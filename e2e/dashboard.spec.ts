@@ -71,7 +71,7 @@ test('the board opens under its own heading, its requests counted in their panel
   const submissions = open.getByRole('region', { name: 'Recent submissions' })
   await expect(
     submissions.getByRole('img', {
-      name: /requests open now, in their challenge window$/,
+      name: /requests open to challenge, in their challenge window$/,
     }),
   ).toBeVisible()
   await expect(submissions).toContainText('Up for grabs')
