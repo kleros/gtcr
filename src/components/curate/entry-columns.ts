@@ -78,6 +78,7 @@ const MOST_WORDS = 300
 const PADDING = 32
 /** The logo before a network's name, the space after it, and the padding. */
 const CHAIN_MARK = 62
+const CHAIN_CHARACTER = 7.4
 /** The status is set smaller, after a dot; its column keeps to these. */
 const STATUS_CHARACTER = 6.7
 const STATUS_DOT = 16
@@ -142,7 +143,7 @@ export const planColumn = (
           'chain',
           Math.max(
             LEAST.chain,
-            Math.ceil(Math.max(...named) * STATUS_CHARACTER) + CHAIN_MARK,
+            Math.ceil(Math.max(...named) * CHAIN_CHARACTER) + CHAIN_MARK,
           ),
         )
       : of('number')

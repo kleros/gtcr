@@ -102,10 +102,9 @@ const LiveLine = styled.span`
 /* ONGOING DISPUTE: a step above every other eyebrow (12px, 600), in the
    text colour, since status words never take a status hue (the dot does). */
 const LiveLabel = styled(Label)`
-  font-size: 12px;
-  line-height: 16px;
-  font-weight: 600;
-  letter-spacing: 0.1em;
+  font-size: var(--fs-small);
+  line-height: 18px;
+  font-weight: 500;
 `
 
 const Lead = styled.div`

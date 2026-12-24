@@ -96,6 +96,19 @@ const Logo = styled.span`
   }
 `
 
+const late = keyframes`
+  from { opacity: 0; }
+`
+
+/* A logo on its way: the icon comes only when it is slow. */
+const Fallback = styled.span`
+  display: inline-flex;
+
+  &[data-waiting] {
+    animation: ${late} 240ms ease 1200ms both;
+  }
+`
+
 const LogoCard = styled(ImageNotPreviewedCard)`
   flex: 0 0 auto;
   width: 150px;
@@ -119,7 +132,9 @@ const LogoMark = ({ value }: { value?: string | null }) => {
       {checked && !ink.failed ? (
         <img key={ink.key} src={checked} alt="" {...ink.img} />
       ) : (
-        <CurateIcon name="registry" size={24} />
+        <Fallback data-waiting={isKnownImage(value) || undefined}>
+          <CurateIcon name="registry" size={24} />
+        </Fallback>
       )}
     </Logo>
   )

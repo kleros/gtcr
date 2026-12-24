@@ -80,6 +80,22 @@ const Related = styled(Link)`
     overflow-wrap: anywhere;
   }
 
+  /* A phone gives the name its line, and the list and status the next. */
+  @media (max-width: 560px) {
+    && {
+      flex-wrap: wrap;
+      gap: 0 8px;
+    }
+
+    > span:nth-child(2) {
+      flex: 1 1 calc(100% - 20px);
+    }
+
+    > :last-child {
+      padding-left: 16px;
+    }
+  }
+
   &&:hover > span:nth-child(2) {
     color: var(--color-primary);
     text-decoration: underline;

@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react'
-import styled from 'styled-components'
+import styled, { keyframes } from 'styled-components'
 import { toGatewayUrl } from 'utils/image-guard'
 import { useCheckedImage } from 'hooks/use-checked-image'
 import {
@@ -15,9 +15,9 @@ import {
 } from 'components/curate/logo-ink'
 
 /*
- * A list's or an entry's picture. The image fades in over its fallback once
- * it has loaded, so a slow gateway shows the fallback rather than an empty
- * tile. Several sources can be given (an entry's own image, then its list's
+ * A list's or an entry's picture. The image fades into its tile once it has
+ * loaded. The fallback is for a list with none, or none that loads; a slow
+ * gateway shows it too, after a moment, rather than an empty tile. Several sources can be given (an entry's own image, then its list's
  * logo): when one fails the next is tried, and the fallback stays only when
  * none loads.
  *
@@ -163,6 +163,10 @@ const Gem = ({ seed, size }: { seed: string; size: number }) => {
 
 /* ---------- Tile ---------- */
 
+const late = keyframes`
+  from { opacity: 0; }
+`
+
 const Tile = styled.span<{ $size: number; $radius: number }>`
   position: relative;
   display: inline-flex;
@@ -183,6 +187,10 @@ const Tile = styled.span<{ $size: number; $radius: number }>`
 
   > svg {
     transition: opacity 180ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+
+  &[data-waiting] > svg {
+    animation: ${late} 240ms ease 1200ms both;
   }
 
   &[data-loaded] > svg {
@@ -265,6 +273,9 @@ export const Avatar = ({
   const image = useCheckedImage(src ?? null)
   const checked = image.status === 'ready' ? image.src : undefined
   const loaded = !!checked && attempt.status === 'loaded'
+  // A picture is on its way. The gem says "no logo", so it comes only when
+  // the picture is slow, and does not flash in front of every logo there is.
+  const waiting = !!src && !loaded
   // Every source was refused or failed to decode, and at least one was given.
   const notPreviewed =
     !src && (Array.isArray(uri) ? uri : [uri]).some(isKnownImage)
@@ -301,13 +312,14 @@ export const Avatar = ({
       $size={size}
       $radius={radius ?? (size >= 40 ? 12 : size >= 30 ? 9 : 7)}
       data-loaded={loaded || undefined}
+      data-waiting={waiting || undefined}
       data-ink-dark={(loaded && attempt.ink.dark) || undefined}
       data-ink-light={(loaded && attempt.ink.light) || undefined}
       style={{
         // The tile is tinted on the side the gem's light comes from; a
         // loaded image sits on the plain tile (or its plate).
         backgroundImage:
-          loaded || notPreviewed
+          loaded || waiting || notPreviewed
             ? 'none'
             : `radial-gradient(110% 110% at ${Math.round(
                 50 + 50 * Math.sin(radians),

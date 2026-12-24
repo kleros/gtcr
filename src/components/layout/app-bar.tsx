@@ -223,7 +223,7 @@ const MobileMenuLink = styled(Link)<{ $active?: boolean }>`
  * as wide as the logo, thin and spaced until it read letter by letter. The
  * capitals stay, since they make it a name and not one more menu word, now in
  * the page's own face: a third of the logo's height, with strokes as heavy as
- * its lines, spaced like the page's labels.
+ * its lines.
  * 36px, so the logo sits level with the bar's 38px controls.
  */
 const LogoLink = styled(Link)`

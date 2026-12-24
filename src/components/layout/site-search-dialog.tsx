@@ -590,8 +590,8 @@ const SiteSearchDialog = ({
           <CurateIcon name="search" size={18} />
           <input
             ref={inputRef}
-            aria-label="Search lists, entries and addresses"
-            placeholder="Search lists, entries and addresses"
+            aria-label="Search tokens, addresses, domains, lists"
+            placeholder="Search tokens, addresses, domains, lists"
             value={term}
             onChange={(event) => {
               setTerm(event.currentTarget.value)

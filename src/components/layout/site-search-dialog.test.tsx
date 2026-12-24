@@ -86,7 +86,9 @@ const search = async () => {
 }
 
 const field = () =>
-  screen.getByRole('textbox', { name: 'Search lists, entries and addresses' })
+  screen.getByRole('textbox', {
+    name: 'Search tokens, addresses, domains, lists',
+  })
 const where = () => screen.getByLabelText('Where').textContent
 
 beforeEach(() => {
