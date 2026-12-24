@@ -1333,7 +1333,6 @@ const LayerMatrix = () => {
   return (
     <Module
       as="section"
-      $featured
       $padding="none"
       aria-label="Launch paths compared"
       style={{ ['--i' as string]: 3 }}

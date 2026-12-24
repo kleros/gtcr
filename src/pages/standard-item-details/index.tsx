@@ -113,8 +113,8 @@ import { rulingChoiceOf } from 'utils/ruling-titles'
 /*
  * Standard Curate item page, one layout in three states (settled, in its
  * challenge window, in court). A top line — where the entry sits, and at
- * its right end the policy it is judged by — then the hero (the one
- * featured panel), in two columns. On the left, one flow: the entry named
+ * its right end the policy it is judged by — then the hero, in two
+ * columns. On the left, one flow: the entry named
  * large with its status, the facts strip (when, by whom, the item ID), and
  * straight under it the entry's full details — every field it has (round 4:
  * the details were a second box below). On the right, the page's one clock
@@ -1003,7 +1003,6 @@ const ItemDetails = ({ itemID, search }: ItemDetailsProps) => {
         as="section"
         // The floating action bar waits for the reader to reach its end.
         data-entry-hero
-        $featured
         $padding="none"
         aria-label={`${entryName} overview`}
         style={{ ['--i' as string]: 1 }}
@@ -1029,7 +1028,7 @@ const ItemDetails = ({ itemID, search }: ItemDetailsProps) => {
               {view ? (
                 <EntryStatus
                   status={
-                    // The ring beside it already draws this window.
+                    // The countdown beside it already gives this window.
                     facts?.inWindow || facts?.isPending || facts?.appealable
                       ? { ...view, windowStart: undefined }
                       : view
@@ -1082,7 +1081,7 @@ const ItemDetails = ({ itemID, search }: ItemDetailsProps) => {
         <HeroAside ref={setHeroAside}>
           <HeroSide>
             {item && request && facts && statusCode !== undefined ? (
-              // Once one side is fully funded, the ring follows the other's clock.
+              // Once one side is fully funded, the clock is the other's.
               <AppealWindowPanel
                 item={item}
                 request={request}

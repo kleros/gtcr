@@ -1,56 +1,31 @@
 import React from 'react'
-import styled, { css, keyframes } from 'styled-components'
+import styled, { keyframes } from 'styled-components'
 
 /*
- * LaneBar: the one bar the app draws. It is the "Open to challenge" lane of
- * the list lifecycles on the base branch (lifecycle.tsx), lifted out of its
- * SVG so that two places can share it: the launch page's Open to challenge
- * lane (pages/launch-list/deposit-fate.tsx), where a Standard bar stops part
- * of the way across and a Stake bar runs the full width, and the jury's vote
- * tally (components/curate/dispute-jury.tsx), where each side's votes are a
- * run of their own; each side's appeal funding (appeal-funding-band.tsx)
- * draws on it too, the fee still to raise as a dashed run. Every round
- * before this one reinvented the bar (a pastel,
- * a lit groove, a glowing band, a hairline) and each read worse than the
- * base, so the look is fixed here and nowhere else: a 10px row of lit
- * segments with round ends, in a flat hue with a soft glow of its own, and
- * no track behind it (round 7's pick, see below).
+ * LaneBar: the one bar the app draws, so a share reads the same everywhere:
+ * the launch page's Open to challenge lane (pages/launch-list/
+ * deposit-fate.tsx), where a Standard bar stops part of the way across and a
+ * Stake bar runs the full width; the jury's vote tally (dispute-jury.tsx),
+ * where each side's votes are a run of their own; each side's appeal funding
+ * (appeal-funding-band.tsx), the fee still to raise as a dashed run; a
+ * curator's activity against the busiest one's (pages/dashboard).
  *
  * It draws once, left to right, at a constant speed per full width, so a
  * short bar finishes sooner than a long one and two bars on a page stay in
- * step: that is the base's linear time sweep, not an eased grow. One edge
- * reveals every run at once. An earlier version scaled each run inside its
- * own slot on its own delay, which tore a bar of several runs into detached
- * chunks halfway through; a single edge cannot do that.
+ * step. One edge reveals every run at once: a mask with round ends slides in
+ * from the left while the runs inside it slide back by the same distance, so
+ * the runs hold still and the mask's round right end is the leading cap.
+ * Transforms alone keep both on the compositor's one clock, where a
+ * clip-path would stall with the page.
  *
- * That edge is two opposite slides, not a moving clip-path. A mask with round
- * ends slides in from the left while the runs inside it slide back by the
- * same distance, so the runs hold still and the mask's round right end is the
- * leading cap. The version before this animated a clip-path, which runs on
- * the main thread in Safari and Firefox, and in Chrome too unless its
- * composited clip-path animations are on, while the head's transform runs on
- * the compositor everywhere. Any stall on the page (a render, a font swap, a
- * wallet waking up) froze the edge while the head kept gliding over lane not
- * yet drawn, and then the bar jumped to catch up. Transforms alone put the
- * mask, the runs and the head on the compositor's one clock, so the head
- * cannot leave its edge, and the leading cap stays round, which a horizontal
- * scale would have squashed.
- *
- * A bloom head may ride the leading edge once and then go out: the base's
- * light for a window that is open. It is centred on the leading cap, where
- * the base's head sat, so on the launch page it goes out right above the
- * green node drawn under the bar's end. It takes the last run's hue.
- *
- * Nothing paints until `armed` is true, neither a run nor the head; the
- * launch page's first pass painted a dot before its line had drawn, and this
- * is where that stops. With reduced motion the bar appears in its final state
- * once armed, without the sweep or the head; in print it is always in its
- * final state. The drawing is hidden from assistive technology: the caller
- * says in words what it shows.
+ * Nothing paints until `armed` is true. With reduced motion the bar appears
+ * in its final state once armed; in print it is always in its final state.
+ * The drawing is hidden from assistive technology: the caller says in words
+ * what it shows.
  */
 
-/** The bar's thickness in px: the base's 10px challenge band. */
-export const LANE_BAR = 10
+/** The bar's thickness in px. */
+export const LANE_BAR = 8
 
 /** ms the sweep takes across the full available width, by default. */
 export const LANE_SPEED = 1500
@@ -59,10 +34,6 @@ export const LANE_SPEED = 1500
 export const LANE_GAP = 4
 
 const CAP = LANE_BAR / 2
-const BLOOM = 18 // the head's soft light: the base's r9 bloom
-const CORE = 6 // its bright centre: the base's r3 core
-const SPILL = BLOOM / 2 - CAP // px the bloom reaches past the bar's edges
-const FADE = 380 // ms the head takes to go out once it has arrived
 
 const finite = (value: number, fallback: number) =>
   Number.isFinite(value) ? value : fallback
@@ -90,9 +61,8 @@ export type LaneRun = {
   hue: string
   /**
    * A stretch that comes only if someone acts, such as the part of a side's
-   * appeal fee still to be raised: the launch page's dashed capsule (a soft
-   * fill of the hue inside a 1.25px dashed outline of it), never lit, never
-   * cut into units, and no source of the bar's glow.
+   * appeal fee still to be raised: a dashed capsule (a soft fill of the hue
+   * inside a 1.25px dashed outline of it), never cut into units.
    */
   dashed?: boolean
 }
@@ -117,17 +87,13 @@ export type LaneBarProps = {
    * LANE_SPEED.
    */
   speed?: number
-  /** A bloom head, in the last run's hue, that rides the edge once. */
-  head?: boolean
   className?: string
 }
 
 /*
- * The bar is an LED row (round 7: the owner picked "segments" of the four
- * looks round 6 put on trial): a run is lit 7px segments 3px apart, with a
- * soft glow in its own hue; where the runs are small whole counts (a jury's
- * votes) each unit is its own lit pill, so a tally is counted at a glance.
- * A bar of several hues glows in a neutral light, never one side's.
+ * A run is one solid stretch in its hue; where the runs are small whole
+ * counts (a jury's votes) each unit is its own pill, so a tally is counted
+ * at a glance.
  */
 /** Whole counts small enough to draw one pill per unit (a jury's seats). */
 const UNIT_LIMIT = 60
@@ -144,16 +110,6 @@ const reveal = keyframes`
 const counter = keyframes`
   from { transform: translateX(100%); }
   to { transform: translateX(0); }
-`
-
-const travel = keyframes`
-  from { opacity: 1; transform: translateX(-100%); }
-  to { opacity: 1; transform: translateX(0); }
-`
-
-const vanish = keyframes`
-  from { opacity: 1; transform: translateX(0); }
-  to { opacity: 0; transform: translateX(0); }
 `
 
 /*
@@ -188,9 +144,9 @@ const Run = styled.span`
   border-radius: var(--radius-pill);
   background: var(--hue);
 
-  &[data-empty] {
+  &[data-empty],
+  &[data-units] {
     background: none;
-    box-shadow: none;
   }
 
   /* Still to come, only if someone acts: the launch page's removal band
@@ -203,93 +159,13 @@ const Run = styled.span`
   }
 `
 
-/* One unit of a run (small whole counts): a lit pill. */
+/* One unit of a run (small whole counts): a pill. */
 const Unit = styled.i`
   flex: 1 1 0;
   min-width: 3px;
   height: 100%;
   border-radius: 3px;
   background: var(--hue);
-`
-
-/* The LED paint. The glow is a filter on the mask, so it reaches past the
-   clip the reveal needs. */
-const led = css`
-  ${Mask} {
-    filter: drop-shadow(
-      0 0 4px color-mix(in srgb, var(--glow) 60%, transparent)
-    );
-  }
-
-  ${Run}:not([data-units]):not([data-empty]):not([data-dashed]) {
-    background: repeating-linear-gradient(
-      90deg,
-      var(--hue) 0 7px,
-      transparent 7px 10px
-    );
-  }
-
-  ${Run}[data-units] {
-    background: none;
-  }
-`
-
-/*
- * The head's bounds: the bar's box, widened by what the bloom spills on
- * every side but the left. The head is centred on the leading cap, and when
- * the sweep starts that cap is still coming in from the left of the bar, so
- * without this the light would paint for a frame beside a bar not yet drawn.
- * It is a plain rectangle that never moves, so it costs the compositor
- * nothing, and it spills no further than the head itself did.
- */
-const HeadClip = styled.span`
-  position: absolute;
-  top: -${SPILL}px;
-  right: -${SPILL}px;
-  bottom: -${SPILL}px;
-  left: 0;
-  overflow: hidden;
-  pointer-events: none;
-`
-
-/*
- * The head travels on a rail the size of the bar, moved from one bar's
- * length to the left of it to its place, on the same timing as the mask.
- * Moving the rail rather than the head keeps the travel a transform in
- * percent of the bar, so it needs no measured width, and keeps it on the
- * compositor with the edge it rides.
- */
-const Rail = styled.span`
-  position: absolute;
-  top: ${SPILL}px;
-  right: ${SPILL}px;
-  bottom: ${SPILL}px;
-  left: 0;
-  opacity: 0;
-  transform: translateX(-100%);
-`
-
-const Head = styled.span`
-  position: absolute;
-  top: 50%;
-  right: ${CAP - BLOOM / 2}px;
-  width: ${BLOOM}px;
-  height: ${BLOOM}px;
-  margin-top: -${BLOOM / 2}px;
-  border-radius: 50%;
-  background: radial-gradient(closest-side, var(--head), transparent);
-
-  &::after {
-    content: '';
-    position: absolute;
-    top: 50%;
-    left: 50%;
-    width: ${CORE}px;
-    height: ${CORE}px;
-    margin: -${CORE / 2}px 0 0 -${CORE / 2}px;
-    border-radius: 50%;
-    background: var(--color-on-primary);
-  }
 `
 
 const Root = styled.span`
@@ -299,17 +175,14 @@ const Root = styled.span`
   -webkit-print-color-adjust: exact;
   print-color-adjust: exact;
 
-  ${led}
-
   /* Armed is the final state; the sweep below is added only for motion. */
   &[data-armed] ${Mask} {
     visibility: visible;
   }
 
   /*
-   * The three share a timing function, a duration and a delay, and start in
-   * the same frame, so the mask and the runs cancel out at every instant and
-   * the head stays on the cap they draw.
+   * The two share a timing function, a duration and a delay, and start in
+   * the same frame, so they cancel out at every instant.
    */
   @media (prefers-reduced-motion: no-preference) {
     &[data-armed] ${Mask} {
@@ -318,12 +191,6 @@ const Root = styled.span`
 
     &[data-armed] ${Runs} {
       animation: ${counter} var(--t) linear var(--d) both;
-    }
-
-    &[data-armed] ${Rail} {
-      animation:
-        ${travel} var(--t) linear var(--d) forwards,
-        ${vanish} ${FADE}ms ease-out calc(var(--d) + var(--t)) forwards;
     }
   }
 
@@ -335,10 +202,6 @@ const Root = styled.span`
 
     ${Runs}, &[data-armed] ${Runs} {
       animation: none;
-    }
-
-    ${HeadClip} {
-      display: none;
     }
   }
 
@@ -361,10 +224,6 @@ const Root = styled.span`
       border-color: CanvasText;
       background: transparent;
     }
-
-    ${HeadClip} {
-      display: none;
-    }
   }
 `
 
@@ -374,7 +233,6 @@ export const LaneBar = ({
   armed,
   delay = 0,
   speed = LANE_SPEED,
-  head = false,
   className,
 }: LaneBarProps) => {
   const shown = runs.filter(
@@ -388,25 +246,8 @@ export const LaneBar = ({
     LANE_BAR,
     shown.length * LANE_BAR + Math.max(0, shown.length - 1) * LANE_GAP,
   )
-  // The glow takes the bar's hue where it has one; a bar of several hues (a
-  // jury's two sides) glows in a neutral light rather than one side's. Only
-  // lit runs give it: a dashed run is not lit, so a bar that is all still to
-  // come (an appeal fee with nothing raised) does not glow.
-  const hues = [
-    ...new Set(
-      shown
-        .filter((run) => run.hue !== 'transparent' && !run.dashed)
-        .map((run) => run.hue),
-    ),
-  ]
-  const glow =
-    hues.length === 0
-      ? 'transparent'
-      : hues.length === 1
-        ? hues[0]
-        : 'color-mix(in srgb, var(--color-text) 45%, transparent)'
   // One pill per unit where the runs are small whole counts (a jury's
-  // votes); a bar that is one span of time (the launch lanes) is an LED row.
+  // votes); a bar that is one span of time is one stretch.
   const total = shown.reduce((sum, run) => sum + run.weight, 0)
   const units =
     shown.every((run) => Number.isInteger(run.weight)) &&
@@ -417,8 +258,6 @@ export const LaneBar = ({
     minWidth: `${floor}px`,
     '--d': `${Math.max(0, Math.round(finite(delay, 0)))}ms`,
     '--t': `${laneDuration(extent, speed)}ms`,
-    '--head': shown[shown.length - 1]?.hue ?? 'var(--status-window)',
-    '--glow': glow,
   } as React.CSSProperties
 
   return (
@@ -456,13 +295,6 @@ export const LaneBar = ({
           })}
         </Runs>
       </Mask>
-      {head && shown.length > 0 && (
-        <HeadClip>
-          <Rail>
-            <Head />
-          </Rail>
-        </HeadClip>
-      )}
     </Root>
   )
 }

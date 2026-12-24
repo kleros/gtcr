@@ -11,9 +11,8 @@ import { ThemeProvider as StyledThemeProvider } from 'styled-components'
  * Three color themes built from one semantic palette each, so every legacy theme key the
  * app reads stays defined and consistent. See DESIGN.md for the roles and rules.
  *
- *  - light:  cool neutral canvas, one blue accent; its controls are lit white
- *            glass with a coloured edge (never an ink pill)
- *  - dark:   the glow stage: blue-tinted near-black with a single accent bloom
+ *  - light:  a cool grey page, white panels, one blue accent
+ *  - dark:   a deep slate page, panels one step lighter, the same accent
  *  - kleros: the production Kleros dApp palette (deep purple surfaces)
  *
  * "system" follows the OS between light and dark.
@@ -69,79 +68,62 @@ interface Palette {
   /**
    * The card's resting shadow (--shadow-card). It must be one valid
    * <shadow>: it ends comma-separated box-shadow lists (a panel's top
-   * highlight, a live dispute's edge, a chosen card's halo), so a theme
-   * with no card shadow uses the no-op `0 0 #0000`. `none` is not a shadow
-   * in a list and would void the whole declaration, dropping every layer
-   * before it as well.
+   * highlight, a chosen card's ring), so a theme with no card shadow uses
+   * the no-op `0 0 #0000`. `none` is not a shadow in a list and would void
+   * the whole declaration, dropping every layer before it as well.
    */
   shadow: string
   shadowHover: string
   overlayShadow: string
-  /** Second, fainter hue at the rim of the bloom (iridescent trace). */
-  /** Translucent card fill, its hairline and its top highlight. */
+  /** Quiet fill of a chip or a tile, its hairline and its top highlight. */
   glass: string
   glassBorder: string
   glassHighlight: string
-  /** Outside the app frame: the aurora's base and its three hues. */
+  /** The page behind every panel. */
   stage: string
-  auroraA: string
-  auroraB: string
-  auroraC: string
   /**
    * Categorical data colours (rings, legends): four distinct hues in a fixed
    * order, none of them a status colour, each 3:1 or more on the surface.
    */
   viz: [string, string, string, string]
   /**
-   * Controls (DESIGN.md, Surfaces and controls): the three hues of the lit
-   * 1px edge on primary buttons, switches and the connect button.
+   * The drawn marks (the Kleros Verified seal, the curators' medals, a list's
+   * generated avatar): the gem's face, top and bottom, the ink cut into it
+   * and the three hues that tint its facets. For marks only, never controls.
    */
-  edge: [string, string, string]
-  /** Width of the lit edge on primary buttons and Connect. */
-  edgeWidth: string
-  /** Primary button glass: top and bottom of its fill, its label, its glow. */
-  ctaTop: string
-  ctaBottom: string
-  ctaInk: string
-  ctaGlow: string
-  /** The glass's top sheen and its 1px inner top highlight. */
-  ctaSheen: string
-  ctaHighlight: string
-  /** The bright head of the light that travels the Connect edge. */
-  sweepHead: string
-  /** A switch while on: its track (top, bottom of the glass) and its bead. */
-  trackOnTop: string
-  trackOnBottom: string
-  beadOn: string
-  /** Recessed track (segmented controls, switches) and its inner shadow. */
+  markTop: string
+  markBottom: string
+  markInk: string
+  markHues: [string, string, string]
+  /** Recessed track (segmented controls, switches) and its hairline. */
   recess: string
   recessShadow: string
-  /** The raised, lit thumb that sits in a recessed track. */
+  /** The raised thumb that sits in a recessed track. */
   thumb: string
   thumbShadow: string
   /** A switch's thumb while off. */
   beadOff: string
-  /** Glass popover fill (dropdowns, select menus) and its row hover. */
+  /** Popover fill (dropdowns, select menus) and its row hover. */
   popover: string
   hoverFill: string
 }
 
 const light: Palette = {
   name: 'light',
-  background: '#fbfcfe',
+  background: '#fafbfd',
   surface: '#ffffff',
-  raised: '#f1f4fa',
-  text: '#0b1220',
-  textMuted: '#4d5a6e',
-  textFaint: '#5e6a7d',
-  border: 'rgba(16, 24, 40, 0.08)',
-  borderStrong: 'rgba(16, 24, 40, 0.16)',
-  primary: '#2a63f0',
+  raised: '#f2f4f8',
+  text: '#10151f',
+  textMuted: '#4c586b',
+  textFaint: '#626d80',
+  border: 'rgba(16, 24, 40, 0.09)',
+  borderStrong: 'rgba(16, 24, 40, 0.18)',
+  primary: '#2559e6',
   primaryFill: '#2a63f0',
-  primaryFillHover: '#2459e0',
-  primaryHover: '#2459e0',
+  primaryFillHover: '#1f52d6',
+  primaryHover: '#1c48bf',
   onPrimary: '#ffffff',
-  primarySoft: 'rgba(42, 99, 240, 0.1)',
+  primarySoft: 'rgba(42, 99, 240, 0.09)',
   indigo: '#5b61d6',
   indigoSoft: 'rgba(91, 97, 214, 0.1)',
   success: '#127d47',
@@ -150,102 +132,72 @@ const light: Palette = {
   warningSoft: 'rgba(154, 91, 0, 0.1)',
   danger: '#c92a2a',
   dangerSoft: 'rgba(201, 42, 42, 0.1)',
-  shadow: '0 1px 2px rgba(16, 24, 40, 0.05), 0 8px 24px rgba(16, 24, 40, 0.05)',
+  shadow: '0 1px 2px rgba(16, 24, 40, 0.04)',
   shadowHover:
-    '0 2px 6px rgba(16, 24, 40, 0.08), 0 16px 40px rgba(16, 24, 40, 0.08)',
+    '0 1px 2px rgba(16, 24, 40, 0.06), 0 8px 24px rgba(16, 24, 40, 0.07)',
   overlayShadow: '0 20px 60px rgba(16, 24, 40, 0.16)',
   glass: '#ffffff',
-  glassBorder: 'rgba(16, 24, 40, 0.08)',
+  glassBorder: 'rgba(16, 24, 40, 0.1)',
   glassHighlight: 'rgba(255, 255, 255, 1)',
-  stage: '#f5f7fc',
-  auroraA: '#9db7ff',
-  auroraB: '#b8e3ff',
-  auroraC: '#c9b8ff',
+  stage: '#f5f6f9',
   viz: ['#2a63f0', '#0a87ad', '#7b4fd6', '#c43c84'],
-  edge: ['#2a63f0', '#00a0dc', '#8a4dff'],
-  // Lit white glass: a white pill tinted toward the bottom lip, a 1.5px
-  // edge in the three hues and a blue glow pooled inside and under it.
-  edgeWidth: '1.5px',
-  ctaTop: '#ffffff',
-  ctaBottom: '#dde7ff',
-  ctaInk: '#0d1838',
-  ctaGlow: 'rgba(42, 99, 240, 0.5)',
-  ctaSheen: 'rgba(255, 255, 255, 0.85)',
-  ctaHighlight: '#ffffff',
-  sweepHead: '#2a63f0',
-  trackOnTop: '#1d2742',
-  trackOnBottom: '#0b1220',
-  beadOn: '#ffffff',
-  recess: 'rgba(16, 24, 40, 0.055)',
-  recessShadow:
-    'inset 0 1px 2px rgba(16, 24, 40, 0.12), inset 0 0 0 1px rgba(16, 24, 40, 0.06), 0 1px 0 #ffffff',
-  // The chosen segment: white glass with a blue hairline and a blue glow
-  // under it (its lamp is drawn by litThumb), not a plain white chip.
-  thumb: 'linear-gradient(180deg, #ffffff, #f1f5ff)',
+  markTop: '#ffffff',
+  markBottom: '#dde7ff',
+  markInk: '#0d1838',
+  markHues: ['#2a63f0', '#00a0dc', '#8a4dff'],
+  recess: 'rgba(16, 24, 40, 0.05)',
+  recessShadow: 'inset 0 0 0 1px rgba(16, 24, 40, 0.04)',
+  thumb: '#ffffff',
   thumbShadow:
-    '0 0 0 1px rgba(42, 99, 240, 0.24), 0 1px 2px rgba(16, 24, 40, 0.1), 0 6px 14px -6px rgba(42, 99, 240, 0.45)',
-  beadOff: 'linear-gradient(180deg, #ffffff, #e9edf5)',
-  popover: 'rgba(255, 255, 255, 0.92)',
-  hoverFill: 'rgba(16, 24, 40, 0.06)',
+    '0 0 0 1px rgba(16, 24, 40, 0.08), 0 1px 2px rgba(16, 24, 40, 0.12)',
+  beadOff: '#ffffff',
+  popover: '#ffffff',
+  hoverFill: 'rgba(16, 24, 40, 0.05)',
 }
 
 const dark: Palette = {
   name: 'dark',
-  background: '#060912',
-  surface: '#0c111d',
-  raised: 'rgba(255, 255, 255, 0.045)',
-  text: '#f4f6fb',
-  textMuted: '#a1abc0',
-  textFaint: '#7a849e',
-  border: 'rgba(255, 255, 255, 0.07)',
-  borderStrong: 'rgba(255, 255, 255, 0.16)',
-  primary: '#3d7bff',
-  primaryFill: '#2962ff',
-  primaryFillHover: '#1f56f5',
-  primaryHover: '#5a8fff',
+  background: '#0d1118',
+  surface: '#11151e',
+  raised: 'rgba(255, 255, 255, 0.05)',
+  text: '#eef1f7',
+  textMuted: '#a5aec0',
+  textFaint: '#8b95a8',
+  border: 'rgba(255, 255, 255, 0.08)',
+  borderStrong: 'rgba(255, 255, 255, 0.17)',
+  primary: '#6496ff',
+  primaryFill: '#2f66f6',
+  primaryFillHover: '#1f56e8',
+  primaryHover: '#8fb3ff',
   onPrimary: '#ffffff',
-  primarySoft: 'rgba(61, 123, 255, 0.16)',
+  primarySoft: 'rgba(100, 150, 255, 0.14)',
   indigo: '#8b93ff',
   indigoSoft: 'rgba(139, 147, 255, 0.14)',
-  success: '#34d399',
-  successSoft: 'rgba(52, 211, 153, 0.14)',
-  warning: '#f5b04a',
-  warningSoft: 'rgba(245, 176, 74, 0.14)',
-  danger: '#ff6b7a',
-  dangerSoft: 'rgba(255, 107, 122, 0.14)',
+  success: '#3ecf8e',
+  successSoft: 'rgba(62, 207, 142, 0.13)',
+  warning: '#eeb04f',
+  warningSoft: 'rgba(238, 176, 79, 0.13)',
+  danger: '#ff7480',
+  dangerSoft: 'rgba(255, 116, 128, 0.13)',
   shadow: '0 0 #0000',
-  shadowHover: '0 12px 40px rgba(0, 0, 0, 0.35)',
-  overlayShadow: '0 24px 80px rgba(0, 0, 0, 0.6)',
+  shadowHover: '0 10px 30px rgba(0, 0, 0, 0.3)',
+  overlayShadow: '0 24px 70px rgba(0, 0, 0, 0.55)',
   glass: 'rgba(255, 255, 255, 0.03)',
-  glassBorder: 'rgba(255, 255, 255, 0.07)',
-  glassHighlight: 'rgba(255, 255, 255, 0.06)',
-  stage: '#02040b',
-  auroraA: '#1b2fff',
-  auroraB: '#0a7cff',
-  auroraC: '#5b2bff',
+  glassBorder: 'rgba(255, 255, 255, 0.08)',
+  glassHighlight: 'rgba(255, 255, 255, 0.03)',
+  stage: '#0a0d13',
   viz: ['#3d7bff', '#1aa3c4', '#a274ff', '#d9558f'],
-  edge: ['#7aa7ff', '#45d4ff', '#9b7bff'],
-  edgeWidth: '1px',
-  ctaTop: '#15264f',
-  ctaBottom: '#0a1226',
-  ctaInk: '#f4f6fb',
-  ctaGlow: 'rgba(61, 123, 255, 0.55)',
-  ctaSheen: 'rgba(244, 246, 251, 0.09)',
-  ctaHighlight: 'rgba(244, 246, 251, 0.16)',
-  sweepHead: '#ffffff',
-  trackOnTop: '#15264f',
-  trackOnBottom: '#0a1226',
-  beadOn: '#f4f6fb',
-  recess: 'rgba(0, 0, 0, 0.32)',
-  recessShadow:
-    'inset 0 1px 2px rgba(0, 0, 0, 0.55), inset 0 0 0 1px rgba(255, 255, 255, 0.05), 0 1px 0 rgba(255, 255, 255, 0.04)',
-  thumb:
-    'linear-gradient(180deg, rgba(255, 255, 255, 0.14), rgba(255, 255, 255, 0.05))',
-  thumbShadow:
-    'inset 0 1px 0 rgba(255, 255, 255, 0.2), inset 0 0 0 1px rgba(255, 255, 255, 0.07), 0 2px 6px rgba(0, 0, 0, 0.5)',
-  beadOff: 'linear-gradient(180deg, #9aa3b8, #5f6880)',
-  popover: 'rgba(14, 19, 32, 0.94)',
-  hoverFill: 'rgba(255, 255, 255, 0.07)',
+  markTop: '#15264f',
+  markBottom: '#0a1226',
+  markInk: '#f4f6fb',
+  markHues: ['#7aa7ff', '#45d4ff', '#9b7bff'],
+  recess: 'rgba(255, 255, 255, 0.045)',
+  recessShadow: 'inset 0 0 0 1px rgba(255, 255, 255, 0.045)',
+  thumb: 'rgba(255, 255, 255, 0.11)',
+  thumbShadow: 'inset 0 0 0 1px rgba(255, 255, 255, 0.08)',
+  beadOff: '#a5aec0',
+  popover: '#161b26',
+  hoverFill: 'rgba(255, 255, 255, 0.06)',
 }
 
 // Values from @kleros/ui-components-library theme.css (dark set), see DESIGN.md.
@@ -256,7 +208,7 @@ const kleros: Palette = {
   raised: 'rgba(255, 255, 255, 0.05)',
   text: '#eaf4ff',
   textMuted: '#b9c6e0',
-  textFaint: '#8f87bd',
+  textFaint: '#9c95c8',
   border: 'rgba(255, 255, 255, 0.1)',
   borderStrong: 'rgba(255, 255, 255, 0.2)',
   primary: '#6cc5ff',
@@ -278,33 +230,19 @@ const kleros: Palette = {
   overlayShadow: '0 24px 80px rgba(0, 0, 0, 0.6)',
   glass: 'rgba(255, 255, 255, 0.035)',
   glassBorder: 'rgba(255, 255, 255, 0.1)',
-  glassHighlight: 'rgba(255, 255, 255, 0.1)',
-  stage: '#07001a',
-  auroraA: '#7e1bd4',
-  auroraB: '#4d00b4',
-  auroraC: '#27cdfe',
+  glassHighlight: 'rgba(255, 255, 255, 0.04)',
+  stage: '#0d0121',
   viz: ['#3d7bff', '#1aa3c4', '#a274ff', '#d9558f'],
-  edge: ['#c084ff', '#27cdfe', '#6cc5ff'],
-  edgeWidth: '1px',
-  ctaTop: '#2c1266',
-  ctaBottom: '#150437',
-  ctaInk: '#eaf4ff',
-  ctaGlow: 'rgba(180, 95, 255, 0.5)',
-  ctaSheen: 'rgba(234, 244, 255, 0.09)',
-  ctaHighlight: 'rgba(234, 244, 255, 0.16)',
-  sweepHead: '#ffffff',
-  trackOnTop: '#2c1266',
-  trackOnBottom: '#150437',
-  beadOn: '#eaf4ff',
-  recess: 'rgba(0, 0, 0, 0.3)',
-  recessShadow:
-    'inset 0 1px 2px rgba(0, 0, 0, 0.55), inset 0 0 0 1px rgba(255, 255, 255, 0.06), 0 1px 0 rgba(255, 255, 255, 0.05)',
-  thumb:
-    'linear-gradient(180deg, rgba(255, 255, 255, 0.16), rgba(255, 255, 255, 0.06))',
-  thumbShadow:
-    'inset 0 1px 0 rgba(255, 255, 255, 0.22), inset 0 0 0 1px rgba(255, 255, 255, 0.08), 0 2px 6px rgba(0, 0, 0, 0.5)',
-  beadOff: 'linear-gradient(180deg, #b3acd6, #6f679b)',
-  popover: 'rgba(30, 10, 66, 0.94)',
+  markTop: '#2c1266',
+  markBottom: '#150437',
+  markInk: '#eaf4ff',
+  markHues: ['#c084ff', '#27cdfe', '#6cc5ff'],
+  recess: 'rgba(255, 255, 255, 0.05)',
+  recessShadow: 'inset 0 0 0 1px rgba(255, 255, 255, 0.05)',
+  thumb: 'rgba(255, 255, 255, 0.13)',
+  thumbShadow: 'inset 0 0 0 1px rgba(255, 255, 255, 0.1)',
+  beadOff: '#b3acd6',
+  popover: '#220c4b',
   hoverFill: 'rgba(255, 255, 255, 0.08)',
 }
 
@@ -352,22 +290,11 @@ const buildTheme = (p: Palette) => ({
   glassBorder: p.glassBorder,
   glassHighlight: p.glassHighlight,
   stage: p.stage,
-  auroraA: p.auroraA,
-  auroraB: p.auroraB,
-  auroraC: p.auroraC,
   viz: p.viz,
-  edge: p.edge,
-  edgeWidth: p.edgeWidth,
-  ctaTop: p.ctaTop,
-  ctaBottom: p.ctaBottom,
-  ctaInk: p.ctaInk,
-  ctaGlow: p.ctaGlow,
-  ctaSheen: p.ctaSheen,
-  ctaHighlight: p.ctaHighlight,
-  sweepHead: p.sweepHead,
-  trackOnTop: p.trackOnTop,
-  trackOnBottom: p.trackOnBottom,
-  beadOn: p.beadOn,
+  markTop: p.markTop,
+  markBottom: p.markBottom,
+  markInk: p.markInk,
+  markHues: p.markHues,
   recess: p.recess,
   recessShadow: p.recessShadow,
   thumb: p.thumb,

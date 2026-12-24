@@ -2,7 +2,7 @@ import React from 'react'
 import styled from 'styled-components'
 import { joinClassNames } from './kit-styles'
 
-/* Page shell: content sits on the page background (the body paints the bloom). */
+/* Page shell: content sits on the page background, which the body paints. */
 const LayoutWrapper = styled.div`
   display: flex;
   flex-direction: column;

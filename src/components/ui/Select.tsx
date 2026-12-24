@@ -17,15 +17,15 @@ import {
   fieldHover,
   fieldSurface,
   floatingEntrance,
-  glassPopover,
   joinClassNames,
   menuRow,
+  popover,
   ringSpinner,
 } from './kit-styles'
 
 /*
- * Select, v2: the same raised 44px field as Input with a chevron that turns
- * on open; the option panel is glass like SelectMenu's and the app bar
+ * Select: the same raised 44px field as Input with a chevron that turns
+ * on open; the option panel is solid like SelectMenu's and the app bar
  * menus (40px rows, radius 12, the row under the pointer or the keyboard
  * lit, the chosen row in full text with a check). Keyboard works throughout
  * (arrows, Home, End, Enter or Space to pick, Escape, Tab), and the panel
@@ -128,7 +128,7 @@ const DropdownStyled = styled.div<{ $up?: boolean }>`
   padding: 6px;
   overflow-y: auto;
   overscroll-behavior: contain;
-  ${glassPopover}
+  ${popover}
   transform-origin: ${({ $up }) => ($up ? '50% 100%' : '50% 0')};
   ${({ $up }) => floatingEntrance($up)}
 `

@@ -6,7 +6,7 @@ import type { GuideSectionLink } from './content'
 
 /*
  * The guide's table of contents. On desktop it is a sticky rail beside the
- * text: a hairline track, a glowing marker that springs to the section being
+ * text: a hairline track, a marker that springs to the section being
  * read, and the track filled up to it. On phones it becomes a sticky strip of
  * section pills under the app bar, with the same sliding marker.
  */
@@ -108,9 +108,6 @@ const Marker = styled.span`
   width: 3px;
   border-radius: var(--radius-pill);
   background: var(--color-primary);
-  box-shadow:
-    0 0 10px var(--color-primary),
-    0 0 22px color-mix(in srgb, var(--color-primary) 50%, transparent);
   transition:
     transform ${SPRING},
     height ${SPRING};

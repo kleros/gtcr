@@ -85,9 +85,6 @@ const StartNode = styled.span`
   height: 12px;
   border-radius: var(--radius-pill);
   background: var(--status-window);
-  box-shadow:
-    0 0 0 3px var(--status-window-soft),
-    0 0 12px color-mix(in srgb, var(--status-window) 60%, transparent);
 
   /* One ping when the line draws: the window opens here. */
   &::after {

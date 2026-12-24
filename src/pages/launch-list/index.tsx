@@ -1,5 +1,5 @@
 import React, { useEffect, useRef } from 'react'
-import styled, { css, keyframes } from 'styled-components'
+import styled, { keyframes } from 'styled-components'
 import { useParams, useSearchParams } from 'react-router-dom'
 import useDocumentHead from 'hooks/use-document-head'
 import { NETWORKS, NETWORKS_INFO, getNativeCurrency } from 'config/networks'
@@ -11,7 +11,7 @@ import {
   Surface,
   VisuallyHidden,
 } from 'components/curate/primitives'
-import { litThumb, recessTrack } from 'components/ui/kit-styles'
+import { raisedThumb, recessTrack } from 'components/ui/kit-styles'
 import { CurateIcon } from 'components/curate/icons'
 import { reveal } from 'components/curate/motion/reveal'
 import { ChainSwitch } from './chain-switch'
@@ -169,7 +169,7 @@ const Choices = styled.div`
   }
 `
 
-/* The radio's dot: an empty ring that lights a core when chosen. */
+/* The radio's dot: an empty ring that fills when chosen. */
 const PickDot = styled.span`
   position: relative;
   flex: 0 0 auto;
@@ -184,8 +184,7 @@ const PickDot = styled.span`
     position: absolute;
     inset: 2px;
     border-radius: 50%;
-    background: var(--edge-2);
-    box-shadow: 0 0 10px var(--edge-2);
+    background: var(--color-primary);
     transform: scale(0);
     transition: transform var(--dur-control) var(--ease-spring);
   }
@@ -193,8 +192,8 @@ const PickDot = styled.span`
 
 /*
  * The radio itself, in the selector language: a recessed pill that says
- * what it does ("Choose"), which becomes the raised, lit thumb ("Selected")
- * once chosen. The input is visually hidden but keeps the keyboard: Tab
+ * what it does ("Choose"), which becomes the raised thumb ("Selected") once
+ * chosen. The input is visually hidden but keeps the keyboard: Tab
  * enters the group, the arrows move and choose, Space chooses. Its name is
  * the visible verb plus the card's title ("Choose Standard list").
  */
@@ -229,25 +228,6 @@ const Pick = styled.label`
   }
 `
 
-const ringGradient = css`
-  linear-gradient(
-    120deg,
-    var(--color-primary),
-    var(--aurora-b) 28%,
-    color-mix(in srgb, var(--color-warning) 70%, transparent) 48%,
-    var(--aurora-c) 72%,
-    var(--color-primary)
-  )
-`
-
-const ringMask = css`
-  -webkit-mask:
-    linear-gradient(#000 0 0) content-box,
-    linear-gradient(#000 0 0);
-  -webkit-mask-composite: xor;
-  mask-composite: exclude;
-`
-
 const Option = styled(Surface)`
   isolation: isolate;
   display: flex;
@@ -268,44 +248,9 @@ const Option = styled(Surface)`
     cursor: pointer;
   }
 
-  /* The encircling: previewed on hover and focus, held while chosen. */
-  &::before {
-    content: '';
-    position: absolute;
-    inset: -1px;
-    z-index: 2;
-    padding: 1.5px;
-    border-radius: inherit;
-    background: ${ringGradient};
-    ${ringMask}
-    opacity: 0;
-    pointer-events: none;
-    transition: opacity var(--dur-control) var(--ease-out);
-  }
-
-  /* A single comet of light runs the rim when the card is chosen. */
-  &::after {
-    content: '';
-    position: absolute;
-    inset: -1.5px;
-    z-index: 3;
-    padding: 2px;
-    border-radius: inherit;
-    background: conic-gradient(
-      from var(--cv-comet),
-      transparent 0deg 290deg,
-      color-mix(in srgb, var(--edge-2) 80%, transparent) 340deg,
-      var(--sweep-head) 354deg,
-      transparent 360deg
-    );
-    ${ringMask}
-    opacity: 0;
-    pointer-events: none;
-  }
-
   @media (hover: hover) {
-    &:hover::before {
-      opacity: 0.45;
+    &:not([data-checked]):hover {
+      border-color: var(--color-border-strong);
     }
 
     &:not([data-checked]):hover ${Pick} {
@@ -313,7 +258,7 @@ const Option = styled(Surface)`
     }
 
     &:not([data-checked]):hover ${PickDot} {
-      border-color: var(--edge-2);
+      border-color: var(--color-primary);
     }
   }
 
@@ -322,58 +267,24 @@ const Option = styled(Surface)`
     outline-offset: 4px;
   }
 
-  &:has(input:focus-visible)::before {
-    opacity: 0.8;
-  }
-
-  /*
-   * Chosen: the rim stays, and light pools in the foot's corner, behind the
-   * pill and the button it brings, and under the card.
-   */
+  /* Chosen: the accent's edge, doubled so it reads without colour too. */
   &[data-checked] {
-    background:
-      radial-gradient(
-        90% 55% at 0% 100%,
-        color-mix(in srgb, var(--edge-2) 8%, transparent),
-        transparent 70%
-      ),
-      var(--color-surface);
+    border-color: var(--color-primary);
     box-shadow:
-      inset 0 1px 0 var(--glass-highlight),
-      0 0 0 4px color-mix(in srgb, var(--edge-1) 12%, transparent),
-      var(--shadow-card),
-      0 36px 90px -50px var(--edge-1);
-  }
-
-  &[data-checked]::before {
-    padding: 2px;
-    opacity: 1;
-  }
-
-  &[data-checked]::after {
-    animation: cv-comet 2400ms cubic-bezier(0.45, 0, 0.2, 1) 1 both;
+      inset 0 0 0 1px var(--color-primary),
+      var(--shadow-card);
   }
 
   &[data-checked] ${Pick} {
-    ${litThumb}
+    ${raisedThumb}
     color: var(--color-text);
   }
 
   &[data-checked] ${PickDot} {
-    border-color: var(--edge-2);
+    border-color: var(--color-primary);
 
     &::after {
       transform: scale(1);
-    }
-  }
-
-  @media (prefers-reduced-motion: reduce) {
-    &::before {
-      transition: none;
-    }
-
-    &::after {
-      display: none;
     }
   }
 

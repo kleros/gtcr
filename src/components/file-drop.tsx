@@ -1,12 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react'
 import styled, { css } from 'styled-components'
-import {
-  edgeTransition,
-  flatFill,
-  kitRadius,
-  kitTransition,
-  litEdgeBackground,
-} from 'components/ui/kit-styles'
+import { kitRadius, kitTransition } from 'components/ui/kit-styles'
 
 /*
  * Drag and drop for every place a file is attached: the submit page's image
@@ -15,9 +9,8 @@ import {
  * dialogs' picture cards, the logo and policy of both list factories, and
  * the governor's MetaEvidence field.
  *
- * One language for all of them. A file dragged over a zone lights its edge
- * (DESIGN.md, "Lit edge": light on the edge, never a flat fill); a drag the
- * zone cannot take says why while it is still held, rather than after it
+ * One language for all of them. A file dragged over a zone edges it in the
+ * accent; a drag the zone cannot take says why while it is still held, rather than after it
  * lands; and a dropped file goes through the same validation and the same
  * state write as the one chosen with the browse button. Nothing here
  * replaces the buttons: a drag is a shortcut, and touch devices have none.
@@ -234,33 +227,20 @@ export const useFileDrop = <T extends HTMLElement = HTMLElement>({
   }
 }
 
-/*
- * The inside of a zone while a file is held over it: the zone's own raised
- * tint with a touch of the accent, laid on the surface so that it is
- * opaque. The lit edge is a conic gradient painted under the whole border
- * box, and the raised tint is translucent in the dark and Kleros themes
- * (4.5% and 5% white), so on its own it let the blue, cyan and purple wash
- * through the entire zone instead of lighting only its 1px edge. On the
- * light theme the raised tint is already opaque and nothing changes.
- */
-const DROP_TINT =
-  'color-mix(in srgb, var(--color-primary) 6%, var(--color-raised))'
-const dropFill = `${flatFill(DROP_TINT)} padding-box, ${flatFill(
-  'var(--color-surface)',
-)}`
-
 /**
- * What a drop zone wears while a file is held over it: the lit conic edge
- * with an edge-2 halo around an opaque fill, or a status hairline over a
- * faint tint when the drag cannot be taken. The border stays 1px in every
- * state, so nothing shifts under the cursor.
+ * What a drop zone wears while a file is held over it: the accent's edge
+ * and a touch of it inside, or the danger edge and tint when the drag cannot
+ * be taken. The border stays 1px in every state, so nothing shifts under the
+ * cursor. The inside is opaque (the raised tint is see-through on the dark
+ * themes), so nothing under it shows through.
  *
  * Shared, so the wells here and the upload rows that are not wells (the two
- * list factories, the governor's MetaEvidence field, the picture card) light
- * the same way. A zone that uses it declares `position: relative`, its own
- * `--edge-angle` at rest and a 1px border; DESIGN.md asks for light on the
- * edge, never a flat fill.
+ * list factories, the governor's MetaEvidence field, the picture card) look
+ * the same way. A zone that uses it declares `position: relative` and a 1px
+ * border.
  */
+const dropFill = `linear-gradient(var(--color-primary-soft), var(--color-primary-soft)), var(--color-surface)`
+
 export const fileDropEdge = css<{ $over?: boolean; $refusing?: boolean }>`
   ${({ $refusing }) =>
     $refusing &&
@@ -277,14 +257,9 @@ export const fileDropEdge = css<{ $over?: boolean; $refusing?: boolean }>`
     !$refusing &&
     css`
       && {
-        --edge-angle: 570deg;
         border-style: solid;
-        border-color: transparent;
-        /* litEdgeBackground clips its fill to the padding box; the
-           surface under the tint is clipped there too, so only the 1px
-           edge shows the conic layer. */
-        background: ${litEdgeBackground(dropFill)};
-        box-shadow: 0 0 0 4px color-mix(in srgb, var(--edge-2) 12%, transparent);
+        border-color: var(--color-primary);
+        background: ${dropFill};
       }
     `}
 `
@@ -299,7 +274,6 @@ export const FileDropWell = styled.div<{
   $invalid?: boolean
   $disabled?: boolean
 }>`
-  --edge-angle: 210deg;
   position: relative;
   display: flex;
   align-items: center;
@@ -315,9 +289,7 @@ export const FileDropWell = styled.div<{
           : 'var(--color-border-strong)'};
   border-radius: ${kitRadius.well};
   background: var(--color-raised);
-  transition:
-    ${kitTransition('border-color', 'background', 'box-shadow')},
-    ${edgeTransition};
+  transition: ${kitTransition('border-color', 'background')};
 
   @media (max-width: 520px) {
     flex-direction: column;
@@ -341,9 +313,8 @@ export const FileDropWell = styled.div<{
  * It is opaque, inside the box's 1px edge: the message is the one thing the
  * box says while the file is held. A see-through veil let the row's own
  * text show under the message (an upload row's "PNG, SVG, WebP or JPEG ·
- * under 2 MB" ran into "Connect wallet to upload the logo."), and in the
- * dark and Kleros themes it let the lit edge's conic wash through the whole
- * box. The fields come back, untouched, the moment the drag ends.
+ * under 2 MB" ran into "Connect wallet to upload the logo."). The fields come
+ * back, untouched, the moment the drag ends.
  *
  * The accent wash is the "will be taken" half of the message. A refused
  * drag swaps it for the danger tint the box's refusing edge state wears,
@@ -363,9 +334,9 @@ export const FileDropVeil = styled.div.attrs({ 'aria-hidden': true })<{
   padding: 0 16px;
   border-radius: inherit;
   background: ${({ $refusing }) =>
-    `${flatFill(
-      $refusing ? 'var(--color-danger-soft)' : DROP_TINT,
-    )}, ${flatFill('var(--color-surface)')}`};
+    $refusing
+      ? 'linear-gradient(var(--color-danger-soft), var(--color-danger-soft)), var(--color-surface)'
+      : dropFill};
   text-align: center;
   color: var(--color-text);
   font-size: var(--fs-small);

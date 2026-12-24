@@ -71,8 +71,8 @@ import {
 
 /*
  * Guide (route /guide): the one page where text is the product. A sticky
- * table of contents follows the reader; the lifecycle is the featured drawing
- * and draws itself in; sections open with display headings and read at a 68ch
+ * table of contents follows the reader; the lifecycle draws itself
+ * in; sections open with display headings and read at a 68ch
  * measure. Deposits are told as money that comes back and bounties to earn,
  * both sides at once. The agent skill is offered in the hero and is the
  * second section, so agent builders find it without reading every rule
@@ -509,7 +509,6 @@ const Guide = () => {
             id="lifecycle"
             aria-labelledby="lifecycle-title"
             tabIndex={-1}
-            $featured
             $padding="none"
             style={{ ['--i' as string]: 4 }}
           >

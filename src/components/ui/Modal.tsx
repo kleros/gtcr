@@ -13,14 +13,13 @@ import { KitIcon } from './kit-icons'
 import { ghostIconButton, joinClassNames } from './kit-styles'
 
 /*
- * Modal, v2: a solid raised dialog (surface fill, hairline, 24px radius,
- * default width 520) with a thin aurora line along its top edge, over a
- * stage scrim that blurs the page (the only blur here, and it never
+ * Modal: a solid raised dialog (surface fill, hairline, 24px radius,
+ * default width 520) over a scrim that blurs the page (the only blur here, and it never
  * animates). The dialog grows out of the control that opened it: it
  * travels from the trigger's centre while a clip-path widens from the
  * trigger's size to the full panel (SPEC 5.6), so the text never scales.
- * The shadow and glow live on a sibling layer that fades in near the end,
- * because a clip-path would cut them off. Closing reverses the morph into
+ * The shadow lives on a sibling layer that fades in near the end,
+ * because a clip-path would cut it off. Closing reverses the morph into
  * the trigger, or fades and dips to 97% when the trigger is gone. On a
  * phone it is a card anchored near the top with 8px gutters that rises
  * into place, like the item dialogs; with reduced motion it only
@@ -45,16 +44,16 @@ interface MotionParts {
   scrim: HTMLElement
   panel: HTMLElement
   inner: HTMLElement
-  glow: HTMLElement
+  shadow: HTMLElement
 }
 
 const collectParts = (
   scrim: HTMLElement | null,
   panel: HTMLElement | null,
   inner: HTMLElement | null,
-  glow: HTMLElement | null,
+  shadow: HTMLElement | null,
 ): MotionParts | null =>
-  scrim && panel && inner && glow ? { scrim, panel, inner, glow } : null
+  scrim && panel && inner && shadow ? { scrim, panel, inner, shadow } : null
 
 const matches = (query: string) =>
   typeof window.matchMedia === 'function' && window.matchMedia(query).matches
@@ -137,7 +136,7 @@ const FADE_OUT: Keyframe[] = [{ opacity: 1 }, { opacity: 0 }]
  * own styles, so no transform is left behind to trap fixed descendants.
  */
 const animateIn = (
-  { scrim, panel, inner, glow }: MotionParts,
+  { scrim, panel, inner, shadow }: MotionParts,
   trigger: HTMLElement | null,
 ): Animation[] => {
   if (typeof panel.animate !== 'function') return []
@@ -147,7 +146,7 @@ const animateIn = (
     return [
       scrim.animate(FADE_IN, { duration: 120, easing: 'linear', fill }),
       panel.animate(FADE_IN, { duration: 120, easing: 'linear', fill }),
-      glow.animate(FADE_IN, { duration: 120, easing: 'linear', fill }),
+      shadow.animate(FADE_IN, { duration: 120, easing: 'linear', fill }),
     ]
   const scrimIn = scrim.animate(FADE_IN, {
     duration: 240,
@@ -164,7 +163,7 @@ const animateIn = (
         ],
         { duration: 420, easing: EASE_OUT, fill },
       ),
-      glow.animate(FADE_IN, { duration: 200, delay: 240, fill }),
+      shadow.animate(FADE_IN, { duration: 200, delay: 240, fill }),
     ]
   if (mode === 'fade')
     return [
@@ -176,7 +175,7 @@ const animateIn = (
         ],
         { duration: 260, easing: EASE_OUT, fill },
       ),
-      glow.animate(FADE_IN, { duration: 260, easing: EASE_OUT, fill }),
+      shadow.animate(FADE_IN, { duration: 260, easing: EASE_OUT, fill }),
     ]
   const from = visibleRect(trigger) as DOMRect
   return [
@@ -193,7 +192,7 @@ const animateIn = (
       ],
       { duration: 260, delay: 240, easing: EASE_OUT, fill },
     ),
-    glow.animate(FADE_IN, {
+    shadow.animate(FADE_IN, {
       duration: 200,
       delay: MORPH_MS * 0.7,
       easing: EASE_OUT,
@@ -204,7 +203,7 @@ const animateIn = (
 
 /* Exits hold their last frame until the dialog unmounts. */
 const animateOut = (
-  { scrim, panel, inner, glow }: MotionParts,
+  { scrim, panel, inner, shadow }: MotionParts,
   trigger: HTMLElement | null,
 ): Animation[] => {
   if (typeof panel.animate !== 'function') return []
@@ -214,12 +213,12 @@ const animateOut = (
     return [
       scrim.animate(FADE_OUT, { duration: 120, easing: 'linear', fill }),
       panel.animate(FADE_OUT, { duration: 120, easing: 'linear', fill }),
-      glow.animate(FADE_OUT, { duration: 120, easing: 'linear', fill }),
+      shadow.animate(FADE_OUT, { duration: 120, easing: 'linear', fill }),
     ]
   if (mode === 'fade' || mode === 'rise')
     return [
       scrim.animate(FADE_OUT, { duration: 200, easing: EASE_EXIT, fill }),
-      glow.animate(FADE_OUT, { duration: 160, easing: EASE_EXIT, fill }),
+      shadow.animate(FADE_OUT, { duration: 160, easing: EASE_EXIT, fill }),
       panel.animate(
         [
           { opacity: 1, transform: 'scale(1)' },
@@ -238,7 +237,7 @@ const animateOut = (
       easing: EASE_IN_OUT,
       fill,
     }),
-    glow.animate(FADE_OUT, { duration: 120, easing: EASE_EXIT, fill }),
+    shadow.animate(FADE_OUT, { duration: 120, easing: EASE_EXIT, fill }),
     inner.animate(FADE_OUT, { duration: 140, easing: EASE_EXIT, fill }),
     panel.animate([end, { ...start, opacity: 0 }], {
       duration: MORPH_CLOSE_MS,
@@ -271,7 +270,7 @@ const Overlay = styled.div<{ $leaving?: boolean }>`
   }
 `
 
-/* Lays the dialog out; the glow layer and the panel stack inside it. */
+/* Lays the dialog out; the shadow layer and the panel stack inside it. */
 const Shell = styled.div<{ $width?: string | number; $centered?: boolean }>`
   position: relative;
   width: 100%;
@@ -291,15 +290,13 @@ const Shell = styled.div<{ $width?: string | number; $centered?: boolean }>`
   }
 `
 
-/* Shadow and glow sit beside the panel so the clip-path never cuts them. */
-const Glow = styled.div`
+/* The shadow sits beside the panel so the clip-path never cuts it. */
+const Shadow = styled.div`
   position: absolute;
   inset: 0;
   z-index: 0;
   border-radius: var(--radius-xl);
-  box-shadow:
-    var(--shadow-overlay),
-    0 40px 100px -48px color-mix(in srgb, var(--color-primary) 50%, transparent);
+  box-shadow: var(--shadow-overlay);
   pointer-events: none;
 
   @media ${PHONE_QUERY} {
@@ -321,45 +318,6 @@ const ModalContent = styled.div`
   box-shadow: inset 0 1px 0 var(--glass-highlight);
   color: var(--color-text);
   outline: none;
-
-  /* The aurora along the top edge: a lit 1px line and its faint glow. */
-  &::before {
-    content: '';
-    position: absolute;
-    inset: 0 0 auto;
-    z-index: -1;
-    height: 120px;
-    background:
-      radial-gradient(
-        55% 90px at 22% 0%,
-        color-mix(in srgb, var(--aurora-b) 22%, transparent),
-        transparent 72%
-      ),
-      radial-gradient(
-        45% 80px at 78% 0%,
-        color-mix(in srgb, var(--aurora-c) 18%, transparent),
-        transparent 72%
-      );
-    pointer-events: none;
-  }
-
-  &::after {
-    content: '';
-    position: absolute;
-    inset: 0 28px auto;
-    height: 1px;
-    background: linear-gradient(
-      90deg,
-      transparent,
-      var(--aurora-b) 22%,
-      var(--color-primary) 52%,
-      var(--aurora-c) 80%,
-      transparent
-    );
-    box-shadow: 0 0 14px 1px
-      color-mix(in srgb, var(--color-primary) 55%, transparent);
-    pointer-events: none;
-  }
 
   @media ${PHONE_QUERY} {
     border-radius: var(--radius-lg);
@@ -470,7 +428,7 @@ const Modal = ({
   centered = false,
 }: ModalProps) => {
   const overlayRef = useRef<HTMLDivElement>(null)
-  const glowRef = useRef<HTMLDivElement>(null)
+  const shadowRef = useRef<HTMLDivElement>(null)
   const contentRef = useRef<HTMLDivElement>(null)
   const innerRef = useRef<HTMLDivElement>(null)
   const openerRef = useRef<HTMLElement | null>(null)
@@ -510,7 +468,7 @@ const Modal = ({
       overlayRef.current,
       contentRef.current,
       innerRef.current,
-      glowRef.current,
+      shadowRef.current,
     )
     const animations = current ? animateIn(current, opener) : []
 
@@ -594,7 +552,7 @@ const Modal = ({
       overlayRef.current,
       contentRef.current,
       innerRef.current,
-      glowRef.current,
+      shadowRef.current,
     )
     const animations = current ? animateOut(current, openerRef.current) : []
     let settled = false
@@ -646,7 +604,7 @@ const Modal = ({
       className="ui-modal-mask"
     >
       <Shell $width={width} $centered={centered} className="ui-modal-wrap">
-        <Glow ref={glowRef} aria-hidden="true" />
+        <Shadow ref={shadowRef} aria-hidden="true" />
         <ModalContent
           ref={contentRef}
           role="dialog"

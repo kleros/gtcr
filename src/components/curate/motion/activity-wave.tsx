@@ -2,8 +2,8 @@ import React, { useEffect, useId, useRef, useState } from 'react'
 import styled, { keyframes } from 'styled-components'
 
 /*
- * Activity wave: one series above the baseline (requests, a glowing area
- * with a live head at the newest day) and one mirrored below it (challenges,
+ * Activity wave: one series above the baseline (requests, an area with a
+ * live head at the newest day) and one mirrored below it (challenges,
  * as bars), each half on its own labelled scale so the smaller series stays
  * readable. A scanner reveal sweeps left to right on load; hover scrubs days.
  * When the newest day is still running (`partialLast`), its stretch of the
@@ -53,10 +53,8 @@ const Tip = styled.div`
   padding: 10px 12px;
   border: 1px solid var(--glass-border);
   border-radius: 12px;
-  background: color-mix(in srgb, var(--color-surface) 88%, transparent);
+  background: var(--popover);
   box-shadow: var(--shadow-overlay);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
   pointer-events: none;
   transform: translateX(-50%);
   font-size: 12px;
@@ -271,17 +269,6 @@ export const ActivityWave = ({
             <stop offset="0%" stopColor={upColor} stopOpacity="0.15" />
             <stop offset="100%" stopColor={upColor} stopOpacity="1" />
           </linearGradient>
-          <filter id={`glow-${id}`} x="-5%" y="-40%" width="110%" height="180%">
-            <feGaussianBlur stdDeviation="5" result="b" />
-            <feMerge>
-              <feMergeNode in="b" />
-              <feMergeNode in="SourceGraphic" />
-            </feMerge>
-          </filter>
-          <radialGradient id={`head-${id}`}>
-            <stop offset="0%" stopColor={upColor} stopOpacity="0.55" />
-            <stop offset="100%" stopColor={upColor} stopOpacity="0" />
-          </radialGradient>
         </defs>
 
         {/* scale labels for each half */}
@@ -320,7 +307,6 @@ export const ActivityWave = ({
             stroke={`url(#fade-${id})`}
             strokeWidth="2.4"
             strokeLinecap="round"
-            filter={`url(#glow-${id})`}
           />
           {running && (
             <path
@@ -358,12 +344,6 @@ export const ActivityWave = ({
 
         {head && (
           <g>
-            <circle
-              cx={head[0]}
-              cy={head[1]}
-              r="26"
-              fill={`url(#head-${id})`}
-            />
             <circle
               className="halo"
               cx={head[0]}

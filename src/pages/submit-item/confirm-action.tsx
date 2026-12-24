@@ -70,7 +70,12 @@ const Wide = styled(Button)`
     bottom: 0;
     width: 40%;
     height: 2px;
-    background: linear-gradient(90deg, transparent, var(--edge-2), transparent);
+    background: linear-gradient(
+      90deg,
+      transparent,
+      var(--color-on-primary),
+      transparent
+    );
     opacity: 0.85;
     animation: ${shimmer} 1.4s var(--ease-in-out) infinite;
   }

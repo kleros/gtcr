@@ -1195,7 +1195,6 @@ const Dashboard = () => {
       </Hero>
 
       <Featured
-        $featured
         $padding="none"
         aria-label="Live figures"
         style={{ ['--i' as string]: 4 }}

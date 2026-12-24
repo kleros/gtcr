@@ -107,7 +107,7 @@ import {
  * Stake Curate item page, one layout in three states (listed, in its
  * submission or withdrawal period, in court), on the Standard item
  * composition. A top line — where the entry sits, and at its right end the
- * policy it is judged by — then the hero (the one featured panel), in two
+ * policy it is judged by — then the hero, in two
  * columns. On the left, one flow: the entry named large with its status,
  * the facts strip (when, by whom, the item ID), and straight under it the
  * entry's full details — every field it has (round 4: the details were a
@@ -1175,7 +1175,6 @@ const ItemDetails = ({ itemID, search }: ItemDetailsProps) => {
         as="section"
         // The floating action bar waits for the reader to reach its end.
         data-entry-hero
-        $featured
         $padding="none"
         aria-label={`${Name} overview`}
         style={{ ['--i' as string]: 1 }}

@@ -15,7 +15,7 @@ import { WindowSpan } from './window-span'
 import { useInView } from './use-in-view'
 
 /*
- * What happens next, as the page's featured panel: the exact amount sent
+ * What happens next, in the page's own panel: the exact amount sent
  * (counting up once the panel is in view), its breakdown drawn as a
  * part-of-whole bar when both parts share a currency, the registry's window
  * as a span of time from mining to its end, the outcomes as a small tree
@@ -161,10 +161,6 @@ const BarPart = styled.span<{ $share: number; $tone: string; $delay: number }>`
   min-width: 4px;
   border-radius: var(--radius-pill);
   background: var(--color-${({ $tone }) => $tone});
-  box-shadow: ${({ $tone }) =>
-    $tone === 'primary'
-      ? '0 0 14px color-mix(in srgb, var(--color-primary) 55%, transparent)'
-      : 'none'};
   transform-origin: left center;
   animation: ${grow} 900ms cubic-bezier(0.16, 1, 0.3, 1) both;
   animation-delay: ${({ $delay }) => $delay}ms;
@@ -490,7 +486,6 @@ export const DepositPanel = ({
 
   return (
     <Panel
-      $featured
       $padding="none"
       role="group"
       aria-label="What happens next"

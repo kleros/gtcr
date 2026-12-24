@@ -1,10 +1,9 @@
 import React, { useId } from 'react'
-import styled, { keyframes } from 'styled-components'
+import styled from 'styled-components'
 import Tooltip from 'components/ui/Tooltip'
-import { litEdgeBackground } from 'components/ui/kit-styles'
 
 /*
- * The trust marks for a list (round 2, item 16). A list is Kleros Verified
+ * The trust marks for a list. A list is Kleros Verified
  * when it is the chain's Kleros list of lists or a Registered entry of it
  * (the rule in verified-rule.ts). Every other list is a Community list:
  * anyone can launch a Curate list, and this one is simply not on the list
@@ -48,17 +47,14 @@ import { litEdgeBackground } from 'components/ui/kit-styles'
  *     COMMUNITY_LABEL, the plurals and explanations), so every page says
  *     the same thing.
  *
- * The look ("Lit edge", DESIGN.md): the seal is the Kleros icosahedron seen
- * down a three-fold axis (the theme menu's projection), cut as a gem. Its
- * ten facets are the primary glass (cta-top / cta-bottom) tinted with the
- * three edge hues the way the lit edge runs round a button: edge-1 at the
- * upper left, edge-2 at the right, edge-3 underneath. A top sheen, white
- * facet lines, a 1px (1.5px on light) gradient edge and a soft edge-2 glow
- * finish it; the check sits on the front facet in cta-ink over a cta-bottom
- * keyline, so it reads at 14px in every theme (12:1 or more). The pill is a
- * chip of light: surface glass, the conic lit edge, the label in text, and
- * its edge sweeps round once when it appears (not under reduced motion).
- * Nothing here is a button: no hover state, no pointer.
+ * The look (DESIGN.md, Marks): the seal is the Kleros icosahedron seen down a
+ * three-fold axis (the theme menu's projection), cut as a gem. Its ten
+ * facets are the marks' face (mark-top / mark-bottom) tinted with the three
+ * mark hues: the first at the upper left, the second at the right, the third
+ * underneath. White facet lines and a gradient edge finish it; the check
+ * sits on the front facet in mark-ink over a mark-bottom keyline, so it
+ * reads at 14px in every theme (12:1 or more). The pill is a chip with the
+ * seal in it. Nothing here is a button: no hover state, no pointer.
  */
 
 /* ---------- Wording ---------- */
@@ -123,9 +119,9 @@ const WIRE = [
 ].join('')
 
 const tint = (hue: 1 | 2 | 3, share: number, glass: 'top' | 'bottom') =>
-  `color-mix(in srgb, var(--edge-${hue}) ${share}%, var(--cta-${glass}))`
+  `color-mix(in srgb, var(--mark-${hue}) ${share}%, var(--mark-${glass}))`
 
-// The ten facets in view, each tinted by where the lit edge would be.
+// The ten facets in view, each tinted by the side it faces.
 const FACETS: { d: string; style: React.CSSProperties }[] = [
   {
     d: pathOf([FRONT[0], HEX[5], HEX[0]]),
@@ -173,34 +169,27 @@ const stop = (color: string, opacity = 1): React.CSSProperties => ({
   stopOpacity: opacity,
 })
 const EDGE_STOPS = [
-  { offset: '0', style: stop('var(--edge-1)') },
-  { offset: '0.45', style: stop('var(--edge-2)') },
-  { offset: '0.8', style: stop('var(--edge-3)') },
-  { offset: '1', style: stop('var(--edge-3)', 0.55) },
-]
-const SHEEN_STOPS = [
-  { offset: '0', style: stop('var(--cta-sheen)') },
-  { offset: '0.58', style: stop('var(--cta-sheen)', 0) },
+  { offset: '0', style: stop('var(--mark-1)') },
+  { offset: '0.45', style: stop('var(--mark-2)') },
+  { offset: '0.8', style: stop('var(--mark-3)') },
+  { offset: '1', style: stop('var(--mark-3)', 0.55) },
 ]
 
 const SealSvg = styled.svg`
   display: block;
   flex: 0 0 auto;
   overflow: visible;
-  filter: drop-shadow(
-    0 0 3px color-mix(in srgb, var(--edge-2) 36%, transparent)
-  );
 
   .seal-wire {
     fill: none;
-    stroke: var(--cta-highlight);
+    stroke: color-mix(in srgb, var(--mark-ink) 16%, transparent);
     stroke-width: 0.6;
     stroke-linejoin: round;
   }
 
   .seal-edge {
     fill: none;
-    stroke-width: var(--edge-width, 1px);
+    stroke-width: 1.25px;
     stroke-linejoin: round;
     vector-effect: non-scaling-stroke;
   }
@@ -213,12 +202,12 @@ const SealSvg = styled.svg`
   }
 
   .seal-keyline {
-    stroke: var(--cta-bottom);
+    stroke: var(--mark-bottom);
     stroke-width: 3.9;
   }
 
   .seal-check {
-    stroke: var(--cta-ink);
+    stroke: var(--mark-ink);
     stroke-width: 2.3;
   }
 `
@@ -226,7 +215,6 @@ const SealSvg = styled.svg`
 const Seal = ({ size }: { size: number }) => {
   const id = useId().replace(/[^\w-]/g, '')
   const edge = `cv-seal-edge-${id}`
-  const sheen = `cv-seal-sheen-${id}`
   return (
     <SealSvg
       width={size}
@@ -241,16 +229,10 @@ const Seal = ({ size }: { size: number }) => {
             <stop key={s.offset} offset={s.offset} style={s.style} />
           ))}
         </linearGradient>
-        <linearGradient id={sheen} x1="0" y1="0" x2="0" y2="1">
-          {SHEEN_STOPS.map((s) => (
-            <stop key={s.offset} offset={s.offset} style={s.style} />
-          ))}
-        </linearGradient>
       </defs>
       {FACETS.map((facet) => (
         <path key={facet.d} d={facet.d} style={facet.style} />
       ))}
-      <path d={OUTLINE} fill={`url(#${sheen})`} />
       <path className="seal-wire" d={WIRE} />
       <path className="seal-edge" d={OUTLINE} stroke={`url(#${edge})`} />
       <path className="seal-keyline" d={CHECK} />
@@ -277,12 +259,6 @@ const SealHost = styled.span`
   ${focusRing}
 `
 
-// The edge turns once round as the pill arrives (the primary hover's sweep).
-const edgeSweep = keyframes`
-  from { --edge-angle: 210deg; }
-  to { --edge-angle: 570deg; }
-`
-
 const tagType = `
   font-family: var(--font-label);
   font-size: 11px;
@@ -293,29 +269,19 @@ const tagType = `
 `
 
 const Pill = styled.span`
-  --edge-angle: 210deg;
   display: inline-flex;
   flex: 0 0 auto;
   align-items: center;
   gap: 5px;
   height: 24px;
-  padding: 0 10px 0 3px;
-  border: var(--edge-width, 1px) solid transparent;
+  padding: 0 10px 0 4px;
+  border: 1px solid var(--color-border-strong);
   border-radius: var(--radius-pill);
-  background: ${litEdgeBackground(
-    'linear-gradient(180deg, color-mix(in srgb, var(--edge-1) 12%, var(--color-surface)), var(--color-surface))',
-  )};
-  box-shadow:
-    inset 0 1px 0 var(--glass-highlight),
-    0 6px 18px -12px var(--cta-glow);
+  background: var(--glass);
   color: var(--color-text);
   vertical-align: middle;
   ${tagType}
   ${focusRing}
-
-  @media (prefers-reduced-motion: no-preference) {
-    animation: ${edgeSweep} 1100ms var(--ease-out) 150ms both;
-  }
 `
 
 const Quiet = styled.span`
@@ -364,7 +330,7 @@ export interface VerifiedBadgeProps {
   className?: string
 }
 
-/** The Kleros Verified approval mark: a lit, faceted icosahedron seal. */
+/** The Kleros Verified approval mark: a faceted icosahedron seal. */
 export const VerifiedBadge = ({
   variant = 'seal',
   size = 16,

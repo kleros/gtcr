@@ -6,19 +6,18 @@ import { CurateIcon, type CurateIconName } from './icons'
 import ChainLogo from 'components/chain-logo'
 import { NETWORKS_INFO } from 'config/networks'
 import {
-  ctaButton,
-  ctaButtonLit,
-  edgeTransition,
-  glassPopover,
-  litThumb,
+  popover,
+  primaryButton,
+  primaryButtonHover,
   quietButton,
   quietButtonHover,
+  raisedThumb,
   recessTrack,
   slidingThumbMotion,
 } from 'components/ui/kit-styles'
 
 /*
- * CurateVision primitives, built from DESIGN.md. Every page composes these:
+ * Curate's primitives, built from DESIGN.md. Every page composes these:
  * layout (Page, Section, Surface), type (Statement, Heading, Label, Data, Figure),
  * controls (Button, Chip, Segmented), status (StatusDot, Status), tables and
  * empty/skeleton states. Colors come only from the token roles in global-styles.
@@ -87,8 +86,6 @@ export const Surface = styled.div<{
   $padding?: 'none' | 'compact' | 'standard'
   $interactive?: boolean
   $raised?: boolean
-  /** One panel per page may carry the iridescent rim (YMax's chart frame). */
-  $featured?: boolean
 }>`
   position: relative;
   min-width: 0;
@@ -105,52 +102,6 @@ export const Surface = styled.div<{
     border-color var(--motion),
     box-shadow var(--motion),
     transform var(--motion);
-
-  ${({ $featured }) =>
-    $featured &&
-    css`
-      border-color: transparent;
-      background:
-        linear-gradient(var(--color-surface), var(--color-surface)) padding-box,
-        linear-gradient(
-            120deg,
-            var(--aurora-b),
-            color-mix(in srgb, var(--color-warning) 70%, transparent) 38%,
-            var(--aurora-c) 68%,
-            var(--aurora-a)
-          )
-          border-box;
-      border-width: 1.5px;
-
-      &::after {
-        content: '';
-        position: absolute;
-        inset: -1.5px;
-        padding: 1.5px;
-        border-radius: inherit;
-        background: conic-gradient(
-          from var(--cv-comet),
-          transparent 0deg 290deg,
-          color-mix(in srgb, var(--color-primary) 80%, transparent) 340deg,
-          var(--sweep-head) 354deg,
-          transparent 360deg
-        );
-        -webkit-mask:
-          linear-gradient(#000 0 0) content-box,
-          linear-gradient(#000 0 0);
-        -webkit-mask-composite: xor;
-        mask-composite: exclude;
-        pointer-events: none;
-        opacity: 0;
-        animation: cv-comet 2800ms cubic-bezier(0.45, 0, 0.2, 1) 500ms 1 both;
-      }
-
-      @media (prefers-reduced-motion: reduce) {
-        &::after {
-          display: none;
-        }
-      }
-    `}
 
   ${({ $interactive }) =>
     $interactive &&
@@ -333,11 +284,9 @@ export const VisuallyHidden = styled.span`
 /* ---------- Controls ---------- */
 
 /*
- * The control language (round 2, "Lit edge"; DESIGN.md, Surfaces and
- * controls). Primary is a dark glass pill with a luminous 1px edge that
- * sweeps round and glows on hover and focus; secondary is a quiet ghost with
- * a hairline; ghost is text that fills on hover; danger is a soft red tint.
- * No flat blue fill anywhere. Every button is a pill.
+ * The control language (DESIGN.md, Surfaces and controls). Primary is the
+ * accent, solid, one per view; secondary is a hairline; ghost is text that
+ * fills on hover; danger is a soft red tint. Every button is a pill.
  */
 export type ButtonVariant = 'primary' | 'secondary' | 'ghost' | 'danger'
 
@@ -369,10 +318,8 @@ const buttonStyles = css<{
   transition:
     background-color var(--motion),
     border-color var(--motion),
-    box-shadow 260ms var(--ease-out),
     color var(--motion),
-    transform 260ms var(--ease-spring),
-    ${edgeTransition};
+    transform 260ms var(--ease-spring);
 
   @media (prefers-reduced-motion: no-preference) {
     &:active:not(:disabled):not([aria-disabled='true']) {
@@ -426,15 +373,14 @@ const buttonStyles = css<{
               }
             `
           : css`
-              ${ctaButton}
+              ${primaryButton}
 
-              &:hover:not(:disabled):not([aria-disabled='true']),
-              &:focus-visible:not(:disabled) {
-                ${ctaButtonLit}
+              &:hover:not(:disabled):not([aria-disabled='true']) {
+                ${primaryButtonHover}
               }
             `}
 
-  /* Disabled keeps its label legible: muted text on the raised fill, no glow. */
+  /* Disabled keeps its label legible: muted text on the raised fill. */
   &&:disabled,
   &&[aria-disabled='true'] {
     cursor: not-allowed;
@@ -442,12 +388,7 @@ const buttonStyles = css<{
     border-color: var(--glass-border);
     color: var(--color-muted);
     box-shadow: none;
-    filter: none;
     transform: none;
-
-    &::before {
-      content: none;
-    }
   }
 `
 
@@ -500,18 +441,14 @@ export const IconButton = styled.button<{ $active?: boolean }>`
 `
 
 /*
- * 24px pill chip, sans label. A selected chip speaks the selector language,
- * never a blue tint: it sits on the raised glass thumb of a chosen segment
- * (litThumb) with its lamp, the 2px line of light under the label, and the
- * label in full text (10:1 or more in every theme). The conic lit edge is
- * kept for primary actions and the Kleros Verified pill, so a selected chip
- * never reads as that badge of approval.
+ * 24px pill chip, sans label. A selected chip is a filter that is on: the
+ * accent's own edge over its soft fill, the label in full text. It is the
+ * one tinted chip, so what narrows a list is seen without reading.
  */
 const selectedChip = css`
-  position: relative;
-  border-color: transparent;
+  border-color: color-mix(in srgb, var(--color-primary) 55%, transparent);
+  background: var(--color-primary-soft);
   color: var(--color-text);
-  ${litThumb}
 `
 
 const chipStyles = css<{ $selected?: boolean }>`
@@ -538,7 +475,7 @@ export const Chip = styled.span<{ $selected?: boolean }>`
   ${chipStyles}
 `
 
-/** A chip that toggles; `$selected` lights it and reads as aria-pressed. */
+/** A chip that toggles; `$selected` tints it and reads as aria-pressed. */
 export const ChipButton = styled.button.attrs<{ $selected?: boolean }>(
   ({ $selected }) => ({
     'aria-pressed': $selected === undefined ? undefined : $selected,
@@ -618,8 +555,7 @@ const EDGE_FADE = 28
 const EDGE_PEEK = 44
 
 /*
- * Selectors (round 2): a recessed track with a raised, lit glass thumb.
- * `Segmented` and `Segment` are the static parts (the active segment draws
+ * Selectors: a recessed track with a raised thumb. `Segmented` and `Segment` are the static parts (the active segment draws
  * its own thumb); `SegmentedControl` is the full control, whose thumb slides
  * on a spring, leading edge first.
  */
@@ -742,7 +678,7 @@ export const Segment = styled.button<{
     $active &&
     !$sliding &&
     css`
-      ${litThumb}
+      ${raisedThumb}
     `}
 
   &:hover {
@@ -766,7 +702,7 @@ const SlidingThumb = styled.span`
   bottom: 3px;
   z-index: -1;
   border-radius: var(--radius-pill);
-  ${litThumb}
+  ${raisedThumb}
   ${slidingThumbMotion}
 `
 
@@ -828,8 +764,8 @@ export type SegmentOption<T extends string> = {
 const segmentCount = new Intl.NumberFormat('en-US')
 
 /**
- * Segmented control: a radio group in a recessed track whose lit thumb
- * slides between options. Arrows and Home/End move the choice and focus.
+ * Segmented control: a radio group in a recessed track whose thumb slides
+ * between options. Arrows and Home/End move the choice and focus.
  */
 export function SegmentedControl<T extends string>({
   value,
@@ -1035,7 +971,7 @@ export type ToggleOption<T extends string> = {
 /**
  * Toggle group: several independent on/off choices in one recessed track,
  * e.g. the registry types (Standard, Stake). Each pressed option sits
- * on its own lit thumb, the same thumb SegmentedControl slides. Buttons with
+ * on its own raised thumb, the one SegmentedControl slides. Buttons with
  * aria-pressed, each its own tab stop; Space or Enter flips one. `value`
  * holds the pressed options and onChange gets them back in option order.
  * For one choice out of several, use SegmentedControl instead.
@@ -1143,7 +1079,7 @@ export function ToggleGroup<T extends string>({
  * CurateIcon name or any element, e.g. a chain logo), a hint line, a tag and
  * a divider above them. `align="end"` opens the panel from the right edge.
  *
- * The panel is glass, portalled to <body> so no overflow clips it, placed
+ * The panel is solid, portalled to <body> so no overflow clips it, placed
  * under the trigger (above when there is no room) and kept there on scroll
  * and resize. A highlight slides to the hovered or keyboard-active row; the
  * chosen row carries a check.
@@ -1303,7 +1239,7 @@ const MenuPanel = styled.div<{ $up?: boolean }>`
   padding: 6px;
   overflow-y: auto;
   overscroll-behavior: contain;
-  ${glassPopover}
+  ${popover}
   transform-origin: ${({ $up }) => ($up ? '50% 100%' : '50% 0')};
   animation: ${({ $up }) => ($up ? menuInUp : menuIn)} 200ms var(--ease-out)
     both;
@@ -1337,7 +1273,6 @@ const MenuHighlight = styled.span`
   z-index: -1;
   border-radius: 10px;
   background: var(--hover-fill);
-  box-shadow: inset 0 1px 0 var(--glass-highlight);
   transition:
     transform 220ms var(--ease-out),
     height 220ms var(--ease-out),
@@ -1954,7 +1889,7 @@ export type StatusTone =
   | 'off'
   | 'neutral'
 
-/** 8px dot in a status role color with a soft halo. Never alone: pair it with a label. */
+/** 8px dot in a status role color. Never alone: pair it with a label. */
 export const StatusDot = styled.span<{ $tone: StatusTone }>`
   display: inline-block;
   flex: 0 0 auto;
@@ -1962,8 +1897,6 @@ export const StatusDot = styled.span<{ $tone: StatusTone }>`
   height: 8px;
   border-radius: var(--radius-pill);
   background: var(--status-${({ $tone }) => $tone});
-  box-shadow: 0 0 0 3px
-    color-mix(in srgb, var(--status-${({ $tone }) => $tone}) 22%, transparent);
 `
 
 const StatusWrap = styled.span<{ $wrap?: boolean }>`
@@ -2002,11 +1935,11 @@ export const Status = ({
   </StatusWrap>
 )
 
-/** Progress rail; fill color follows the status tone, with a soft glow. */
+/** Progress rail; the fill's color follows the status tone. */
 export const Rail = styled.div<{ $value: number; $tone?: StatusTone }>`
   position: relative;
   width: 100%;
-  height: 6px;
+  height: 4px;
   border-radius: var(--radius-pill);
   background: var(--color-raised);
   overflow: hidden;
@@ -2019,12 +1952,6 @@ export const Rail = styled.div<{ $value: number; $tone?: StatusTone }>`
       Math.round(Math.min(1, Math.max(0, $value)) * 100)}%;
     border-radius: var(--radius-pill);
     background: var(--status-${({ $tone }) => $tone ?? 'window'});
-    box-shadow: 0 0 12px
-      color-mix(
-        in srgb,
-        var(--status-${({ $tone }) => $tone ?? 'window'}) 60%,
-        transparent
-      );
     transition: width 400ms cubic-bezier(0.2, 0.8, 0.2, 1);
   }
 `

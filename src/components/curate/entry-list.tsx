@@ -16,7 +16,6 @@ import { toGatewayUrl } from 'utils/image-guard'
 import { useCheckedImage } from 'hooks/use-checked-image'
 import { ImageNotPreviewedLabel } from 'components/image-not-previewed'
 import { isSafeNavigationUrl } from 'utils/url-validation'
-import { edgeTransition, litEdgeBackground } from 'components/ui/kit-styles'
 import {
   Button,
   EmptyState,
@@ -491,22 +490,13 @@ const OpenList = styled(Link)`
   }
 `
 
-/*
- * The hover neon on a row or a card's open control: the accent, the colour
- * every link and focus ring already carries, rather than a hue of its own.
- * The owner liked the neon and asked for it in a colour the page already
- * uses (round 3); the lit edge round a hovered card keeps the house's edge
- * hues, because that edge is the control idiom every action shares.
- */
-const neonGlow = css`
+/** A row or a card's open control while the pointer is on it. */
+const openHover = css`
   color: var(--color-primary);
   border-color: color-mix(in srgb, var(--color-primary) 55%, transparent);
-  box-shadow: 0 0 14px -3px
-    color-mix(in srgb, var(--color-primary) 70%, transparent);
 `
 
-/* The open affordance a card carries in its footer: it slides and lights
-   when the card does. */
+/* The open affordance a card carries in its footer. */
 const Chevron = styled.span`
   display: inline-flex;
   align-items: center;
@@ -518,9 +508,7 @@ const Chevron = styled.span`
   color: var(--color-faint);
   transition:
     color var(--motion),
-    border-color var(--motion),
-    box-shadow var(--motion),
-    transform var(--motion);
+    border-color var(--motion);
 
   svg {
     transform: rotate(-90deg);
@@ -763,8 +751,7 @@ const EntryTableEl = styled(Table)`
   }
 
   tbody tr[data-href]:hover td:last-child a {
-    ${neonGlow}
-    transform: translateX(2px);
+    ${openHover}
   }
 
   /* Sideways: the identifying column stays put over the panel's surface, so
@@ -1060,43 +1047,26 @@ const EntryTable = ({
 /* ---------- Cards ---------- */
 
 const Card = styled.article`
-  /* Declared here, so the edge survives a browser without @property. */
-  --edge-angle: 210deg;
   position: relative;
   display: flex;
   flex-direction: column;
   min-width: 0;
   overflow: hidden;
-  /* The hairline is drawn in the border box, so hover can swap it for the
-     app's lit edge without the card moving. */
-  border: 1px solid transparent;
+  border: 1px solid var(--glass-border);
   border-radius: var(--radius-lg);
-  background:
-    linear-gradient(var(--color-surface), var(--color-surface)) padding-box,
-    linear-gradient(var(--glass-border), var(--glass-border)) border-box;
-  box-shadow:
-    inset 0 1px 0 var(--glass-highlight),
-    var(--shadow-card);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-card);
   transition:
-    transform var(--motion),
-    box-shadow var(--motion),
-    ${edgeTransition};
+    border-color var(--motion),
+    box-shadow var(--motion);
   ${reveal}
   animation-fill-mode: backwards;
   ${lifted}
 
-  /* Hover and keyboard focus: the lit edge sweeps round, as it does on the
-     primary action, and the card lifts. */
   &:hover,
   &:focus-within {
-    --edge-angle: 570deg;
-    transform: translateY(-2px);
-    background: ${litEdgeBackground(
-      'linear-gradient(var(--color-surface), var(--color-surface))',
-    )};
-    box-shadow:
-      inset 0 1px 0 var(--glass-highlight),
-      var(--shadow-card-hover);
+    border-color: var(--color-border-strong);
+    box-shadow: var(--shadow-card-hover);
   }
 
   &:hover [data-cover] img:last-child,
@@ -1106,8 +1076,7 @@ const Card = styled.article`
 
   &:hover [data-chevron],
   &:focus-within [data-chevron] {
-    ${neonGlow}
-    transform: translateX(2px);
+    ${openHover}
   }
 
   @media (prefers-reduced-motion: reduce) {

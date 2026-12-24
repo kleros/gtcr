@@ -11,7 +11,7 @@ import {
 import { formatAbsolute, formatDate } from 'utils/time'
 import { formatSince } from 'utils/format-since'
 import { Label } from 'components/curate/primitives'
-import { WindowRing } from 'components/curate/item-standard-window-ring'
+import { WindowMeter } from 'components/curate/window-meter'
 import {
   COURT_PERIOD,
   currentPeriod,
@@ -26,7 +26,7 @@ import {
 
 /*
  * The right side of the item hero: the page's one clock, whichever window
- * is running. The same ring in every state — the challenge window, the
+ * is running. The same bar in every state — the challenge window, the
  * appeal period, and (since the design review) the court period the case is
  * in, read from the arbitrator — then a calm block for a period with no
  * deadline to show and for a settled entry. One clock, one slot, one
@@ -125,7 +125,7 @@ export const WindowPanel = ({
 
   if (facts.inWindow || facts.isPending)
     return (
-      <WindowRing
+      <WindowMeter
         title="Challenge period"
         start={submissionTime}
         end={windowEnd}
@@ -143,7 +143,7 @@ export const WindowPanel = ({
   if (facts.appealable) {
     if (currentRuling === SUBGRAPH_RULING.NONE)
       return (
-        <WindowRing
+        <WindowMeter
           title="Appeal period"
           start={appealStart}
           end={appealEnd}
@@ -154,7 +154,7 @@ export const WindowPanel = ({
       )
     const firstHalf = statusCode === STATUS_CODE.CROWDFUNDING
     return (
-      <WindowRing
+      <WindowMeter
         title="Appeal period"
         start={appealStart}
         end={appealEnd}
@@ -186,7 +186,7 @@ export const WindowPanel = ({
     // period with a deadline is the clock; an appeal round's evidence
     // period that can move on now has none, and neither has execution.
     // Past its end the period has not moved on: the court has not drawn
-    // or passed it yet (a court that draws no jurors never does). A ring
+    // or passed it yet (a court that draws no jurors never does). A bar
     // saying "Over" for days would contradict the case panel, so the quiet
     // state below says what the case waits for instead.
     const overdue = period?.end !== undefined && now > period.end
@@ -198,7 +198,7 @@ export const WindowPanel = ({
       dispute.period < COURT_PERIOD.EXECUTION
     )
       return (
-        <WindowRing
+        <WindowMeter
           title={period.measure}
           start={period.start}
           end={period.end}

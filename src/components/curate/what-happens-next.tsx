@@ -11,7 +11,7 @@ import { CountUpText } from './registry-shared-count'
  * blocker.
  *
  * The timeline is drawn as a tree, so sequence and alternatives never look
- * alike: steps that follow one another sit on the glowing spine; outcomes
+ * alike: steps that follow one another sit on the accent's spine; outcomes
  * that exclude each other are indented siblings that tap off the spine below
  * the step they fork from (├ … └), and the spine ends at the last of them.
  */
@@ -135,7 +135,7 @@ const Step = styled.li<{ $role: StepRole; $link?: SpineLink }>`
   ${reveal}
 
   /* The spine, one segment per step, down to the next step's node height:
-     glowing while the steps follow one another, a plain hairline where it
+     the accent while the steps follow one another, a plain hairline where it
      only carries the alternatives. */
   ${({ $link }) =>
     $link &&
@@ -151,9 +151,6 @@ const Step = styled.li<{ $role: StepRole; $link?: SpineLink }>`
         background: ${$link === 'sequence'
           ? 'var(--color-primary)'
           : 'var(--color-border-strong)'};
-        box-shadow: ${$link === 'sequence'
-          ? '0 0 10px color-mix(in srgb, var(--color-primary) 55%, transparent)'
-          : 'none'};
         transform-origin: top;
         animation: ${drawDown} 520ms cubic-bezier(0.16, 1, 0.3, 1) both;
         animation-delay: calc(var(--i, 0) * 70ms + 160ms);
@@ -309,7 +306,6 @@ export const WhatHappensNext = ({
   loadingLabel,
   showAmount,
   policy,
-  featured = false,
   bare = false,
 }: {
   title?: string
@@ -332,8 +328,6 @@ export const WhatHappensNext = ({
    */
   showAmount?: boolean
   policy?: React.ReactNode
-  /** Carry the page's one iridescent rim (the submit page's receipt). */
-  featured?: boolean
   /** Without its own panel, for use inside a dialog or another panel. */
   bare?: boolean
 }) => {
@@ -411,12 +405,7 @@ export const WhatHappensNext = ({
       {body}
     </Bare>
   ) : (
-    <Shell
-      $padding="standard"
-      $featured={featured}
-      role="group"
-      aria-label={title}
-    >
+    <Shell $padding="standard" role="group" aria-label={title}>
       {body}
     </Shell>
   )

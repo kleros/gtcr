@@ -6,7 +6,7 @@ import React, {
   useState,
 } from 'react'
 import styled, { css } from 'styled-components'
-import { litThumb, recessTrack } from 'components/ui/kit-styles'
+import { raisedThumb, recessTrack } from 'components/ui/kit-styles'
 import { smallScreenStyle } from 'styles/small-screen-style'
 import { Link, useLocation } from 'react-router-dom'
 import { warmFactory } from 'bootstrap/app-router'
@@ -15,10 +15,10 @@ import { SiteSearchButton } from './site-search'
 
 /*
  * Primary navigation (DESIGN.md, Surfaces and controls): the selector look,
- * a recessed track whose lit glass thumb slides to the current section.
+ * a recessed track whose raised thumb slides to the current section.
  * Routes outside the three sections (the guide, a profile) light none. The
- * search's magnifier comes first in the track (Fortunato, 14 Dec), never
- * lit: it opens a dialog, it is not a place.
+ * search's magnifier comes first in the track, never under the thumb: it
+ * opens a dialog, it is not a place.
  */
 const DesktopNav = styled.nav`
   position: relative;
@@ -43,7 +43,7 @@ const Thumb = styled.span`
   bottom: 3px;
   z-index: -1;
   border-radius: var(--radius-pill);
-  ${litThumb}
+  ${raisedThumb}
   transition:
     left 340ms var(--ease-spring),
     width 340ms var(--ease-spring),

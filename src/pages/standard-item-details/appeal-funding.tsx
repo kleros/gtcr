@@ -4,7 +4,7 @@ import { PARTY, SUBGRAPH_RULING } from 'utils/item-status'
 import { StandardTCRViewContext } from 'contexts/standard-tcr-view-context'
 import useRequiredFees from 'hooks/required-fees'
 import useNativeCurrency from 'hooks/native-currency'
-import { WindowRing } from 'components/curate/item-standard-window-ring'
+import { WindowMeter } from 'components/curate/window-meter'
 import { AppealFundingBand } from 'components/curate/appeal-funding-band'
 import { fundingSides } from 'components/curate/appeal-funding-sides'
 import {
@@ -28,7 +28,7 @@ export {
 } from 'pages/standard-item-details/request-facts'
 
 /**
- * The hero's clock for Standard entries, with the appeal ring
+ * The hero's clock for Standard entries, with the appeal bar
  * pointed at the side that still has to fund.
  */
 export const AppealWindowPanel = ({
@@ -59,7 +59,7 @@ export const AppealWindowPanel = ({
   const { appealStart, appealEnd, appealHalf, loserName, winnerName } = facts
   const decisive = facts.currentRuling !== SUBGRAPH_RULING.NONE
   return (
-    <WindowRing
+    <WindowMeter
       title="Appeal period"
       start={appealStart}
       end={appealEnd}

@@ -3,7 +3,7 @@ import styled from 'styled-components'
 import { Label, StatusDot, type StatusTone } from './primitives'
 
 /*
- * A short inline notice (warnings, prompts): a raised fill, a haloed status
+ * A short inline notice (warnings, prompts): a raised fill, a status
  * dot and plain text. Never color alone.
  */
 

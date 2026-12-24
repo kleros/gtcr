@@ -145,7 +145,7 @@ const EndLabel = styled.text`
 export const RingGauge = ({
   ratio,
   size = 200,
-  from = 'var(--aurora-b)',
+  from = 'var(--mark-2)',
   to = 'var(--color-primary)',
   label,
   value,
@@ -335,7 +335,7 @@ export const RingGauge = ({
               fill={`url(#bloom-${id})`}
             />
             <circle cx={hx} cy={hy} r={(mini ? 10 : W) / 2} fill={to} />
-            <circle cx={hx} cy={hy} r={3.5} fill="var(--bead-on)" />
+            <circle cx={hx} cy={hy} r={3.5} fill="var(--color-text)" />
           </>
         )}
       </svg>

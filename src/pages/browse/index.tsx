@@ -1799,7 +1799,7 @@ const BrowsePage = () => {
           </FigureBox>
         ) : (
           <>
-            <FigureBox $featured $padding="none">
+            <FigureBox $padding="none">
               <VerifiedFigure>
                 <FigureHead>
                   <VerifiedBadge size={18} decorative />

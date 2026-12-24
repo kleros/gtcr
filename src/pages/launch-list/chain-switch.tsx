@@ -3,7 +3,7 @@ import styled from 'styled-components'
 import { Link, useLocation } from 'react-router-dom'
 import ChainLogo from 'components/chain-logo'
 import { Label } from 'components/curate/primitives'
-import { litThumb, recessTrack } from 'components/ui/kit-styles'
+import { raisedThumb, recessTrack } from 'components/ui/kit-styles'
 import { NETWORKS_INFO } from 'config/networks'
 
 /*
@@ -54,7 +54,7 @@ const Pill = styled.span`
   left: 0;
   z-index: -1;
   border-radius: var(--radius-pill);
-  ${litThumb}
+  ${raisedThumb}
   transition:
     transform var(--dur-control) var(--ease-spring),
     width var(--dur-control) var(--ease-spring);

@@ -6,8 +6,8 @@ import { reveal } from './motion/reveal'
 
 /*
  * Beginner explainer: collapsed into a pill by default and remembered per id.
- * Opened, it is a compact row of numbered steps on one glowing connector
- * (the steps are the schematic), with an optional drawing beside it.
+ * Opened, it is a compact row of numbered steps on one connector (the
+ * steps are the schematic), with an optional drawing beside it.
  * `embedded` drops the panel so it can open inside another panel.
  */
 

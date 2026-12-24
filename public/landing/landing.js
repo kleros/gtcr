@@ -260,7 +260,7 @@
     for (const group of switches) syncSwitch(group, true)
   })
 
-  /* ---------- Chrome: the bar's fill once scrolled, hover spotlight, paused loops ---------- */
+  /* ---------- Chrome: the bar's fill once scrolled ---------- */
 
   const bar = $('[data-bar]')
   let barFrame = 0
@@ -278,27 +278,6 @@
     { passive: true },
   )
   syncBar()
-
-  let spotFrame = 0
-  doc.addEventListener('pointermove', (event) => {
-    if (spotFrame || event.pointerType !== 'mouse') return
-    spotFrame = requestAnimationFrame(() => {
-      spotFrame = 0
-      const target =
-        event.target instanceof Element && event.target.closest('[data-spot]')
-      if (!target) return
-      const box = target.getBoundingClientRect()
-      target.style.setProperty('--mx', `${event.clientX - box.left}px`)
-      target.style.setProperty('--my', `${event.clientY - box.top}px`)
-    })
-  })
-
-  const syncPaused = () => {
-    if (doc.hidden) root.dataset.paused = ''
-    else delete root.dataset.paused
-  }
-  doc.addEventListener('visibilitychange', syncPaused)
-  syncPaused()
 
   /* ---------- Figures: live from the indexers, or the dated snapshot ---------- */
 
@@ -965,14 +944,9 @@
         class: `wire wire--${link.tone}`,
         pathLength: 1,
       })
-      const glowSpark = svgEl('circle', {
-        class: 'spark-glow',
-        r: 9,
-        style: `fill: var(--status-${link.tone}); fill-opacity: 0.35`,
-      })
       const spark = svgEl('circle', { class: 'spark', r: 3 })
-      wires.append(bed, wire, glowSpark, spark)
-      return { ...link, bed, wire, spark, glowSpark }
+      wires.append(bed, wire, spark)
+      return { ...link, bed, wire, spark }
     })
 
     const layout = () => {
@@ -996,20 +970,21 @@
     const drawLink = (part, duration) =>
       new Promise((resolve) => {
         const length = part.wire.getTotalLength()
-        for (const dot of [part.spark, part.glowSpark]) dot.style.opacity = '1'
+        part.spark.style.opacity = '1'
         tween({
           duration,
           ease: easeInOutCubic,
           onFrame: (p) => {
             part.wire.style.strokeDashoffset = String(1 - p)
             const point = part.wire.getPointAtLength(p * length)
-            for (const dot of [part.spark, part.glowSpark])
-              dot.setAttribute('transform', `translate(${point.x} ${point.y})`)
+            part.spark.setAttribute(
+              'transform',
+              `translate(${point.x} ${point.y})`,
+            )
           },
           onDone: () => {
             drawnLinks.add(part)
-            for (const dot of [part.spark, part.glowSpark])
-              dot.style.opacity = '0'
+            part.spark.style.opacity = '0'
             resolve()
           },
         })

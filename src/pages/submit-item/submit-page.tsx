@@ -56,7 +56,7 @@ import type { SubmitHandler, SubmitPhase } from './use-submit-actions'
  * Submission page, laid out like a checkout: on the left the title, one line
  * and the form as one calm panel (a live preview of the entry's row in the
  * list, built with the list's own column rules, then one field per column);
- * on the right, sticky, the featured "what happens next" panel with the
+ * on the right, sticky, the "what happens next" panel with the
  * exact amount, its breakdown, the window, the outcomes, the policy, the one
  * action and a way back. Below 1000px the panel follows the form and a bar
  * with the amount, the action and Cancel sticks to the bottom. Every number comes

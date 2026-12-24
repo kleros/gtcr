@@ -42,9 +42,9 @@ import { MAINNET_CHAIN_IDS, TESTNET_CHAIN_IDS } from 'pages/dashboard/view'
 import { saveChainId, useLaunchChainId, useSavedChainId } from './launch-chain'
 
 /*
- * App bar (DESIGN.md, Frame and stage; round 2): a full-width sticky bar.
- * Transparent over the aurora at the top of the page; once the page scrolls
- * it takes a blurred, translucent stage fill and a hairline bottom edge. It
+ * App bar (DESIGN.md, Page and bar): a full-width sticky bar. Transparent at
+ * the top of the page; once the page scrolls it takes a blurred, translucent
+ * fill of the page's own colour and a hairline bottom edge. It
  * never floats or turns into a pill. Logo, primary navigation (search's
  * magnifier first inside it; ⌘K anywhere), chain chip, Connect (or the
  * account pill), theme menu, help. On phones the navigation moves under the
@@ -66,9 +66,9 @@ const Container = styled.header`
     /* A solid fill first: a browser without color-mix() (iOS before 16.2,
        Chrome before 111) drops the next line and keeps this one. */
     background: var(--stage);
-    background: color-mix(in srgb, var(--stage) 72%, transparent);
-    -webkit-backdrop-filter: blur(16px) saturate(160%);
-    backdrop-filter: blur(16px) saturate(160%);
+    background: color-mix(in srgb, var(--stage) 82%, transparent);
+    -webkit-backdrop-filter: blur(16px);
+    backdrop-filter: blur(16px);
   }
 `
 
@@ -146,7 +146,7 @@ const MobileNavMenu = styled.nav`
   padding: 6px;
 `
 
-/* Phone menu rows: glass rows; the current section is lit like a thumb. */
+/* Phone menu rows; the current section sits on the selectors' thumb. */
 const MobileMenuLink = styled(Link)<{ $active?: boolean }>`
   position: relative;
   display: flex;
@@ -232,7 +232,6 @@ const StakeTag = styled.span`
 /*
  * Skip link (WCAG 2.4.1): the first stop of every page, shown only while
  * focused; it moves focus past the bar to the page's main region (Page).
- * The primary glass look, as on the landing page.
  */
 const SkipLink = styled.a`
   position: absolute;
@@ -241,9 +240,8 @@ const SkipLink = styled.a`
   z-index: 1;
   padding: 8px 14px;
   border-radius: var(--radius-pill);
-  background: linear-gradient(180deg, var(--cta-top), var(--cta-bottom));
-  box-shadow: inset 0 0 0 1px var(--edge-2);
-  color: var(--cta-ink);
+  background: var(--color-primary-fill);
+  color: var(--color-on-primary);
   font-size: var(--fs-small);
   line-height: var(--lh-small);
   font-weight: 500;
@@ -251,7 +249,7 @@ const SkipLink = styled.a`
 
   &:focus {
     top: 12px;
-    color: var(--cta-ink);
+    color: var(--color-on-primary);
   }
 `
 

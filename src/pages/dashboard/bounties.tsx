@@ -741,8 +741,8 @@ export const VerificationRecord = ({
               key={`never-${ringKey}-${entries}`}
               size={ringSize}
               ratio={never / 100}
-              from="var(--edge-3)"
-              to="var(--edge-2)"
+              from="var(--mark-3)"
+              to="var(--mark-2)"
               caption="of entries never disputed"
               label={`Nobody has disputed ${never}% of the ${formatInt(entries)} entries ever curated, against ${formatInt(record.challenged)} requests anyone has disputed, all time.`}
             />
@@ -756,8 +756,8 @@ export const VerificationRecord = ({
             key={`won-${ringKey}`}
             size={ringSize}
             ratio={wonShare / 100}
-            from="var(--edge-3)"
-            to="var(--edge-2)"
+            from="var(--mark-3)"
+            to="var(--mark-2)"
             caption="of disputes went to the challenger"
             label={`The court sided with the challenger in ${formatInt(record.listedWon)}${plus} of ${formatInt(record.listedRulings)}${plus} rulings${onListed(record)}${where}, all time.`}
           />

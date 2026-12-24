@@ -38,7 +38,7 @@ import {
   fileDropEdge,
   useFileDrop,
 } from 'components/file-drop'
-import { edgeTransition, kitTransition } from 'components/ui/kit-styles'
+import { kitTransition } from 'components/ui/kit-styles'
 import {
   Button,
   ButtonAnchor,
@@ -1652,7 +1652,6 @@ const useAlive = () => {
 /* ---------- MetaEvidence input ---------- */
 
 const UriRow = styled.div<{ $over?: boolean; $refusing?: boolean }>`
-  --edge-angle: 210deg;
   position: relative;
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
@@ -1664,9 +1663,7 @@ const UriRow = styled.div<{ $over?: boolean; $refusing?: boolean }>`
   margin: -4px;
   border: 1px solid transparent;
   border-radius: var(--radius);
-  transition:
-    ${kitTransition('border-color', 'background', 'box-shadow')},
-    ${edgeTransition};
+  transition: ${kitTransition('border-color', 'background')};
 
   @media (max-width: 520px) {
     grid-template-columns: 1fr;

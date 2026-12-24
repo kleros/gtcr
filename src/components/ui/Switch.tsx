@@ -1,14 +1,13 @@
 import React, { useState, useCallback, useEffect } from 'react'
 import styled from 'styled-components'
 import { useFormItemControl } from './form-item-context'
-import { edgeTransition, joinClassNames, litEdgeBackground } from './kit-styles'
+import { joinClassNames } from './kit-styles'
 
 /*
- * Switch, round 2 ("Lit edge", DESIGN.md): a 40x24 pill (32x18 small). Off
- * is a recessed track with a quiet bead; on, the track turns into deep
- * glass (--track-on-top/bottom, dark in every theme) with the lit edge and
- * the bead becomes a bright glowing light (--bead-on). The bead springs
- * across with a slight overshoot and stretches while pressed.
+ * Switch (DESIGN.md, Surfaces and controls): a 40x24 pill (32x18 small). Off
+ * is a recessed track with a quiet bead; on, the track is the accent and the
+ * bead its on-colour. The bead springs across with a slight overshoot and
+ * stretches while pressed.
  */
 const SIZES = {
   default: { width: 40, height: 24, thumb: 18 },
@@ -27,18 +26,14 @@ const Handle = styled.span<{ $checked: boolean; $size?: string }>`
   height: ${({ $size }) => dims($size).thumb}px;
   border-radius: var(--radius-pill);
   background: ${({ $checked }) =>
-    $checked ? 'var(--bead-on)' : 'var(--bead-off)'};
-  box-shadow: ${({ $checked }) =>
-    $checked
-      ? '0 0 0 3px color-mix(in srgb, var(--edge-2) 22%, transparent), 0 0 12px var(--edge-2)'
-      : '0 1px 3px color-mix(in srgb, var(--stage) 45%, transparent), inset 0 1px 0 var(--glass-highlight)'};
+    $checked ? 'var(--color-on-primary)' : 'var(--bead-off)'};
+  box-shadow: 0 1px 2px color-mix(in srgb, var(--stage) 45%, transparent);
   transform: translateY(-50%);
   transition:
     left var(--dur-control) var(--ease-spring),
     width var(--dur-hover) var(--ease-out),
     margin var(--dur-hover) var(--ease-out),
-    background var(--dur-hover) var(--ease-out),
-    box-shadow var(--dur-hover) var(--ease-out);
+    background var(--dur-hover) var(--ease-out);
 
   @media (prefers-reduced-motion: reduce) {
     transition: background var(--dur-hover) linear;
@@ -55,25 +50,14 @@ const SwitchButton = styled.button<{ $checked: boolean; $size?: string }>`
   padding: 0;
   border: 1px solid transparent;
   border-radius: var(--radius-pill);
-  /* Declared here so the lit edge survives a browser without @property. */
-  --edge-angle: 210deg;
   /* Off track per theme; light gets a deeper grey so the white bead reads. */
   --switch-track-off: var(--recess);
   background: ${({ $checked }) =>
-    $checked
-      ? litEdgeBackground(
-          'linear-gradient(90deg, var(--track-on-bottom), var(--track-on-top))',
-        )
-      : 'linear-gradient(var(--switch-track-off), var(--switch-track-off)) padding-box, linear-gradient(var(--glass-border), var(--glass-border)) border-box'};
-  box-shadow: ${({ $checked }) =>
-    $checked
-      ? 'inset 0 1px 0 color-mix(in srgb, var(--bead-on) 14%, transparent), 0 6px 18px -10px var(--cta-glow)'
-      : 'var(--recess-shadow)'};
+    $checked ? 'var(--color-primary-fill)' : 'var(--switch-track-off)'};
+  box-shadow: ${({ $checked }) => ($checked ? 'none' : 'var(--recess-shadow)')};
   vertical-align: middle;
   cursor: pointer;
-  transition:
-    box-shadow var(--dur-control) var(--ease-out),
-    ${edgeTransition};
+  transition: background var(--dur-hover) var(--ease-out);
 
   /* Static selector (no props): styled-components scopes it to every switch. */
   body[data-theme='light'] & {
@@ -81,7 +65,10 @@ const SwitchButton = styled.button<{ $checked: boolean; $size?: string }>`
   }
 
   &:hover:not(:disabled) {
-    --edge-angle: 570deg;
+    background: ${({ $checked }) =>
+      $checked
+        ? 'var(--color-primary-fill-hover)'
+        : 'color-mix(in srgb, var(--color-text) 18%, transparent)'};
   }
 
   /* Press: the thumb stretches toward where it is going. */
@@ -101,9 +88,8 @@ const InnerText = styled.span<{ $checked: boolean; $size?: string }>`
   font-size: var(--fs-label);
   line-height: 1;
   font-weight: 500;
-  /* On, the label sits on the deep track in the bead's light ink. */
   color: ${({ $checked }) =>
-    $checked ? 'var(--bead-on)' : 'var(--color-muted)'};
+    $checked ? 'var(--color-on-primary)' : 'var(--color-muted)'};
   padding: ${({ $checked, $size }) => {
     const handleSpace = `${dims($size).thumb + 8}px`
     return $checked ? `0 ${handleSpace} 0 8px` : `0 8px 0 ${handleSpace}`

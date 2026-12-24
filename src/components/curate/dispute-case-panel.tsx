@@ -1,5 +1,5 @@
 import React from 'react'
-import styled, { css, keyframes } from 'styled-components'
+import styled, { css } from 'styled-components'
 import {
   openEvidenceComposer,
   scrollToEvidenceHistory,
@@ -26,11 +26,10 @@ import { COURT_PERIOD, currentPeriod } from './dispute-timeline-model'
  * the case number). One panel, three bands separated by hairlines, no panel
  * inside a panel:
  *
- *   1. that a dispute is running right now, under a pulsing light and a
- *      louder label, in a panel lit amber at its edge (round 3: a quiet
- *      "In court" eyebrow read like every other label, so it should be
- *      catchy), what it means for this entry, the case's own facts and the
- *      actions;
+ *   1. that a dispute is running right now, under a louder label and in a
+ *      panel with an amber edge (round 3: a quiet "In court" eyebrow read
+ *      like every other label), what it means for this entry, the case's
+ *      own facts and the actions;
  *   2. the periods of the current round;
  *   3. while an appeal can be funded, the appeal funding: each side's share
  *      of its fee, its deadline and its own button (appeal-funding-band.tsx,
@@ -70,15 +69,7 @@ const Panel = styled(Surface)<{ $live?: boolean }>`
     border-top: 1px solid var(--glass-border);
   }
 
-  /*
-   * A case running right now is lit in the contested status role, as an
-   * edge and a light, never as a fill: an amber border at 45%, a 2px amber
-   * lip clipped to the panel's radius over the kit's own 1px highlight, a
-   * 3px soft halo around the panel (the launch page's chosen card does the
-   * same in the edge hue) and an amber light pooled in the top-left corner,
-   * under the pulsing dot. The list ends in --shadow-card, which every
-   * theme keeps a valid shadow (theme-context.tsx), so none of it drops.
-   */
+  /* A case running right now is edged in the contested status role. */
   ${({ $live }) =>
     $live &&
     css`
@@ -87,18 +78,6 @@ const Panel = styled(Surface)<{ $live?: boolean }>`
         var(--status-contested) 45%,
         var(--glass-border)
       );
-      background:
-        radial-gradient(
-          120% 160px at 0 0,
-          color-mix(in srgb, var(--status-contested) 9%, transparent),
-          transparent 70%
-        ),
-        var(--color-surface);
-      box-shadow:
-        inset 0 2px 0 var(--status-contested),
-        inset 0 1px 0 var(--glass-highlight),
-        0 0 0 3px color-mix(in srgb, var(--status-contested) 12%, transparent),
-        var(--shadow-card);
     `}
 
   @media (max-width: 720px) {
@@ -108,24 +87,10 @@ const Panel = styled(Surface)<{ $live?: boolean }>`
   }
 `
 
-const pulse = keyframes`
-  0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--status-contested) 55%, transparent); }
-  70% { box-shadow: 0 0 0 9px transparent; }
-  100% { box-shadow: 0 0 0 0 transparent; }
-`
-
-/* The light on a case being decided right now: a 10px dot in the contested
-   role, its halo breathing on the kit's entrance curve. Nothing in the app
-   blinks, so this does not either, and reduced motion parks it on the dot's
-   own static halo. */
-const Pulse = styled(StatusDot)`
+/* The dot of a case being decided right now, a step larger than a row's. */
+const LiveDot = styled(StatusDot)`
   width: 10px;
   height: 10px;
-  animation: ${pulse} 2.4s var(--ease-out) infinite;
-
-  @media (prefers-reduced-motion: reduce) {
-    animation: none;
-  }
 `
 
 const LiveLine = styled.span`
@@ -356,7 +321,7 @@ export const DisputeCasePanel = ({
           <Words>
             {live ? (
               <LiveLine>
-                <Pulse $tone="contested" aria-hidden />
+                <LiveDot $tone="contested" aria-hidden />
                 {/* Label uppercases and tracks it: ONGOING DISPUTE. */}
                 <LiveLabel $tone="text">Ongoing dispute</LiveLabel>
               </LiveLine>

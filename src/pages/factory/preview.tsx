@@ -77,7 +77,6 @@ const Tag = styled.span`
     height: 6px;
     border-radius: var(--radius-pill);
     background: var(--color-primary);
-    box-shadow: 0 0 0 3px var(--color-primary-soft);
   }
 `
 
@@ -131,8 +130,7 @@ const hatch = `repeating-linear-gradient(
   color-mix(in srgb, var(--color-primary) 16%, transparent) 2px 5px
 )`
 
-/* The one accent, flat: the aurora is the stage's light, never chrome
-   (it read pastel on Light and purple on Kleros). */
+/* The one accent, flat. */
 const baseFill = 'var(--color-primary)'
 
 const Bar = styled.div`
@@ -152,10 +150,6 @@ const Segment = styled.span<{ $kind: 'base' | 'cost' }>`
   height: 100%;
   border-radius: var(--radius-pill);
   background: ${({ $kind }) => ($kind === 'base' ? baseFill : hatch)};
-  box-shadow: ${({ $kind }) =>
-    $kind === 'base'
-      ? '0 0 12px color-mix(in srgb, var(--color-primary) 55%, transparent)'
-      : 'none'};
   transition: width 900ms var(--ease-out);
 
   @media (prefers-reduced-motion: reduce) {
@@ -252,10 +246,6 @@ const Window = styled.span<{ $empty?: boolean }>`
   height: 8px;
   border-radius: var(--radius-pill);
   background: ${({ $empty }) => ($empty ? 'var(--color-raised)' : baseFill)};
-  box-shadow: ${({ $empty }) =>
-    $empty
-      ? 'none'
-      : '0 0 14px color-mix(in srgb, var(--color-primary) 50%, transparent)'};
   animation: ${wipe} 900ms var(--ease-out) both;
 
   @media (prefers-reduced-motion: reduce) {
@@ -543,7 +533,7 @@ export const LivePreview = ({
   const hours = typedNumber(tcrState.challengePeriodDuration)
 
   return (
-    <Panel $featured $padding="none">
+    <Panel $padding="none">
       <Tag>
         <i aria-hidden />
         Preview

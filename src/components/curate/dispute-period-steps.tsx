@@ -236,7 +236,6 @@ const Countdown = styled.span`
 
   i[data-part='left'] {
     background: var(--tone);
-    box-shadow: 0 0 8px color-mix(in srgb, var(--tone) 70%, transparent);
     transform-origin: left center;
     animation: ${unfurl} 900ms var(--ease-out) 120ms both;
   }
@@ -260,9 +259,6 @@ const Countdown = styled.span`
     margin-left: -3px;
     border-radius: var(--radius-pill);
     background: var(--tone);
-    box-shadow:
-      0 0 0 2px color-mix(in srgb, var(--tone) 24%, transparent),
-      0 0 8px var(--tone);
     transition: left 600ms var(--ease-out);
     animation: ${pop} 420ms var(--ease-out) both;
   }

@@ -102,7 +102,7 @@ const FACET_DIRECTIONS = FACETS.map((points) => {
   return length < 1 ? null : ([x / length, y / length] as const)
 })
 
-const HUES = ['--edge-1', '--edge-2', '--edge-3'] as const
+const HUES = ['--mark-1', '--mark-2', '--mark-3'] as const
 
 /** A small stable number from an address or id (FNV-1a). */
 const hash = (seed: string): number => {
@@ -131,7 +131,7 @@ const Gem = ({ seed, size }: { seed: string; size: number }) => {
     <svg width={size} height={size} viewBox="0 0 24 24" fill="none" aria-hidden>
       {FACET_PATHS.map((d, index) => {
         const direction = FACET_DIRECTIONS[index]
-        // Faces turned to the light glow, the far side stays dark glass.
+        // Faces turned to the light are bright, the far side stays dark.
         const facing = direction
           ? (direction[0] * light[0] + direction[1] * light[1] + 1) / 2
           : 0.5
@@ -304,8 +304,8 @@ export const Avatar = ({
       data-ink-dark={(loaded && attempt.ink.dark) || undefined}
       data-ink-light={(loaded && attempt.ink.light) || undefined}
       style={{
-        // The gem's glow pools on the side its light comes from; a loaded
-        // image sits on the plain tile (or its plate).
+        // The tile is tinted on the side the gem's light comes from; a
+        // loaded image sits on the plain tile (or its plate).
         backgroundImage:
           loaded || notPreviewed
             ? 'none'

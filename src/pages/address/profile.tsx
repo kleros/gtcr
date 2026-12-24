@@ -100,25 +100,12 @@ const Identity = styled.div`
   }
 `
 
-/** Identicon in a ring of the aurora hues, with a soft glow of the accent. */
 const Avatar = styled.span`
   position: relative;
   flex: 0 0 auto;
   width: 68px;
   height: 68px;
-  padding: 2px;
   border-radius: var(--radius-pill);
-  background: conic-gradient(
-    from 210deg,
-    var(--aurora-b),
-    var(--color-primary),
-    var(--aurora-c),
-    color-mix(in srgb, var(--color-warning) 70%, var(--aurora-a)),
-    var(--aurora-b)
-  );
-  box-shadow:
-    0 0 0 6px color-mix(in srgb, var(--color-primary) 8%, transparent),
-    0 10px 36px -8px color-mix(in srgb, var(--color-primary) 70%, transparent);
 
   span {
     display: block;
@@ -1024,7 +1011,6 @@ export const ProfilePanel = ({
 
   return (
     <Featured
-      $featured
       $padding="none"
       aria-label="Curator profile"
       style={{ ['--i' as string]: 0 }}

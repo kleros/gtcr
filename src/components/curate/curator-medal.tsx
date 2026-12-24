@@ -2,13 +2,11 @@ import React, { useId } from 'react'
 import styled from 'styled-components'
 
 /*
- * The curator's medals (round 10: "design beautiful badges … when achieved
- * they are displayed in the profile page on top"). They are cut in the
- * Kleros Verified seal's language (verified-badge.tsx), so the page has one
- * family of marks: a faceted gem of the primary glass (cta-top to
- * cta-bottom) tinted by the three edge hues the way the lit edge runs round
- * a button, a gradient rim, a top sheen and a soft edge-2 glow, with the
- * glyph cut into the face in cta-ink.
+ * The curator's medals, shown at the top of a profile once earned. They are
+ * cut in the Kleros Verified seal's language (verified-badge.tsx), so the
+ * page has one family of marks: a faceted gem (mark-top to mark-bottom)
+ * tinted by the three mark hues, a gradient rim, and the glyph cut into the
+ * face in mark-ink.
  *
  * Each badge has its own outline, so the four tell apart at a glance even
  * at 28px, and its own glyph:
@@ -24,8 +22,8 @@ import styled from 'styled-components'
  * with a label) or hidden when its name is written beside it.
  *
  * Earned, a medal carries its level (round 12, pages/address/levels.ts) on
- * a small pip at its lower right: the numeral in the figure face on the same
- * primary glass with a lit rim, set in pixels, not in the medal's units, so
+ * a small pip at its lower right: the numeral in the figure face on the
+ * gem's own face, set in pixels, not in the medal's units, so
  * it reads the same at every size. Level 10's two digits widen it into a
  * pill.
  */
@@ -48,8 +46,7 @@ const polygon = (sides: number, radius: number, rotation: number): Point[] =>
 const pathOf = (points: readonly Point[]) =>
   `M${points.map((point) => point.join(' ')).join('L')}Z`
 
-/* The outlines, all inside a 24-unit radius so the glow and the progress
-   ring have room. */
+/* The outlines, all inside a 24-unit radius so the progress ring has room. */
 const HEXAGON = polygon(6, 23, -Math.PI / 2)
 const OCTAGON = polygon(8, 23, -Math.PI / 2 + Math.PI / 8)
 const SHIELD: Point[] = [
@@ -104,7 +101,7 @@ export const MEDAL_NAMES: Record<MedalKind, string> = {
 }
 
 const tint = (hue: 1 | 2 | 3, share: number, glass: 'top' | 'bottom') =>
-  `color-mix(in srgb, var(--edge-${hue}) ${share}%, var(--cta-${glass}))`
+  `color-mix(in srgb, var(--mark-${hue}) ${share}%, var(--mark-${glass}))`
 
 /* The medal's box, so the level pip can sit on its corner. */
 const Frame = styled.span`
@@ -124,14 +121,10 @@ const LevelPip = styled.span`
   min-width: 19px;
   height: 19px;
   padding: 0 4px;
-  border: 1px solid color-mix(in srgb, var(--edge-2) 70%, transparent);
+  border: 1px solid color-mix(in srgb, var(--mark-2) 70%, transparent);
   border-radius: var(--radius-pill);
-  background: linear-gradient(180deg, var(--cta-top), var(--cta-bottom));
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.28),
-    0 0 0 2px var(--color-raised),
-    0 0 8px color-mix(in srgb, var(--edge-2) 40%, transparent);
-  color: var(--cta-ink);
+  background: linear-gradient(180deg, var(--mark-top), var(--mark-bottom));
+  color: var(--mark-ink);
   font-family: var(--font-figure);
   font-size: 11px;
   line-height: 1;
@@ -140,17 +133,10 @@ const LevelPip = styled.span`
   pointer-events: none;
 `
 
-const Svg = styled.svg<{ $earned: boolean }>`
+const Svg = styled.svg`
   display: block;
   flex: 0 0 auto;
   overflow: visible;
-
-  ${({ $earned }) =>
-    $earned &&
-    `
-    filter: drop-shadow(0 0 6px color-mix(in srgb, var(--edge-2) 38%, transparent))
-      drop-shadow(0 4px 10px color-mix(in srgb, var(--edge-1) 22%, transparent));
-  `}
 `
 
 export const CuratorMedal = ({
@@ -188,13 +174,7 @@ export const CuratorMedal = ({
         ? { role: 'img', 'aria-label': label }
         : { 'aria-hidden': true })}
     >
-      <Svg
-        viewBox="0 0 64 64"
-        width={size}
-        height={size}
-        $earned={earned}
-        aria-hidden
-      >
+      <Svg viewBox="0 0 64 64" width={size} height={size} aria-hidden>
         <defs>
           <linearGradient id={`${id}-glass`} x1="0" y1="0" x2="0" y2="1">
             <stop
@@ -230,19 +210,19 @@ export const CuratorMedal = ({
             <stop
               offset="0"
               stopColor={
-                earned ? 'var(--edge-1)' : 'var(--color-border-strong)'
+                earned ? 'var(--mark-1)' : 'var(--color-border-strong)'
               }
             />
             <stop
               offset="0.5"
               stopColor={
-                earned ? 'var(--edge-2)' : 'var(--color-border-strong)'
+                earned ? 'var(--mark-2)' : 'var(--color-border-strong)'
               }
             />
             <stop
               offset="1"
               stopColor={
-                earned ? 'var(--edge-3)' : 'var(--color-border-strong)'
+                earned ? 'var(--mark-3)' : 'var(--color-border-strong)'
               }
             />
           </linearGradient>
@@ -373,7 +353,7 @@ export const CuratorMedal = ({
           <path
             d={GLYPHS[kind]}
             fill="none"
-            stroke={earned ? 'var(--cta-ink)' : 'var(--color-faint)'}
+            stroke={earned ? 'var(--mark-ink)' : 'var(--color-faint)'}
             strokeWidth="1.6"
             strokeLinecap="round"
             strokeLinejoin="round"

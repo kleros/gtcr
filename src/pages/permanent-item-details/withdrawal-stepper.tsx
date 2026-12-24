@@ -9,7 +9,7 @@ import { CurateIcon } from 'components/curate/icons'
  * track to where the withdrawal is: halfway once started, then across the
  * second segment by the share of the withdrawing period already elapsed,
  * to the end once it can be executed. Done nodes are filled, the current
- * one glows (and pulses while the period runs), the rest are hollow. While
+ * one is outlined (and pulses while the period runs), the rest are hollow. While
  * a dispute holds the withdrawal, the fill stays put with no live head and
  * no pulse.
  */
@@ -80,12 +80,7 @@ const Fill = styled.span`
   position: absolute;
   inset: 0 auto 0 0;
   border-radius: inherit;
-  background: linear-gradient(
-    90deg,
-    color-mix(in srgb, var(--status-window) 45%, transparent),
-    var(--status-window)
-  );
-  box-shadow: 0 0 12px color-mix(in srgb, var(--status-window) 55%, transparent);
+  background: var(--status-window);
   transition: width 900ms var(--ease-out);
 
   @media (prefers-reduced-motion: reduce) {
@@ -101,15 +96,8 @@ const Head = styled.i`
   width: 8px;
   height: 8px;
   border-radius: var(--radius-pill);
-  background: var(--color-text);
-  box-shadow:
-    0 0 0 3px color-mix(in srgb, var(--status-window) 45%, transparent),
-    0 0 14px var(--status-window);
+  background: var(--status-window);
   transform: translateY(-50%);
-
-  body[data-theme='light'] & {
-    background: var(--color-surface);
-  }
 `
 
 const Step = styled.li`
@@ -142,18 +130,12 @@ const Node = styled.span<{ $state: StepState; $live?: boolean }>`
       ? css`
           background: var(--status-window);
           color: var(--color-on-primary);
-          box-shadow: 0 0 14px
-            color-mix(in srgb, var(--status-window) 45%, transparent);
         `
       : $state === 'current'
         ? css`
             border: 2px solid var(--status-window);
             background: var(--color-surface);
             color: var(--color-text);
-            box-shadow:
-              0 0 0 4px
-                color-mix(in srgb, var(--status-window) 16%, transparent),
-              0 0 18px color-mix(in srgb, var(--status-window) 45%, transparent);
           `
         : css`
             border: 1.5px solid var(--color-border-strong);

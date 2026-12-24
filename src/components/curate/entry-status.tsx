@@ -1,13 +1,8 @@
 import React from 'react'
-import styled, { keyframes } from 'styled-components'
+import styled from 'styled-components'
 import type { BigNumber } from 'ethers'
 import { StatusDot, type StatusTone } from './primitives'
-import {
-  formatAbsolute,
-  formatDuration,
-  formatDurationLong,
-  windowProgress,
-} from 'utils/time'
+import { formatAbsolute, formatDuration, windowProgress } from 'utils/time'
 import {
   STATUS_CODE as STANDARD_STATUS,
   SUBGRAPH_RULING,
@@ -19,18 +14,11 @@ import {
 } from 'utils/permanent-item-status'
 
 /*
- * Entry status: a dot with a halo in the status role, a plain label, and the
- * time left wherever the entry appears. When the status runs on a window
- * (challenge window, appeal period, Stake submission period) a track under
- * the label draws the time left as a bar that stands full at the track's left
- * end when the window opens and is eaten from its right-hand end as the
- * window runs: the glowing dot is the end being eaten, the faint stretch
- * behind it is the time already used, and the text counts the bar down. A
- * full bar reaches the deadline tick, and the track's right end is the close
- * of the whole period. In an appeal with a decisive ruling the loser's half
- * ends first, so the deadline tick sits halfway along the period and the
- * stretch past it stays bare. Deadline and start come from the same request
- * data the status is derived from.
+ * Entry status: a dot in the status role, a plain label, and the time left
+ * ("2d 4h to challenge") wherever the entry appears. The exact close is in
+ * the hover text and in the label a screen reader gets. A window's own bar
+ * is on the entry's page (window-meter.tsx), where there is one of it: forty
+ * of them down a table say less than forty countdowns.
  */
 
 export interface EntryStatusView {
@@ -39,7 +27,7 @@ export interface EntryStatusView {
   label: string
   /** Unix seconds; rendered as "2d 4h to challenge" and ticking. */
   deadline?: number
-  /** Unix seconds the window behind `deadline` opened; drives the track. */
+  /** Unix seconds the window behind `deadline` opened. */
   windowStart?: number
   /**
    * Unix seconds the whole window closes, when that is after `deadline` (an
@@ -47,8 +35,7 @@ export interface EntryStatusView {
    */
   windowEnd?: number
   /**
-   * Names the deadline in the hover text and the track's label, as a full
-   * sentence ("The loser can fund until"); defaults to "Closes".
+   * Names the deadline in the hover text, as a full sentence ("The loser can fund until"); defaults to "Closes".
    */
   deadlineName?: string
   /**
@@ -347,20 +334,13 @@ export const statusProgress = (
     : undefined
 }
 
-const Wrap = styled.span`
-  display: inline-flex;
-  flex-direction: column;
-  gap: 6px;
-  min-width: 0;
-  max-width: 100%;
-  vertical-align: middle;
-`
-
 const Line = styled.span`
   display: inline-flex;
   align-items: center;
   gap: 8px;
   min-width: 0;
+  max-width: 100%;
+  vertical-align: middle;
   white-space: nowrap;
 `
 
@@ -380,112 +360,6 @@ const Detail = styled.span`
   text-overflow: ellipsis;
 `
 
-const unfurl = keyframes`
-  from { transform: scaleX(0); }
-  to { transform: scaleX(1); }
-`
-
-const pop = keyframes`
-  from { transform: scale(0); opacity: 0; }
-  to { transform: scale(1); opacity: 1; }
-`
-
-/*
- * The window as a depleting bar: the time left bright from the track's left
- * end, the time already used faint behind it, and anything past the deadline
- * (the winner's half of an appeal) bare. The dot is the end being eaten and
- * travels leftwards; the deadline tick is where a full bar reaches, and the
- * closing tick ends the track.
- */
-const Track = styled.span<{ $tone: StatusTone }>`
-  --tone: var(--status-${({ $tone }) => $tone});
-  position: relative;
-  display: block;
-  min-width: 96px;
-  width: calc(100% - 16px);
-  height: 8px;
-  margin-left: 16px;
-
-  /* The whole window. */
-  &::before {
-    content: '';
-    position: absolute;
-    top: 3px;
-    right: 0;
-    left: 0;
-    height: 2px;
-    border-radius: var(--radius-pill);
-    background: var(--glass-border);
-  }
-
-  i {
-    position: absolute;
-    top: 3px;
-    height: 2px;
-    border-radius: var(--radius-pill);
-    transition:
-      left 600ms var(--ease-out),
-      width 600ms var(--ease-out);
-  }
-
-  i[data-part='used'] {
-    background: color-mix(in srgb, var(--tone) 32%, transparent);
-  }
-
-  i[data-part='left'] {
-    background: var(--tone);
-    box-shadow: 0 0 8px color-mix(in srgb, var(--tone) 70%, transparent);
-    transform-origin: left center;
-    animation: ${unfurl} 900ms var(--ease-out) 120ms both;
-  }
-
-  b {
-    position: absolute;
-    top: 0;
-    width: 1px;
-    height: 8px;
-    margin-left: -1px;
-    border-radius: var(--radius-pill);
-    background: var(--color-faint);
-  }
-
-  b[data-tick='deadline'] {
-    width: 2px;
-    background: var(--color-muted);
-  }
-
-  /* The closing tick sits inside the track's right end. */
-  b[data-end] {
-    right: 0;
-    margin-left: 0;
-  }
-
-  em {
-    position: absolute;
-    top: 1px;
-    width: 6px;
-    height: 6px;
-    margin-left: -3px;
-    border-radius: var(--radius-pill);
-    background: var(--tone);
-    box-shadow:
-      0 0 0 2px color-mix(in srgb, var(--tone) 24%, transparent),
-      0 0 8px var(--tone);
-    transition: left 600ms var(--ease-out);
-    animation: ${pop} 420ms var(--ease-out) both;
-  }
-
-  @media (prefers-reduced-motion: reduce) {
-    i,
-    em {
-      animation: none;
-      transition: none;
-    }
-  }
-`
-
-const pct = (value: number) => `${Math.min(100, Math.max(0, value * 100))}%`
-
 export const EntryStatus = ({
   status,
   now,
@@ -494,16 +368,7 @@ export const EntryStatus = ({
   now: number
 }) => {
   const detail = statusDetail(status, now)
-  const progress = statusProgress(status, now)
   const deadline = status.deadline ?? 0
-  const start = status.windowStart ?? 0
-  const end = Math.max(status.windowEnd ?? 0, deadline)
-  const running = progress !== undefined && now < deadline
-  const span = end - start
-  const deadlineAt = span > 0 ? (deadline - start) / span : 1
-  // The bar's own length: the share of the track the time left still covers.
-  const remaining = Math.max(0, deadlineAt - (progress ?? 0))
-  const left = deadline - now
   const passed = deadline <= now
   const deadlineText = status.deadline
     ? status.deadlineName
@@ -518,36 +383,11 @@ export const EntryStatus = ({
       : undefined
   const title = [deadlineText, endText].filter(Boolean).join(' · ') || undefined
   return (
-    <Wrap title={title}>
-      <Line>
-        <StatusDot $tone={status.tone} aria-hidden />
-        <Name>{status.label}</Name>
-        {detail && <Detail>· {detail}</Detail>}
-      </Line>
-      {running && (
-        <Track
-          $tone={status.tone}
-          role="img"
-          aria-label={`${formatDurationLong(left)} left of a ${formatDurationLong(
-            deadline - start,
-          )} window${deadlineText ? `; ${deadlineText}` : ''}`}
-        >
-          <i data-part="left" style={{ left: 0, width: pct(remaining) }} />
-          <i
-            data-part="used"
-            style={{
-              left: pct(remaining),
-              width: pct(Math.max(0, deadlineAt - remaining)),
-            }}
-          />
-          {deadlineAt < 1 && (
-            <b data-tick="deadline" style={{ left: pct(deadlineAt) }} />
-          )}
-          <b data-tick={deadlineAt < 1 ? 'end' : 'deadline'} data-end />
-          <em style={{ left: pct(remaining) }} />
-        </Track>
-      )}
-    </Wrap>
+    <Line title={title}>
+      <StatusDot $tone={status.tone} aria-hidden />
+      <Name>{status.label}</Name>
+      {detail && <Detail>· {detail}</Detail>}
+    </Line>
   )
 }
 

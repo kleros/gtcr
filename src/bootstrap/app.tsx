@@ -15,7 +15,6 @@ import SmartContractWalletWarning from 'components/smart-contract-wallet-warning
 import AppBar from 'components/layout/app-bar'
 import RefreshAfterTransactions from 'components/refresh-after-transactions'
 import WalletNetworkFollowsPage from 'components/wallet-network-follows-page'
-import Stage from 'components/layout/stage'
 import AppRouter from './app-router'
 import ErrorPage from 'pages/error-page'
 import { appKitModal, wagmiConfig } from 'config/wagmi'
@@ -78,9 +77,9 @@ const StyledClickaway = styled.div<{ isMenuClosed: boolean }>`
 `
 
 /*
- * Full bleed (round 2): the app runs edge to edge on the stage colour, with
- * the aurora as a soft glow behind the top of the page (Stage). No frame, no
- * corner or side borders. Horizontal overflow is clipped here, not scrolled.
+ * Full bleed: the app runs edge to edge on the page's colour (global-styles).
+ * No frame, no corner or side borders. Horizontal overflow is clipped here,
+ * not scrolled.
  */
 const StyledLayout = styled(Layout)`
   position: relative;
@@ -135,7 +134,6 @@ const App = () => {
                 >
                   <WalletProvider>
                     <StakeProvider>
-                      <Stage />
                       <StyledLayout>
                         <SmartContractWalletWarning />
                         <AppBar />

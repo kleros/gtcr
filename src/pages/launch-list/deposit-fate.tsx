@@ -416,12 +416,7 @@ export const DepositFate = ({
           )}
         </LaneHead>
         <BarLane>
-          <LaneBar
-            extent={extent}
-            armed={start !== undefined}
-            delay={base}
-            head
-          />
+          <LaneBar extent={extent} armed={start !== undefined} delay={base} />
           {band > 0 && (
             <Band style={{ width: `${band * 100}%` }} aria-hidden>
               <rect width="100%" height={LANE_BAR} rx={CAP} />

@@ -3,7 +3,7 @@ import { createGlobalStyle, keyframes } from 'styled-components'
 /*
  * Notifications (the react-toastify toasts the app raises for transactions,
  * uploads and errors) in the v2 language: the stock icon becomes a status
- * dot with a halo in the toast's role colour (info = in progress, success =
+ * dot in the toast's role colour (info = in progress, success =
  * done, warning, error), pending toasts pulse like any live state, the timer
  * is a 2px hairline in the same colour, and the close button is a ghost
  * circle. The surface itself (fill, hairline, radius) comes from
@@ -57,7 +57,7 @@ export const NotificationStyles = createGlobalStyle`
     text-underline-offset: 3px;
   }
 
-  /* The icon slot holds a haloed dot in the toast's role colour. */
+  /* The icon slot holds a dot in the toast's role colour. */
   .Toastify__toast-container .Toastify__toast-icon {
     position: relative;
     display: grid;
@@ -85,9 +85,6 @@ export const NotificationStyles = createGlobalStyle`
   .Toastify__toast-container .Toastify__toast-icon::before {
     position: relative;
     z-index: 1;
-    box-shadow:
-      0 0 0 3px color-mix(in srgb, var(--cv-toast-tone) 22%, transparent),
-      0 0 12px color-mix(in srgb, var(--cv-toast-tone) 70%, transparent);
   }
 
   .Toastify__toast-container .Toastify__toast-icon::after {
@@ -118,7 +115,6 @@ export const NotificationStyles = createGlobalStyle`
   .Toastify__toast-container .Toastify__progress-bar {
     border-radius: var(--radius-pill);
     background: var(--cv-toast-tone);
-    box-shadow: 0 0 8px color-mix(in srgb, var(--cv-toast-tone) 60%, transparent);
     opacity: 1;
   }
 

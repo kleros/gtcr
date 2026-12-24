@@ -398,59 +398,9 @@ export const Meta = styled.div`
   }
 `
 
-/*
- * The window rail sits on a raised row: give its track some contrast. The
- * rows are sorted closing soonest first, so most rails keep a few percent of
- * their track, and a bare sliver that thin read as an empty groove rather
- * than a live bar. So the end of what is left carries a lit bead, the ring
- * gauges' head in miniature: even a 3% window reads as a light on its track.
- * The bead overhangs the 6px track, so the track stops clipping (the fill is
- * rounded on its own and needs no clip). Unclipped, the fill's own glow
- * would spill onto the row's words above and below, so the fill drops it
- * and the bead alone carries the light. A window that has closed while the
- * page is open (the next refresh drops its row) has no bead: nothing live
- * is left to light.
- */
+/* The window rail sits on a raised row: give its track some contrast. */
 const WindowRail = styled(Rail)`
-  overflow: visible;
   background: color-mix(in srgb, var(--color-text) 9%, transparent);
-
-  &::after {
-    box-shadow: none;
-  }
-
-  &::before {
-    display: ${({ $value }) => ($value > 0 ? 'block' : 'none')};
-    content: '';
-    position: absolute;
-    z-index: 1;
-    top: 50%;
-    left: clamp(
-      4px,
-      ${({ $value }) => Math.round(Math.min(1, Math.max(0, $value)) * 100)}%,
-      calc(100% - 4px)
-    );
-    width: 8px;
-    height: 8px;
-    margin: -4px 0 0 -4px;
-    border-radius: 50%;
-    background: radial-gradient(
-      circle,
-      color-mix(in srgb, var(--status-window), #fff 70%) 0 30%,
-      var(--status-window) 75%
-    );
-    box-shadow:
-      0 0 0 2px color-mix(in srgb, var(--status-window) 22%, transparent),
-      0 0 10px 1px color-mix(in srgb, var(--status-window) 70%, transparent);
-    transition: left 400ms cubic-bezier(0.2, 0.8, 0.2, 1);
-  }
-
-  @media (prefers-reduced-motion: reduce) {
-    &::before,
-    &::after {
-      transition: none;
-    }
-  }
 `
 
 /*

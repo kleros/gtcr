@@ -9,7 +9,7 @@ import styled, { keyframes } from 'styled-components'
 
 /*
  * The address's actions over time, drawn like the home page's activity wave:
- * submissions and removal requests as a glowing area above the baseline,
+ * submissions and removal requests as an area above the baseline,
  * challenges as amber bars mirrored below it. Each half has its own scale,
  * labelled inside the plot at the right like the home page's ("100
  * requests" over the top, "5 challenges" at the bottom); a half with nothing
@@ -439,28 +439,6 @@ export const ActivityChart = ({
                 stopOpacity="0.3"
               />
             </linearGradient>
-            <radialGradient id={`bloom-${id}`}>
-              <stop
-                offset="0%"
-                style={{ stopColor: 'var(--color-primary)' }}
-                stopOpacity="0.5"
-              />
-              <stop
-                offset="100%"
-                style={{ stopColor: 'var(--color-primary)' }}
-                stopOpacity="0"
-              />
-            </radialGradient>
-            <filter
-              id={`glow-${id}`}
-              filterUnits="userSpaceOnUse"
-              x="0"
-              y="0"
-              width={w}
-              height={height + 4}
-            >
-              <feGaussianBlur stdDeviation="4" />
-            </filter>
           </defs>
 
           {/* The scale of each half, inside the plot at the right: the top
@@ -477,14 +455,6 @@ export const ActivityChart = ({
 
           <g className="reveal">
             <path d={area} fill={`url(#area-${id})`} />
-            <path
-              d={line}
-              fill="none"
-              stroke={`url(#line-${id})`}
-              strokeWidth="6"
-              strokeOpacity="0.35"
-              filter={`url(#glow-${id})`}
-            />
             <path
               d={line}
               fill="none"
@@ -518,12 +488,6 @@ export const ActivityChart = ({
 
           {head && (
             <g className="head">
-              <circle
-                cx={head[0]}
-                cy={head[1]}
-                r="28"
-                fill={`url(#bloom-${id})`}
-              />
               {live && (
                 <circle
                   className="ping"

@@ -6,7 +6,7 @@
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="theme-color" content="#02040b" />
+    <meta name="theme-color" content="#0a0d13" />
     <meta name="robots" content="index,follow,max-image-preview:large" />
     <meta name="ai-agent-instructions" content="/llms.txt" />
     <link rel="manifest" href="/manifest.json" />
@@ -58,7 +58,10 @@
       content="Kleros Curate: verify anything, or earn by keeping lists clean."
     />
     <meta name="twitter:card" content="summary_large_image" />
-    <meta name="twitter:image" content="https://curate.kleros.io/og-image.png" />
+    <meta
+      name="twitter:image"
+      content="https://curate.kleros.io/og-image.png"
+    />
     <meta
       name="twitter:title"
       content="The verification layer | Kleros Curate"
@@ -81,32 +84,45 @@
       // Apply the saved theme before React mounts, so the page never flashes.
       // Modes: system (default) | light | dark | kleros. See DESIGN.md.
       ;(function () {
-        var backgrounds = { light: '#f5f7fc', dark: '#02040b', kleros: '#07001a' }
+        var backgrounds = {
+          light: '#f5f6f9',
+          dark: '#0a0d13',
+          kleros: '#0d0121',
+        }
         // Must match DEFAULT_THEME_MODE in src/contexts/theme-context.tsx.
         var DEFAULT_MODE = 'system'
         var mode = DEFAULT_MODE
         try {
           var saved = localStorage.getItem('kleros-curate-theme')
-          if (saved === 'light' || saved === 'dark' || saved === 'kleros' || saved === 'system')
+          if (
+            saved === 'light' ||
+            saved === 'dark' ||
+            saved === 'kleros' ||
+            saved === 'system'
+          )
             mode = saved
         } catch (e) {}
         // ?cv-theme=light|dark|kleros previews a theme without saving it.
         var forced = new URLSearchParams(location.search).get('cv-theme')
-        if (forced === 'light' || forced === 'dark' || forced === 'kleros') mode = forced
+        if (forced === 'light' || forced === 'dark' || forced === 'kleros')
+          mode = forced
         var resolved = mode
         if (mode === 'system') {
           var prefersDark =
-            window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches
+            window.matchMedia &&
+            window.matchMedia('(prefers-color-scheme: dark)').matches
           resolved = prefersDark ? 'dark' : 'light'
         }
         document.body.setAttribute('data-theme', resolved)
         document.body.style.backgroundColor = backgrounds[resolved]
-        document.body.style.colorScheme = resolved === 'light' ? 'light' : 'dark'
+        document.body.style.colorScheme =
+          resolved === 'light' ? 'light' : 'dark'
         // The page's own scrollbar takes the root's scheme, not the body's.
         document.documentElement.style.colorScheme =
           resolved === 'light' ? 'light' : 'dark'
         var themeColor = document.querySelector('meta[name="theme-color"]')
-        if (themeColor) themeColor.setAttribute('content', backgrounds[resolved])
+        if (themeColor)
+          themeColor.setAttribute('content', backgrounds[resolved])
         if (resolved !== 'light') document.documentElement.classList.add('dark')
       })()
     </script>

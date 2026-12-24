@@ -7,21 +7,19 @@ import styled, {
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import type { IconProp } from '@fortawesome/fontawesome-svg-core'
 import {
-  ctaButton,
-  ctaButtonLit,
-  edgeTransition,
   joinClassNames,
   kitRadius,
   motionOk,
+  primaryButton,
+  primaryButtonHover,
   quietButton,
   quietButtonHover,
 } from './kit-styles'
 
 /*
- * Button, round 2 ("Lit edge", DESIGN.md): primary is a dark glass pill with
- * a luminous 1px edge that sweeps round and glows on hover and focus;
- * secondary is a quiet ghost with a hairline; ghost, link and danger (soft
- * danger tint) as before. Height 40, 32 small, pill-shaped (`shape="square"`
+ * Button (DESIGN.md, Surfaces and controls): primary is the accent, solid;
+ * secondary is a hairline; ghost, link and danger (a soft danger tint) are
+ * quieter still. Height 40, 32 small, pill-shaped (`shape="square"`
  * keeps the 10px corner), labels at 500. Press dips to 97% and springs back.
  * Disabled turns neutral with its label at full contrast.
  * `type` keeps the legacy names and maps them onto those looks; indigo is
@@ -48,10 +46,10 @@ const enabled = `&${enabledState}`
 
 const variantStyles: Record<Variant, FlattenSimpleInterpolation> = {
   primary: css`
-    ${ctaButton}
+    ${primaryButton}
 
-    ${enabled}:hover, ${enabled}:focus-visible {
-      ${ctaButtonLit}
+    ${enabled}:hover {
+      ${primaryButtonHover}
     }
   `,
   secondary: css`
@@ -146,8 +144,7 @@ const ButtonScope = styled.span<{
       box-shadow var(--dur-hover) var(--ease-out),
       color var(--dur-hover) var(--ease-out),
       filter var(--dur-hover) var(--ease-out),
-      transform 260ms var(--ease-spring),
-      ${edgeTransition};
+      transform 260ms var(--ease-spring);
 
     ${({ $variant }) => variantStyles[$variant]}
   }
@@ -164,7 +161,7 @@ const ButtonScope = styled.span<{
   /*
    * Disabled keeps its label fully legible (it often names the blocker,
    * "Connect wallet to submit"): a neutral raised look in the muted text
-   * role, no fill colour, no glow, no fade.
+   * role, no fill colour, no fade.
    */
   > .gtcr-v2-button:disabled:not([data-loading='true']),
   > .gtcr-v2-button[aria-disabled='true']:not([data-loading='true']) {

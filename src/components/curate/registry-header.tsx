@@ -93,10 +93,6 @@ const Logo = styled.span`
   border: 1px solid var(--glass-border);
   border-radius: 18px;
   background: var(--color-raised);
-  box-shadow:
-    0 0 0 4px color-mix(in srgb, var(--color-primary) 10%, transparent),
-    0 12px 36px -12px var(--color-primary),
-    inset 0 1px 0 var(--glass-highlight);
   color: var(--color-faint);
 
   img {
@@ -897,7 +893,6 @@ export const RegistryHeader = ({
 
   return (
     <Shell
-      $featured
       $padding="none"
       role="region"
       aria-busy={loading}

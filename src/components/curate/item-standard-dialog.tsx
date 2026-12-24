@@ -7,9 +7,8 @@ import { CurateIcon } from './icons'
 import { trapTab } from './item-standard-focus-trap'
 
 /*
- * Dialog for the item pages and their flows: a near-opaque panel over a
- * blurred page (the only blur is the backdrop's), with the aurora glowing
- * along its top edge. It rises and scales in from 96% (opacity and
+ * Dialog for the item pages and their flows: a solid panel over a blurred
+ * page (the only blur is the backdrop's). It rises and scales in from 96% (opacity and
  * transform only), Escape and the scrim close it, the page behind stops
  * scrolling, Tab stays inside it, and focus moves into the dialog and back.
  * While the wallet modal is open on top, Escape belongs to it alone, so a
@@ -60,58 +59,11 @@ const Panel = styled.div<{ $width: 'md' | 'lg' }>`
   overflow: clip;
   border: 1px solid var(--glass-border);
   border-radius: var(--radius-xl);
-  /* A solid fill first: a browser without color-mix() (iOS before 16.2,
-     Chrome before 111) drops the next line and keeps this one. */
   background: var(--color-surface);
-  background: color-mix(in srgb, var(--color-surface) 90%, transparent);
-  box-shadow:
-    inset 0 1px 0 var(--glass-highlight),
-    var(--shadow-overlay);
+  box-shadow: var(--shadow-overlay);
   color: var(--color-text);
   outline: none;
   animation: ${rise} 420ms cubic-bezier(0.16, 1, 0.3, 1) both;
-
-  /* The aurora along the top edge: a lit rim and its glow. */
-  &::before {
-    content: '';
-    position: absolute;
-    inset: 0 0 auto;
-    z-index: -1;
-    height: 180px;
-    background:
-      radial-gradient(
-        60% 120px at 18% 0%,
-        color-mix(in srgb, var(--aurora-b) 34%, transparent),
-        transparent 70%
-      ),
-      radial-gradient(
-        50% 110px at 62% 0%,
-        color-mix(in srgb, var(--aurora-a) 30%, transparent),
-        transparent 72%
-      ),
-      radial-gradient(
-        40% 90px at 92% 0%,
-        color-mix(in srgb, var(--aurora-c) 28%, transparent),
-        transparent 72%
-      );
-    pointer-events: none;
-  }
-
-  &::after {
-    content: '';
-    position: absolute;
-    inset: 0 24px auto;
-    height: 1px;
-    background: linear-gradient(
-      90deg,
-      transparent,
-      var(--aurora-b) 20%,
-      var(--aurora-a) 55%,
-      var(--aurora-c) 82%,
-      transparent
-    );
-    pointer-events: none;
-  }
 
   @media (max-width: 720px) {
     border-radius: var(--radius-lg);
