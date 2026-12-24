@@ -520,6 +520,8 @@ way (dashboard, Browse, registry pages, the profile, the landing page).
 
 - "In court" counts disputes open right now (queried directly); "Open requests" counts unresolved
   requests. Per-list status counters drift on some deployments and are not trusted for these.
+- Counts that come from the indexer's counters say "open requests" (Browse, a list's tab): some of
+  them may be past their challenge period and waiting to be carried out.
 - "Open to challenge" lists unresolved requests nobody has challenged whose challenge window is
   still open: submission time plus the list's `challengePeriodDuration`, read from its contract (the
   indexer has no challenge period). When the windows cannot be read, no window is claimed.

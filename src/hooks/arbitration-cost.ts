@@ -14,17 +14,22 @@ const useArbitrationCost = ({
   address: inputAddress,
   arbitratorExtraData: inputArbitratorExtraData,
   library,
+  typed = true,
 }: {
   address?: string
   arbitratorExtraData?: string
   library?: EthersLibrary | null
+  /** The address may still be being typed; false where it is read from a list. */
+  typed?: boolean
 }) => {
   const [settledAddress] = useDebounce(inputAddress, 1000)
   const [settledExtraData] = useDebounce(inputArbitratorExtraData, 1000)
-  const address =
-    settledAddress ||
-    (inputAddress && isETHAddress(inputAddress) ? inputAddress : undefined)
-  const arbitratorExtraData = settledExtraData || inputArbitratorExtraData
+  const address = typed
+    ? settledAddress ||
+      (inputAddress && isETHAddress(inputAddress) ? inputAddress : undefined)
+    : inputAddress
+  const arbitratorExtraData =
+    (typed && settledExtraData) || inputArbitratorExtraData
 
   const { data: arbitrationCost, error } = useQuery<BigNumber>({
     queryKey: ['arbitrationCost', address, arbitratorExtraData],

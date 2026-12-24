@@ -35,7 +35,7 @@ import { formatInt } from 'pages/dashboard/board-rows'
 import { LoadStateLine, loadState } from 'pages/dashboard/load-state'
 import { isLiveLoad } from 'pages/dashboard/query'
 import type { RegistryKind } from 'pages/dashboard/types'
-import { TESTNET_CHAIN_IDS } from 'pages/dashboard/view'
+import { MAINNET_CHAIN_IDS, TESTNET_CHAIN_IDS } from 'pages/dashboard/view'
 import { ListRows, ListRowsSkeleton } from './lists'
 import { BrowseRail } from './rail'
 import { useCompletedRegistries } from './metadata'
@@ -95,6 +95,30 @@ const Title = styled.h1`
     line-height: 32px;
   }
 `
+
+/** The review page reads the mainnets only: a testnet's figure is no link. */
+const OpenRequests = ({
+  chains,
+  count,
+}: {
+  chains: number[]
+  count: number
+}) => {
+  const figure = (
+    <span>
+      <b>{formatInt(count)}</b> open {count === 1 ? 'request' : 'requests'}
+    </span>
+  )
+  if (chains.some((chainId) => !MAINNET_CHAIN_IDS.includes(chainId)))
+    return figure
+  return (
+    <Link
+      to={`/review${chains.length > 0 ? `?chain=${chains.join(',')}` : ''}`}
+    >
+      {figure}
+    </Link>
+  )
+}
 
 /*
  * The figures, a dot between them. A figure that starts a line has its dot in
@@ -508,16 +532,10 @@ const BrowsePage = () => {
                   <b>{formatInt(figures.entries)}</b>{' '}
                   {figures.entries === 1 ? 'entry' : 'entries'} on {scope}
                 </span>
-                {figures.open > 0 ? (
-                  <Link
-                    to={`/review${chainParam ? `?chain=${chainParam}` : ''}`}
-                  >
-                    <span>
-                      <b>{formatInt(figures.open)}</b> open to challenge
-                    </span>
-                  </Link>
+                {figures.open === 0 ? (
+                  <span>no open requests</span>
                 ) : (
-                  <span>none open to challenge</span>
+                  <OpenRequests chains={chains} count={figures.open} />
                 )}
                 {figures.inCourt > 0 && (
                   <span>

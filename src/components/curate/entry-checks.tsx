@@ -2,6 +2,7 @@ import React, { useMemo, useState } from 'react'
 import styled from 'styled-components'
 import { Link } from 'react-router-dom'
 import {
+  RELATED_LIMIT,
   useContractFacts,
   useRelatedEntries,
   useSubmitterRecord,
@@ -252,7 +253,11 @@ const RelatedLines = ({ entries }: { entries: RelatedEntry[] }) => {
           aria-expanded={all}
           onClick={() => setAll((open) => !open)}
         >
-          {all ? 'Show fewer' : `${entries.length - RELATED_SHOWN} more`}
+          {all
+            ? 'Show fewer'
+            : `${entries.length - RELATED_SHOWN}${
+                entries.length >= RELATED_LIMIT - 1 ? '+' : ''
+              } more`}
         </TextButton>
       )}
     </>
@@ -358,7 +363,7 @@ export const EntryChecks = ({
             ) : !related.data ? (
               <Loading />
             ) : related.data.length === 0 ? (
-              <Quiet>No other entry on Kleros lists</Quiet>
+              <Quiet>No other entry on Standard lists</Quiet>
             ) : (
               <Lines>
                 <RelatedLines entries={related.data} />

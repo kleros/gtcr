@@ -104,6 +104,7 @@ import {
   listSearchFrom,
   withListSearch,
 } from 'components/curate/registry-shared-search'
+import { MAINNET_CHAIN_IDS } from 'pages/dashboard/view'
 import ErrorPage from '../error-page'
 import {
   readIndexedItem,
@@ -548,7 +549,7 @@ const Items = () => {
     },
     {
       key: 'open',
-      label: 'Open to challenge',
+      label: 'Open requests',
       filters: ['submitted', 'removalRequested'],
       tone: 'window',
       count: countOf(['submitted', 'removalRequested']),
@@ -1270,7 +1271,7 @@ const Items = () => {
         : `No ${itemName} on this list has been to court.`
     if (view.key === 'open')
       return networkActive
-        ? `No ${itemName} on ${where} is open to challenge right now.`
+        ? `No ${itemName} on ${where} has an open request right now.`
         : `Every ${itemName} has been accepted or decided. New requests show up here.`
     if (statusFilters.length > 0)
       return networkActive
@@ -1428,10 +1429,12 @@ const Items = () => {
         policyURI={fileURI}
         onOpenPolicy={onOpenPolicy}
         review={
-          counts && {
-            href: `/review?list=${chainId}:${registryId}`,
-            count: counts.submitted + counts.removalRequested,
-          }
+          counts && chainId && MAINNET_CHAIN_IDS.includes(chainId)
+            ? {
+                href: `/review?list=${chainId}:${registryId}`,
+                count: counts.submitted + counts.removalRequested,
+              }
+            : undefined
         }
         facts={facts}
         parameters={parameters}

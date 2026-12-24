@@ -216,7 +216,7 @@ export const SORT_OPTIONS: {
   {
     value: 'activity',
     label: 'Most to review',
-    hint: 'Requests open to challenge now',
+    hint: 'Most open requests first',
   },
   { value: 'items', label: 'Most entries', hint: 'Entries of any status' },
   { value: 'disputes', label: 'Most in court', hint: 'Disputes open now' },

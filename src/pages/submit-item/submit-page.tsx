@@ -632,6 +632,8 @@ const Workspace = ({
   const fieldsRef = useRef<HTMLDivElement>(null)
   /** What the last check of the form found. */
   const found = useRef<SubmissionErrors>({})
+  const blocked = useRef(false)
+  blocked.current = !!gate.blocker || submitting
   const formik = useFormik<SubmissionValues>({
     initialValues: draft.restored?.values ?? initial,
     // Validation runs the list-creator subgraph checks for GTCR address
@@ -641,8 +643,11 @@ const Workspace = ({
       found.current = await validateSubmission(columns, values, factoryChecks)
       return found.current
     },
-    onSubmit: (values, helpers) =>
-      onSubmit(
+    // Checking the form can take a request, and the wallet's side can change
+    // meanwhile: whether it may be sent is asked again when it is.
+    onSubmit: (values, helpers) => {
+      if (blocked.current) return undefined
+      return onSubmit(
         normaliseValues(columns, values),
         columns,
         // Called once the entry is on chain: its draft goes too.
@@ -653,7 +658,8 @@ const Workspace = ({
         // The uploads are stored back under their column's label.
         (label, value, shouldValidate) =>
           helpers.setFieldValue(fieldPath(label), value, shouldValidate),
-      ),
+      )
+    },
   })
   const { keep: keepDraft } = draft
   useEffect(
@@ -709,7 +715,7 @@ const Workspace = ({
   // form may take from it when asked to.
   const address = useAddressFacts(columns, sent, chainId)
   const fill = (values: Record<string, string>) =>
-    void formik.setValues({ ...formik.values, ...values })
+    void formik.setValues({ ...formik.values, ...values }, true)
   const highlighted = columns.some(
     (column) => formik.errors[column.label] && formik.touched[column.label],
   )
@@ -726,14 +732,19 @@ const Workspace = ({
    * at every such field (formik shows them all on submit) and goes to the
    * first of them.
    */
+  const confirming = useRef(false)
   const confirm = async () => {
-    if (gate.blocker || submitting) return
+    // One press sends one entry, also while the form is still being checked.
+    if (blocked.current || confirming.current) return
+    confirming.current = true
     try {
       await formik.submitForm()
       const first = columns.findIndex(({ label }) => found.current[label])
       if (first >= 0) goToField(first)
     } catch (err) {
       console.error('Error validating the submission:', err)
+    } finally {
+      confirming.current = false
     }
   }
 

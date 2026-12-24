@@ -28,6 +28,8 @@ import { useAttachmentPlace } from 'hooks/use-attachment'
 import useDocumentHead from 'hooks/use-document-head'
 import useNow from 'hooks/use-now'
 import { PageChainProvider } from 'hooks/use-url-chain-id'
+import { chainNames } from 'pages/address/view'
+import { parseChains } from 'pages/browse/view'
 import { formatCoin } from 'pages/dashboard/board-rows'
 import { MAINNET_CHAIN_IDS } from 'pages/dashboard/view'
 import { appBarHeight, useMediaQuery } from 'pages/guide/hooks'
@@ -187,6 +189,15 @@ const Review = () => {
   /* ---------- What the address says ---------- */
 
   const list = params.get('list')?.toLowerCase() ?? undefined
+  // Browse links here with the networks it shows.
+  const chainParam = params.get('chain')
+  const chains = useMemo(
+    () =>
+      parseChains(chainParam).filter((chainId) =>
+        MAINNET_CHAIN_IDS.includes(chainId),
+      ),
+    [chainParam],
+  )
   const sort: ReviewSort =
     params.get('sort') === 'newest' ? 'newest' : 'closing'
   const openKey = params.get('entry') ?? undefined
@@ -230,9 +241,15 @@ const Review = () => {
   const all = useMemo(
     () =>
       open.data && !loading
-        ? reviewRows(open.data.entries, periods.data, now)
+        ? reviewRows(
+            open.data.entries.filter(
+              ({ chainId }) => !chains.length || chains.includes(chainId),
+            ),
+            periods.data,
+            now,
+          )
         : [],
-    [open.data, periods.data, loading, now],
+    [open.data, periods.data, loading, now, chains],
   )
   const lists = useMemo(
     () => countLists(all, open.data?.lists ?? []),
@@ -302,8 +319,9 @@ const Review = () => {
   // and whenever the reader changes what the queue holds.
   const first = rows[0]?.key
   useEffect(() => {
-    if (wide && !openKey && first) change({ entry: first })
-  }, [wide, openKey, first, change])
+    // Only once the queue answers what is in the search field.
+    if (wide && !openKey && first && query === search) change({ entry: first })
+  }, [wide, openKey, first, query, search, change])
 
   const queueTop = useRef<HTMLDivElement>(null)
   const nameRef = useRef<HTMLHeadingElement>(null)
@@ -399,12 +417,17 @@ const Review = () => {
       run: () => searchRef.current?.focus(),
     },
   ]
-  const shortcuts = useShortcuts(shortcutList)
+  const attachment = !!getAllowedAttachmentUrl(params.get('attachment'))
+  // Under an open file the entry is out of sight: no key acts on it.
+  const shortcuts = useShortcuts(shortcutList, !attachment)
 
   /* ---------- The page ---------- */
 
   const bounties = bountiesByChain(all)
-    .map(([chainId, amount]) => formatCoin(amount, chainId))
+    .map(
+      ([chainId, amount]) =>
+        `${formatCoin(amount, chainId)}${open.data?.capped ? '+' : ''}`,
+    )
     .join(' and ')
   const count = `${integer.format(all.length)}${open.data?.capped ? '+' : ''}`
   const chosen = lists.find(({ key }) => key === list)
@@ -419,10 +442,14 @@ const Review = () => {
   const reset = () => {
     setSearch('')
     setHideChecked(false)
-    change({ q: undefined, list: undefined, entry: undefined })
+    change({
+      q: undefined,
+      list: undefined,
+      entry: undefined,
+      chain: undefined,
+    })
   }
 
-  const attachment = !!getAllowedAttachmentUrl(params.get('attachment'))
   useAttachmentPlace(attachment)
 
   const failed = open.isError && !open.data
@@ -453,6 +480,7 @@ const Review = () => {
                   : all.length === 1
                     ? 'request is open to challenge'
                     : 'requests are open to challenge'}
+                {chains.length > 0 && ` on ${chainNames(chains)}`}
                 {bounties && (
                   <>
                     , with <b>{bounties}</b> in bounties
@@ -461,6 +489,12 @@ const Review = () => {
                 . Find one that breaks its list’s policy, and its bounty is
                 yours if the jurors agree.{' '}
                 <Link to="/guide#challenging">How challenging works</Link>
+                {chains.length > 0 && (
+                  <>
+                    {' · '}
+                    <Link to="/review">Show every network</Link>
+                  </>
+                )}
               </Lede>
             )}
           </Head>
@@ -491,11 +525,19 @@ const Review = () => {
           <Surface $padding="none">
             <EmptyState
               icon="check"
-              title="Nothing to review right now"
+              title={
+                chains.length > 0
+                  ? `Nothing to review on ${chainNames(chains)} right now`
+                  : 'Nothing to review right now'
+              }
               titleAs="h2"
               action={
-                <ButtonLink to="/browse" $variant="secondary" $size="sm">
-                  Explore lists
+                <ButtonLink
+                  to={chains.length > 0 ? '/review' : '/browse'}
+                  $variant="secondary"
+                  $size="sm"
+                >
+                  {chains.length > 0 ? 'Show every network' : 'Explore lists'}
                 </ButtonLink>
               }
             >

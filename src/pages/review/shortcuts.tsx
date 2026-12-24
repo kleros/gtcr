@@ -37,13 +37,18 @@ const taken = (event: KeyboardEvent) => {
   )
 }
 
-export const useShortcuts = (shortcuts: Shortcut[]) => {
+export const useShortcuts = (
+  shortcuts: Shortcut[],
+  /** Off while something covers the page. */
+  listening = true,
+) => {
   const [on, setOn] = useState(() => readStoredDraft(KEY) !== 'off')
   const [open, setOpen] = useState(false)
   const latest = useRef(shortcuts)
   latest.current = shortcuts
 
   useEffect(() => {
+    if (!listening) return undefined
     const press = (event: KeyboardEvent) => {
       if (event.defaultPrevented || event.repeat) return
       if (event.metaKey || event.ctrlKey || event.altKey) return
@@ -62,7 +67,7 @@ export const useShortcuts = (shortcuts: Shortcut[]) => {
     }
     window.addEventListener('keydown', press)
     return () => window.removeEventListener('keydown', press)
-  }, [on])
+  }, [on, listening])
 
   const change = useCallback((next: boolean) => {
     setOn(next)

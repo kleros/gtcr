@@ -133,11 +133,15 @@ export const ContractNote = ({
   if (!facts) return say(<Quiet>Looking it up on {network}…</Quiet>)
   if (!facts.isContract)
     return say(
-      <Flagged>
-        {address.column?.type === 'rich address'
-          ? `No contract at this address on ${network}. Is it the right network?`
-          : `No contract at this address on ${network}.`}
-      </Flagged>,
+      // A plain address may well be a wallet; one that names its network is
+      // on a list of contracts.
+      address.column?.type === 'rich address' ? (
+        <Flagged>
+          No contract at this address on {network}. Is it the right network?
+        </Flagged>
+      ) : (
+        <Quiet>No contract at this address on {network}.</Quiet>
+      ),
     )
 
   const asked = tokenColumns(columns)

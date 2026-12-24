@@ -22,6 +22,7 @@ const REFRESHED = new Set([
   'arbitrableTCRData',
   'arbitrationCost',
   'policyHistory',
+  'openEntries',
 ])
 
 const DELAYS_MS = [

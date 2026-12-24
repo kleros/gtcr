@@ -119,7 +119,7 @@ describe('Browse', () => {
       screen.getByText(/entries on Ethereum and Gnosis/),
     ).toHaveTextContent('8,741 entries on Ethereum and Gnosis')
     expect(
-      screen.getByRole('link', { name: '71 open to challenge' }),
+      screen.getByRole('link', { name: '71 open requests' }),
     ).toHaveAttribute('href', '/review')
   })
 

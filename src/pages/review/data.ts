@@ -30,7 +30,7 @@ export const OPEN_ENTRIES_QUERY = gql`
         resolved: { _eq: false }
         disputed: { _eq: false }
       }
-      order_by: [{ submissionTime: asc }, { id: asc }]
+      order_by: [{ submissionTime: desc }, { id: asc }]
       limit: $limit
     ) {
       id
@@ -265,7 +265,7 @@ export const useOpenEntries = (
   refreshMs?: number,
 ) =>
   useQuery({
-    queryKey: ['openEntries', chainIds.join(',')],
+    queryKey: ['openEntries', [...chainIds].sort((a, b) => a - b).join(',')],
     queryFn: () => fetchOpenEntries(chainIds),
     enabled,
     staleTime: OPEN_ENTRIES_FRESH_MS,

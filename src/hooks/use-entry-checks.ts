@@ -25,7 +25,7 @@ import {
  */
 
 const KEEP_MS = 10 * 60_000
-const RELATED_LIMIT = 40
+export const RELATED_LIMIT = 40
 const REQUESTS_LIMIT = 1000
 
 export const RELATED_ENTRIES_QUERY = gql`
@@ -98,7 +98,7 @@ export const useContractFacts = (subject?: CheckSubject) =>
   })
 
 /**
- * Every other entry on Kleros lists that names the same address. The same
+ * Every other entry on Standard lists that names the same address. The same
  * submission on another list has the same item ID, so an entry is itself
  * only on its own list and chain.
  */

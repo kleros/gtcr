@@ -135,6 +135,27 @@ beforeEach(() => {
 afterEach(() => vi.clearAllMocks())
 
 describe('Review, beside its queue', () => {
+  it('opens the match of a pasted search, not the entry before it', async () => {
+    const user = userEvent.setup()
+    await page()
+    await waitFor(() => expect(openName()).toBe('First router'))
+    await user.click(screen.getByRole('searchbox'))
+    await user.paste('third')
+    await waitFor(() => expect(openName()).toBe('Third token'))
+  })
+
+  it('keeps to the networks of its link, and offers the others', async () => {
+    indexed([...QUEUE, raw(4, 'Mainnet router', { chainId: 1 })])
+    await page('/review?chain=100')
+    expect(
+      screen.getByText(/requests are open to challenge/),
+    ).toHaveTextContent('3 requests are open to challenge on Gnosis')
+    expect(screen.queryByRole('link', { name: /Mainnet router/ })).toBeNull()
+    expect(
+      screen.getByRole('link', { name: 'Show every network' }),
+    ).toHaveAttribute('href', '/review')
+  })
+
   it('opens the request that closes first, and says what there is', async () => {
     await page()
     await waitFor(() => expect(openName()).toBe('First router'))

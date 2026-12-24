@@ -299,6 +299,52 @@ describe('Submit page: before the deposit', () => {
 })
 
 /* The address's own answers, while the entry can still be put right. */
+describe('Submit page: one press, one entry', () => {
+  const LISTS = [
+    { label: 'Address', type: 'GTCR address', isIdentifier: true },
+  ] as Column[]
+  const slowChecks = {
+    deployedWithStandardFactory: () =>
+      new Promise<boolean>((resolve) => setTimeout(() => resolve(true), 60)),
+    deployedWithPermanentFactory: async () => true,
+  }
+  const listPage = (overrides: Partial<SubmitPageProps>) =>
+    props({
+      columns: LISTS,
+      initialValues: ['0x66260c69d03837016d88c9877e61e08ef74c59f2'],
+      factoryChecks: slowChecks,
+      ...overrides,
+    })
+  const press = () =>
+    fireEvent.click(screen.getAllByRole('button', { name: /^Submit a tag/ })[0])
+
+  it('sends once when pressed again while the form is being checked', async () => {
+    const onSubmit = vi.fn(async () => {})
+    renderWithProviders(<SubmitPage {...listPage({ onSubmit })} />)
+    press()
+    await new Promise((resolve) => setTimeout(resolve, 20))
+    press()
+    await waitFor(() => expect(onSubmit).toHaveBeenCalled())
+    await new Promise((resolve) => setTimeout(resolve, 150))
+    expect(onSubmit).toHaveBeenCalledTimes(1)
+  })
+
+  it('sends nothing when the wallet starts blocking it meanwhile', async () => {
+    const onSubmit = vi.fn(async () => {})
+    const { rerender } = renderWithProviders(
+      <SubmitPage {...listPage({ onSubmit })} />,
+    )
+    press()
+    rerender(
+      <SubmitPage
+        {...listPage({ onSubmit, gate: { blocker: 'Not enough xDAI' } })}
+      />,
+    )
+    await new Promise((resolve) => setTimeout(resolve, 200))
+    expect(onSubmit).not.toHaveBeenCalled()
+  })
+})
+
 describe('Submit page: what the contract says', () => {
   const ADDRESS = '0x66260C69d03837016d88c9877e61e08Ef74C59F2'
   const TOKEN = [
