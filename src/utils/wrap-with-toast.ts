@@ -1,6 +1,7 @@
 import React from 'react'
 import { toast, type ToastPosition } from 'react-toastify'
 import type { TransactionReceipt, Hash } from 'viem'
+import { track, type EventProps, type TransactionPurpose } from './analytics'
 import { parseWagmiError } from './parse-wagmi-error'
 import { getTxPage } from './network-utils'
 import { emitTxConfirmed } from './tx-events'
@@ -100,7 +101,10 @@ export const isUserRejection = (error: unknown): boolean => {
 export const signInWithToast = (authoriseUser: () => Promise<unknown>) => {
   infoToast('Signing in…')
   authoriseUser()
-    .then(() => successToast('Signed in.'))
+    .then(() => {
+      track('atlas_signed_in')
+      return successToast('Signed in.')
+    })
     .catch((err: unknown) => {
       console.error(err)
       if (isUserRejection(err)) infoToast('Sign-in cancelled.')
@@ -266,6 +270,14 @@ const replacedUpdate = (
         autoClose: false,
       }
 
+/** A transaction went through: the pages in view read the chain again. */
+const noteConfirmed = (counted: EventProps) => {
+  emitTxConfirmed()
+  track('transaction_confirmed', counted)
+  // The list opens the dispute within the challenge's own transaction.
+  if (counted.action === 'challenge') track('dispute_created', counted)
+}
+
 /** How long a transaction whose receipt is late is still followed. */
 const LATE_RECEIPT_MS = 15 * 60_000
 
@@ -278,9 +290,10 @@ const LATE_RECEIPT_MS = 15 * 60_000
 const followLateReceipt = async (
   publicClient: TransactionReceiptClient,
   id: ReturnType<typeof toast.info>,
-  chainId: number | undefined,
+  counted: EventProps,
   hash: Hash,
 ): Promise<WrapWithToastReturnType> => {
+  const { chain: chainId } = counted
   try {
     const { receipt, replacement } = await waitForOutcome(publicClient, hash, {
       confirmations: 1,
@@ -303,7 +316,7 @@ const followLateReceipt = async (
       isLoading: false,
       autoClose: confirmed ? OPTIONS.autoClose : false,
     })
-    if (confirmed) emitTxConfirmed()
+    if (confirmed) noteConfirmed(counted)
     return { status: confirmed, result: receipt }
   } catch (err) {
     // Still no answer: the warning and its explorer link stay.
@@ -333,11 +346,12 @@ export interface WrapWithToastOptions {
  * reverted receipt says that. It is followed for LATE_RECEIPT_MS more
  * before this returns (unless `waitForLate` is false), so the page that
  * sent it stays busy meanwhile and cannot send it twice (a second
- * fundAppeal would be accepted).
+ * fundAppeal would be accepted). `purpose` is for analytics only.
  */
 export async function wrapWithToast(
   contractWrite: () => Promise<Hash>,
   publicClient: TransactionReceiptClient,
+  purpose: TransactionPurpose,
   { waitForLate = true, onHash }: WrapWithToastOptions = {},
 ): Promise<WrapWithToastReturnType> {
   const id = toast.info('Confirm the transaction in your wallet.', {
@@ -346,10 +360,12 @@ export async function wrapWithToast(
     autoClose: false,
   })
   const chainId = publicClient.chain?.id
+  const counted = { ...purpose, chain: chainId }
   let hash: Hash | undefined
 
   try {
     hash = await contractWrite()
+    track('transaction_initiated', counted)
     report(id, {
       render: withExplorerLink(
         'Transaction sent. Waiting for confirmation.',
@@ -383,7 +399,7 @@ export async function wrapWithToast(
         isLoading: false,
         autoClose: OPTIONS.autoClose,
       })
-      emitTxConfirmed()
+      noteConfirmed(counted)
     } else
       report(id, {
         render: withExplorerLink(
@@ -417,7 +433,7 @@ export async function wrapWithToast(
         isLoading: false,
         autoClose: false,
       })
-      const late = followLateReceipt(publicClient, id, chainId, hash)
+      const late = followLateReceipt(publicClient, id, counted, hash)
       if (waitForLate) return late
       return { status: false, pending: true }
     } else {

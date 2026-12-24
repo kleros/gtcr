@@ -7,6 +7,7 @@ import _gtcr from 'assets/abis/LightGeneralizedTCR.json'
 import { CONTRACT_STATUS } from 'utils/item-status'
 import { StandardTCRViewContext } from 'contexts/standard-tcr-view-context'
 import EvidenceForm, { type EvidenceFormValues } from 'components/evidence-form'
+import { track, type TransactionPurpose } from 'utils/analytics'
 import { uploadEvidence } from 'utils/upload-evidence'
 import useNativeCurrency from 'hooks/native-currency'
 import useNow from 'hooks/use-now'
@@ -135,6 +136,11 @@ const ChallengeModal = ({
       !challengeDeposit
     )
       return
+    const purpose: TransactionPurpose = {
+      action: 'challenge',
+      kind: 'standard',
+      registry: tcrAddress,
+    }
     setPhase('uploading')
     try {
       const ipfsEvidencePath = await uploadEvidence({
@@ -143,6 +149,7 @@ const ChallengeModal = ({
         attachment: evidenceAttachment as File | undefined,
         uploadFile,
       })
+      track('upload_done', purpose)
 
       const { request } = await simulateContract(wagmiConfig, {
         address: tcrAddress as Address,
@@ -161,6 +168,7 @@ const ChallengeModal = ({
             return hash
           }),
         publicClient,
+        purpose,
       )
 
       if (result.status) onCancel()

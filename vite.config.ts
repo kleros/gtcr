@@ -139,6 +139,7 @@ const ROUTE_PRELOADS: { pattern: string; pages: string[] }[] = [
   { pattern: '^/browse/?$', pages: ['src/pages/browse/index.tsx'] },
   { pattern: '^/address/[^/]+/?$', pages: ['src/pages/address/index.tsx'] },
   { pattern: '^/guide/?$', pages: ['src/pages/guide/index.tsx'] },
+  { pattern: '^/privacy/?$', pages: ['src/pages/privacy/index.tsx'] },
   { pattern: '^/launch/[^/]+/?$', pages: ['src/pages/launch-list/index.tsx'] },
   { pattern: '^/factory/[^/]+/?$', pages: ['src/pages/factory/index.tsx'] },
   {

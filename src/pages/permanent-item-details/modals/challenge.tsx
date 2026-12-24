@@ -9,6 +9,7 @@ import EvidenceForm, { type EvidenceFormValues } from 'components/evidence-form'
 import ListingCriteriaLink from 'components/listing-criteria-link'
 import useNativeCurrency from 'hooks/native-currency'
 import useTokenSymbol from 'hooks/token-symbol'
+import { track, type TransactionPurpose } from 'utils/analytics'
 import { uploadEvidence } from 'utils/upload-evidence'
 import { wrapWithToast, errorToast } from 'utils/wrap-with-toast'
 import { parseWagmiError } from 'utils/parse-wagmi-error'
@@ -192,6 +193,7 @@ const ChallengeModal = ({
             return hash
           }),
         publicClient,
+        { action: 'approve', kind: 'stake', registry: registryAddress },
       )
 
       if (result.status) {
@@ -228,6 +230,11 @@ const ChallengeModal = ({
       !arbitrationCost
     )
       return
+    const purpose: TransactionPurpose = {
+      action: 'challenge',
+      kind: 'stake',
+      registry: registryAddress,
+    }
     setChallengePhase('uploading')
     try {
       const ipfsEvidencePath = await uploadEvidence({
@@ -237,6 +244,7 @@ const ChallengeModal = ({
         uploadFile,
       })
 
+      track('upload_done', purpose)
       setChallengePhase('wallet')
       const { request } = await simulateContract(wagmiConfig, {
         address: registryAddress,
@@ -254,6 +262,7 @@ const ChallengeModal = ({
             return hash
           }),
         publicClient,
+        purpose,
       )
 
       if (result.status) onCancel()

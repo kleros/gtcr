@@ -8,6 +8,7 @@
  */
 
 let inFlight = 0
+let optionalInFlight = 0
 let navigatedAt = 0
 
 /** How long after a route change a failed load counts as that navigation's. */
@@ -26,6 +27,17 @@ export const loadInBackground = <T>(load: () => Promise<T>): Promise<T> => {
   })
 }
 
+/**
+ * Code no page needs (the analytics service's, which some browsers block):
+ * its failure never reloads the tab, however recent the last navigation.
+ */
+export const loadOptional = <T>(load: () => Promise<T>): Promise<T> => {
+  optionalInFlight += 1
+  return load().finally(() => {
+    optionalInFlight -= 1
+  })
+}
+
 /** Loads a page's code ahead of a likely click, quietly. */
 export const preloadInBackground = (load: () => Promise<unknown>): void => {
   loadInBackground(load).catch(() => undefined)
@@ -36,6 +48,11 @@ export const noteNavigation = (): void => {
   navigatedAt = Date.now()
 }
 
-/** Whether a failed load can only have been a background preload's. */
+/**
+ * Whether a failed load is let go as one that no page waits for. A page's
+ * code that fails in the moment the optional code takes is let go too: the
+ * error page then asks for a refresh.
+ */
 export const onlyBackgroundLoadsPending = (): boolean =>
-  inFlight > 0 && Date.now() - navigatedAt > NAVIGATION_WINDOW_MS
+  optionalInFlight > 0 ||
+  (inFlight > 0 && Date.now() - navigatedAt > NAVIGATION_WINDOW_MS)

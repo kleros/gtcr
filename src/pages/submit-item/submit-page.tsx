@@ -6,6 +6,7 @@ import { Link, useParams } from 'react-router-dom'
 import { useFormik } from 'formik'
 import { ItemTypes } from '@kleros/gtcr-encoder'
 import useDocumentHead from 'hooks/use-document-head'
+import { useTrackOnce } from 'hooks/use-track-view'
 import ListingCriteriaLink from 'components/listing-criteria-link'
 import { getArticleFor } from 'utils/string'
 import { parseIpfs } from 'utils/ipfs-parse'
@@ -927,12 +928,20 @@ const Workspace = ({
   const draft = useSubmitDraft(registryPath, columns, initial)
   const asideRef = useStickyTop(20)
   const fieldsRef = useRef<HTMLDivElement>(null)
+  const countReady = useTrackOnce('submit_ready', {
+    kind: duplicateCheck?.kind,
+    registry: duplicateCheck?.tcrAddress,
+  })
   const formik = useFormik<SubmissionValues>({
     initialValues: draft.restored?.values ?? initial,
     // Validation runs the list-creator subgraph checks for GTCR address
     // columns, so it waits for blur and submit instead of every keystroke.
     validateOnChange: false,
-    validate: (values) => validateSubmission(columns, values, factoryChecks),
+    validate: async (values) => {
+      const errors = await validateSubmission(columns, values, factoryChecks)
+      if (Object.keys(errors).length === 0) countReady()
+      return errors
+    },
     onSubmit: (values, helpers) => {
       // Enter in a field submits the form too: the gate still applies.
       if (gate.blocker || submitting) return undefined

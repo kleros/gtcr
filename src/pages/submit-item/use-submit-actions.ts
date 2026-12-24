@@ -15,6 +15,7 @@ import { useAtlasProvider } from '@kleros/kleros-app'
 import _lightGtcr from 'assets/abis/LightGeneralizedTCR.json'
 import _permanentGtcr from 'assets/abis/PermanentGTCR.json'
 import { wagmiConfig } from 'config/wagmi'
+import { track, type TransactionPurpose } from 'utils/analytics'
 import { resolveStashedFiles } from 'utils/resolve-stashed-files'
 import { JSON_UPLOAD_ROLE } from 'utils/atlas-roles'
 import { confirmStored } from 'utils/confirm-stored'
@@ -102,6 +103,11 @@ export const useDepositSubmit = ({
   const submit = useCallback<SubmitHandler>(
     async (values, columns, resetForm, setFieldValue) => {
       if (!submissionDeposit) return
+      const purpose: TransactionPurpose = {
+        action: 'submit',
+        kind: 'standard',
+        registry: tcrAddress,
+      }
       setPhase('uploading')
       try {
         const resolvedValues = await resolveStashedFiles({
@@ -124,6 +130,7 @@ export const useDepositSubmit = ({
         // The entry is this file: make sure it can be read before paying.
         await confirmStored(ipfsEvidencePath)
         const itemID = keccak256(encodePacked(['string'], [ipfsEvidencePath]))
+        track('upload_done', purpose)
         setPhase('wallet')
         const { request } = await simulateContract(wagmiConfig, {
           address,
@@ -136,12 +143,16 @@ export const useDepositSubmit = ({
         })
         const send = () => writeContract(wagmiConfig, request)
 
-        const result = await wrapWithToast(async () => {
-          const hash = await send()
-          // Signed and sent: the page now waits for it to be mined.
-          setPhase('mining')
-          return hash
-        }, publicClient!)
+        const result = await wrapWithToast(
+          async () => {
+            const hash = await send()
+            // Signed and sent: the page now waits for it to be mined.
+            setPhase('mining')
+            return hash
+          },
+          publicClient!,
+          purpose,
+        )
 
         if (result.status) {
           onDone(
@@ -268,6 +279,7 @@ export const usePermanentSubmit = ({
       const result = await wrapWithToast(
         () => writeContract(wagmiConfig, request),
         publicClient!,
+        { action: 'approve', kind: 'stake', registry: tcrAddress },
       )
 
       if (result.status) {
@@ -295,6 +307,11 @@ export const usePermanentSubmit = ({
     async (values, columns, resetForm, setFieldValue) => {
       // The arbitration deposit is the native value: never send it as 0.
       if (!submissionDeposit || !arbitrationCost) return
+      const purpose: TransactionPurpose = {
+        action: 'submit',
+        kind: 'stake',
+        registry: tcrAddress,
+      }
       setPhase('uploading')
       try {
         const resolvedValues = await resolveStashedFiles({
@@ -315,6 +332,7 @@ export const usePermanentSubmit = ({
         // The entry is this file: make sure it can be read before paying.
         await confirmStored(ipfsEvidencePath)
 
+        track('upload_done', purpose)
         setPhase('wallet')
         const { request } = await simulateContract(wagmiConfig, {
           address: tcrAddress as `0x${string}`,
@@ -326,12 +344,16 @@ export const usePermanentSubmit = ({
           chainId,
         })
 
-        const result = await wrapWithToast(async () => {
-          const hash = await writeContract(wagmiConfig, request)
-          // Signed and sent: the page now waits for it to be mined.
-          setPhase('mining')
-          return hash
-        }, publicClient!)
+        const result = await wrapWithToast(
+          async () => {
+            const hash = await writeContract(wagmiConfig, request)
+            // Signed and sent: the page now waits for it to be mined.
+            setPhase('mining')
+            return hash
+          },
+          publicClient!,
+          purpose,
+        )
 
         if (result.status) {
           onDone(

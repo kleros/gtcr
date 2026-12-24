@@ -11,6 +11,7 @@ import {
 } from 'pages/error-page/copy'
 import useCheckStandardCurate from 'hooks/use-check-standard-curate'
 import useTcrNetwork from 'hooks/use-tcr-network'
+import useTrackView from 'hooks/use-track-view'
 import useUrlChainId from 'hooks/use-url-chain-id'
 import useArbitrationCost from 'hooks/arbitration-cost'
 import useFactory from 'hooks/factory'
@@ -737,6 +738,11 @@ const SubmitItem = () => {
   } = useCheckStandardCurate()
   // The wallet is asked once the list's chain is known (useTcrNetwork).
   useTcrNetwork(!checking)
+  useTrackView(
+    'submit_started',
+    { kind: isPermanentCurate ? 'stake' : 'standard', registry: tcrAddress },
+    !checking && (isStandardCurate || isPermanentCurate),
+  )
 
   // No indexer serves another chain: asking would only fail, and offer a
   // "Try again" that fails the same way.

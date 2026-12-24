@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react'
 import styled from 'styled-components'
+import { PRIVATE_CLASS } from 'utils/analytics-privacy'
 import { formatAbsolute } from 'utils/time'
 import { formatSince } from 'utils/format-since'
 import { CurateIcon } from './icons'
@@ -153,6 +154,7 @@ const CopyId = ({ id }: { id: string }) => {
     <>
       <IdButton
         type="button"
+        className={PRIVATE_CLASS}
         data-state={state}
         title={`${id} · click to copy`}
         aria-label={`${shown}, copy item ID`}

@@ -7,6 +7,7 @@ import { useWeb3Context } from 'hooks/use-web3-context'
 import { useEthersProvider } from 'hooks/ethers-adapters'
 import useUrlChainId from 'hooks/use-url-chain-id'
 import useDocumentHead from 'hooks/use-document-head'
+import useTrackView from 'hooks/use-track-view'
 import useTcrMetaEvidence from 'hooks/use-tcr-meta-evidence'
 import useNativeCurrency from 'hooks/native-currency'
 import useTokenSymbol from 'hooks/token-symbol'
@@ -563,6 +564,7 @@ const FactoryPermanentPage = () => {
     factoryDocumentTitle('Stake'),
     'Create a Stake Curate list: name it, set the stake token and deposit, choose the court and the fields, then deploy it with one transaction.',
   )
+  useTrackView('launch_started', { kind: 'stake' }, supported)
 
   const factoryInterface = useMemo(
     () => new ethers.utils.Interface(_GTCRFactory),

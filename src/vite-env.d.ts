@@ -4,6 +4,7 @@
 
 interface ImportMetaEnv {
   readonly REACT_APP_ATLAS_URI: string
+  readonly REACT_APP_POSTHOG_KEY?: string
 }
 
 interface ImportMeta {

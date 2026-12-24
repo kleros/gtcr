@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react'
 import styled from 'styled-components'
 import { Link } from 'react-router-dom'
 import useDocumentHead from 'hooks/use-document-head'
+import useTrackView from 'hooks/use-track-view'
 import { NETWORKS } from 'config/networks'
 import { listOfListsHref } from 'pages/browse/view'
 import useDisplayedChainId from './use-displayed-chain-id'
@@ -415,6 +416,7 @@ const Guide = () => {
     'Guide | Kleros Curate',
     'How Kleros Curate works, and the skill that teaches it to AI agents: submitting in good faith and getting your deposit back, earning bounties by challenging, disputes and appeals, Stake Curate, launching a list and a glossary.',
   )
+  useTrackView('guide_opened')
   const desktop = useMediaQuery(DESKTOP_QUERY)
   const reduced = useReducedMotion()
   const jump = useJump()

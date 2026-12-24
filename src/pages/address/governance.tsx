@@ -1569,6 +1569,11 @@ const useGovernanceWrite = (registry: GovernedRegistry) => {
       const result = await wrapWithToast(
         () => walletClient.writeContract(request),
         publicClient!,
+        {
+          action: 'govern',
+          kind: registry.kind === 'permanent' ? 'stake' : 'standard',
+          registry: registry.address,
+        },
       )
       return result.status ? 'mined' : 'none'
     } catch (err) {

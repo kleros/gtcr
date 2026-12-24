@@ -11,6 +11,7 @@ import { useAccount, usePublicClient, useWalletClient } from 'wagmi'
 import { simulateContract } from '@wagmi/core'
 import { Roles, useAtlasProvider } from '@kleros/kleros-app'
 import _GTCRFactory from 'assets/abis/PermanentGTCRFactory.json'
+import { track, type TransactionPurpose } from 'utils/analytics'
 import { JSON_UPLOAD_ROLE } from 'utils/atlas-roles'
 import { getArticleFor, readExtraData } from 'utils/string'
 import {
@@ -87,6 +88,9 @@ import type { StepProps, TcrState } from '.'
  * Blockers name what stops the deploy. The meta-evidence and the factory
  * call are unchanged.
  */
+
+/** What the deployment's transaction is, for analytics. */
+const DEPLOYMENT: TransactionPurpose = { action: 'deploy', kind: 'stake' }
 
 const getTcrMetaEvidence = async (
   tcrState: TcrState,
@@ -509,6 +513,7 @@ const Deploy = ({
       )
       setMetaEvidencePath(ipfsMetaEvidencePath)
 
+      track('upload_done', DEPLOYMENT)
       stage = 'wallet'
       setPhase('wallet')
       const { request } = await simulateContract(wagmiConfig, {
@@ -558,6 +563,7 @@ const Deploy = ({
           return hash
         },
         publicClient,
+        DEPLOYMENT,
         {
           // The page has its own pending step (Check again, Deploy again).
           waitForLate: false,

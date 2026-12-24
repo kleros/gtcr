@@ -31,6 +31,7 @@ export const ROUTES: { name: string; path: string }[] = [
   { name: 'Standard list wizard', path: '/factory/100' },
   { name: 'Stake list wizard', path: '/factory-permanent/100' },
   { name: 'guide', path: '/guide' },
+  { name: 'privacy notice', path: '/privacy' },
   { name: 'landing page', path: '/landing/' },
   { name: 'missing page', path: '/this-page-does-not-exist' },
 ]

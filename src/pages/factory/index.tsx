@@ -9,6 +9,7 @@ import _GTCRFactory from 'assets/abis/LightGTCRFactory.json'
 import { useWeb3Context } from 'hooks/use-web3-context'
 import useUrlChainId from 'hooks/use-url-chain-id'
 import useDocumentHead from 'hooks/use-document-head'
+import useTrackView from 'hooks/use-track-view'
 import { fetchStandardMetaEvidence } from 'hooks/standard-tcr-view'
 import { parseIpfs } from 'utils/ipfs-parse'
 import { version } from '../../../package.json'
@@ -542,6 +543,7 @@ const FactoryPage = () => {
     factoryDocumentTitle('Standard'),
     'Create a Standard Kleros Curate list: name it, set the deposits and the court, define the item fields and deploy it with one transaction.',
   )
+  useTrackView('launch_started', { kind: 'standard' }, supportedChain)
 
   const factoryInterface = useMemo(
     () => new ethers.utils.Interface(_GTCRFactory),

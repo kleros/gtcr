@@ -176,6 +176,7 @@ export const ItemRewardWithdrawal = ({ item }: { item?: SubgraphItem }) => {
             return hash
           }),
         publicClient,
+        { action: 'rewards', kind: 'standard', registry: view.tcrAddress },
       )
 
       if (result.status && view.gtcrView)

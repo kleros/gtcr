@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react'
 import styled from 'styled-components'
 import { getExtension, getType } from 'mime'
+import { PRIVATE_CLASS } from 'utils/analytics-privacy'
 import { parseIpfs, storedFileUrl } from 'utils/ipfs-parse'
 import { allowedExtensions } from 'pages/submit-item/file-types'
 import { useAttachment } from 'hooks/use-attachment'
@@ -181,6 +182,7 @@ const FileDisplay = ({ value, allowedFileTypes }: FileDisplayProps) => {
     <Wrap>
       <Chip
         type="button"
+        className={PRIVATE_CLASS}
         onClick={(event) => {
           event.stopPropagation()
           openAttachment(url)

@@ -13,6 +13,7 @@ import {
 } from 'components/curate/primitives'
 import { Roles, useAtlasProvider } from '@kleros/kleros-app'
 import { CurateIcon } from 'components/curate/icons'
+import { PRIVATE_CLASS } from 'utils/analytics-privacy'
 import {
   atlasLimit,
   atlasUploadProblem,
@@ -810,7 +811,7 @@ const EvidenceForm = ({
           <Toolbar>
             <ToolbarStart>
               {file ? (
-                <FileChip title={file.name}>
+                <FileChip className={PRIVATE_CLASS} title={file.name}>
                   {previewUrl && file.type.includes('image') ? (
                     <img src={previewUrl} alt="" />
                   ) : (

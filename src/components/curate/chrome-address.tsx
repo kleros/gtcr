@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import styled, { keyframes } from 'styled-components'
+import { PRIVATE_CLASS } from 'utils/analytics-privacy'
 import { CurateIcon } from './icons'
 import { truncateMiddle } from './primitives'
 
@@ -32,7 +33,7 @@ const pop = keyframes`
   to { transform: none; opacity: 1; }
 `
 
-export const AddressWrap = styled.span`
+export const AddressWrap = styled.span.attrs({ className: PRIVATE_CLASS })`
   display: inline-flex;
   align-items: center;
   gap: 2px;

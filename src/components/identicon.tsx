@@ -6,6 +6,7 @@ import ReactBlockies from 'react-blockies'
 import styled from 'styled-components'
 import { BigNumber } from 'ethers'
 import { getNativeCurrency } from 'config/chains'
+import { PRIVATE_CLASS } from 'utils/analytics-privacy'
 import { getAddressPage } from 'utils/network-utils'
 import { onTxConfirmed } from 'utils/tx-events'
 import { Label, Stack, truncateMiddle } from 'components/curate/primitives'
@@ -66,7 +67,7 @@ const AvatarButton = styled.button`
   }
 `
 
-const Menu = styled.div`
+const Menu = styled.div.attrs({ className: PRIVATE_CLASS })`
   margin: -12px -14px;
   min-width: 280px;
 `
