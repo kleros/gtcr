@@ -120,14 +120,16 @@ afterEach(() => {
 })
 
 describe('the queue', () => {
-  it('leads each row with the entry, its bounty and the time left', () => {
+  it('leads each row with the entry, its bounty and when it came', () => {
     board()
     const [first, second] = rows(queue())
     expect(first).toHaveAttribute('href', OPEN[0].href)
     expect(first).toHaveTextContent(
-      'Entry 1Gnosis · 0x00…0001 · Address TagsBounty 30 xDAI10m left',
+      'Entry 1Gnosis · 0x00…0001 · Address TagsBounty 30 xDAI1h ago',
     )
-    expect(second).toHaveTextContent('1d 1h left')
+    expect(second).toHaveTextContent('1h ago')
+    // The deadline is a word away, on the ring beside the age.
+    expect(first).not.toHaveTextContent('left')
     // The two columns' heads are for the eye: each row says them itself.
     expect(within(first).getByText('Bounty')).toBeInTheDocument()
   })
@@ -172,7 +174,7 @@ describe('the queue', () => {
     expect(rows(queue())).toHaveLength(3)
   })
 
-  it('reads a list whose requests close after the ones it loaded', async () => {
+  it('reads a list whose requests are older than the ones it loaded', async () => {
     const user = userEvent.setup()
     read.request.mockResolvedValue({
       LRequest: [
@@ -207,9 +209,9 @@ describe('the queue', () => {
     expect(read.request).not.toHaveBeenCalled()
     await user.click(chips().getByRole('button', { name: /Wallets 2/ }))
     await waitFor(() => expect(rows(queue())).toHaveLength(2))
-    // Closing soonest first, whatever order they were read in.
-    expect(rows(queue())[0]).toHaveTextContent('Wallet 2')
-    expect(rows(queue())[1]).toHaveTextContent('Wallet 1')
+    // Newest first, whatever order they were read in.
+    expect(rows(queue())[0]).toHaveTextContent('Wallet 1')
+    expect(rows(queue())[1]).toHaveTextContent('Wallet 2')
   })
 
   it('says when those did not load, and where they are', async () => {
@@ -411,6 +413,7 @@ describe('under the board', () => {
         from: '2022-04',
         through: '2026-10',
         chainIds: [100],
+        latest: { period: '2026-10', chainId: 100, lists: {} },
       },
     })
     const paid = screen.getByRole('link', {

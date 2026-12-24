@@ -1003,11 +1003,66 @@ main,
   line-height: 16px;
 }
 
+/* ---------- Who reads the lists ---------- */
+
+/* The app's strip (components/curate/readers-strip.tsx). */
+.readers {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 16px 44px;
+  margin-top: clamp(32px, 3.4vw, 48px);
+}
+
+.readers p {
+  margin: 0;
+  color: var(--color-muted);
+  font-size: 14px;
+  line-height: 20px;
+}
+
+.readers ul {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 16px 44px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.readers a {
+  display: flex;
+  align-items: center;
+  min-height: 32px;
+  opacity: 0.62;
+  transition: opacity 160ms ease;
+}
+
+.readers a:hover,
+.readers a:focus-visible {
+  opacity: 1;
+}
+
+.readers a:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 4px;
+  border-radius: 4px;
+}
+
+/* The files are white: the page's ink is laid over their shape. */
+.readers span {
+  display: block;
+  background: var(--color-text);
+  -webkit-mask: var(--logo) center / contain no-repeat;
+  mask: var(--logo) center / contain no-repeat;
+}
+
 /* ---------- The activity panel ---------- */
 
 .featured {
   position: relative;
-  margin-top: clamp(36px, 4vw, 56px);
+  margin-top: clamp(26px, 2.6vw, 36px);
   padding: 22px 28px 20px;
   border: 1px solid transparent;
   border-radius: var(--radius-xl);
@@ -2058,6 +2113,23 @@ main,
 
   .actions .btn {
     flex: 1 1 auto;
+  }
+
+  .readers {
+    gap: 10px;
+  }
+
+  .readers p {
+    flex-basis: 100%;
+  }
+
+  .readers ul {
+    gap: 8px 16px;
+  }
+
+  /* All four in one row of a 360px screen. */
+  .readers span {
+    zoom: 0.74;
   }
 
   .featured {

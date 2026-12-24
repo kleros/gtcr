@@ -100,23 +100,43 @@ test('a list chip filters the open requests and leads on to them', async ({
   await expect(open.locator('a[href^="/review?list="]').first()).toBeVisible()
 })
 
-test('the buttons under the title go to Browse and the launch page', async ({
+test('who reads the lists is said once, each with its source', async ({
+  page,
+}) => {
+  const readers = page.getByRole('region', { name: 'Who reads the lists' })
+  await expect(readers.getByRole('link')).toHaveCount(4)
+  for (const link of await readers.getByRole('link').all())
+    await expect(link).toHaveAttribute('href', /^https:/)
+})
+
+test('submitting starts with the choice of a list', async ({ page }) => {
+  await page
+    .getByRole('main')
+    .getByRole('button', { name: 'Submit an entry' })
+    .click()
+  const dialog = page.getByRole('dialog', { name: 'What do you want to list?' })
+  await dialog
+    .getByRole('link', { name: /Address Tags/ })
+    .first()
+    .click()
+  await expect(page).toHaveURL(/\/tcr\/100\/0x[0-9a-f]{40}\/submit/i)
+})
+
+test('the buttons under the title go to Review and Browse', async ({
   page,
   isMobile,
 }) => {
-  await page
-    .getByRole('main')
-    .getByRole('link', { name: 'Browse lists', exact: true })
-    .click()
-  await expect(page).toHaveURL(/\/browse$/)
+  const main = page.getByRole('main')
+  await main.getByRole('link', { name: 'Review open entries' }).click()
+  await expect(page).toHaveURL(/\/review$/)
   await page.goBack()
-  // A phone keeps two buttons under the title; launching is in its menu.
+  // A phone keeps the first two: Browse is in its menu.
   if (isMobile) await page.getByRole('button', { name: 'Open menu' }).click()
   await page
     .locator(isMobile ? 'body' : 'main')
-    .getByRole('link', { name: 'Launch a list' })
+    .getByRole('link', { name: isMobile ? 'Browse' : 'Browse lists' })
     .filter({ visible: true })
     .first()
     .click()
-  await expect(page).toHaveURL(/\/launch\/\d+$/)
+  await expect(page).toHaveURL(/\/browse$/)
 })

@@ -19,6 +19,32 @@ const WEI = /^\d+$/
 const byCodeUnit = (a, b) => (a < b ? -1 : a > b ? 1 : 0)
 
 /**
+ * What a month paid per list, by the name the files give it: every
+ * recipient's accepted entries, removals and address tag queries.
+ */
+const listsFromRecipients = (recipients) => {
+  const lists = new Map()
+  for (const [address, paid] of Object.entries(recipients)) {
+    if (!ADDRESS.test(address)) continue
+    for (const kind of ['submissions', 'removals', 'atq'])
+      for (const row of Array.isArray(paid?.[kind]) ? paid[kind] : []) {
+        if (typeof row?.registry !== 'string' || !WEI.test(row.amount ?? ''))
+          continue
+        const list = lists.get(row.registry) ?? { total: 0n, paid: new Set() }
+        list.total += BigInt(row.amount)
+        list.paid.add(address.toLowerCase())
+        lists.set(row.registry, list)
+      }
+  }
+  return Object.fromEntries(
+    [...lists].map(([name, { total, paid }]) => [
+      name,
+      { total: total.toString(), curators: paid.size },
+    ]),
+  )
+}
+
+/**
  * A month's period, chain, total (PNK wei as a decimal string) and the
  * addresses paid, or null when the file is not a curate-rewards/v1 month:
  * the reading of monthFromFile in src/pages/dashboard/rewards.ts
@@ -32,15 +58,23 @@ export const monthFromFile = (url, file) => {
   if (typeof period !== 'string' || !PERIOD.test(period)) return null
   if (typeof total !== 'string' || !WEI.test(total)) return null
   if (!Number.isInteger(chainId) || chainId <= 0) return null
-  const recipients =
+  const paid =
     file.recipients &&
     typeof file.recipients === 'object' &&
     !Array.isArray(file.recipients)
-      ? Object.keys(file.recipients)
-          .filter((key) => ADDRESS.test(key))
-          .map((key) => key.toLowerCase())
-      : []
-  return { period, chainId, url, total, recipients }
+      ? file.recipients
+      : {}
+  const recipients = Object.keys(paid)
+    .filter((key) => ADDRESS.test(key))
+    .map((key) => key.toLowerCase())
+  return {
+    period,
+    chainId,
+    url,
+    total,
+    recipients,
+    lists: listsFromRecipients(paid),
+  }
 }
 
 const readJson = async (url) => {
@@ -67,12 +101,14 @@ const main = async () => {
     })
   }
   read.sort((a, b) => byCodeUnit(a.period, b.period))
-  const curators = [
-    ...new Set(read.flatMap((month) => month.recipients)),
-  ].sort(byCodeUnit)
+  const curators = [...new Set(read.flatMap((month) => month.recipients))].sort(
+    byCodeUnit,
+  )
   const place = new Map(curators.map((address, at) => [address, at]))
-  const months = read.map(({ recipients, ...month }) => ({
+  // What each list was paid ships for the latest month alone: only that is shown.
+  const months = read.map(({ recipients, lists, ...month }, at) => ({
     ...month,
+    ...(at === read.length - 1 && { lists }),
     paid: recipients.map((address) => place.get(address)),
   }))
   writeFileSync(

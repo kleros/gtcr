@@ -16,6 +16,7 @@ import {
   entryCount,
   formatAgoLong,
   formatUnits,
+  groupOpen,
   historySeries,
   isOwnCase,
   newestVerified,
@@ -88,7 +89,6 @@ const dashboard = (overrides: Partial<DashboardData> = {}): DashboardData => ({
   unchallengedCount: {},
   unchallengedRows: {},
   challengePeriods: {},
-  closingSoon: {},
   decided: [],
   rulings: {},
   rulingsCapped: {},
@@ -304,7 +304,7 @@ describe('challenge windows', () => {
     ).toBe(false)
   })
 
-  it('waits on a chain’s periods and its closing-soon cards', () => {
+  it('waits on a chain’s periods', () => {
     const periods = { [ETHEREUM]: { [A]: 1, [B]: 1 } }
     const rowsByChain = { [ETHEREUM]: rows }
     expect(
@@ -313,16 +313,6 @@ describe('challenge windows', () => {
     expect(
       windowsPending(
         dashboard({ unchallengedRows: rowsByChain, challengePeriods: periods }),
-        ETHEREUM,
-      ),
-    ).toBe(true)
-    expect(
-      windowsPending(
-        dashboard({
-          unchallengedRows: rowsByChain,
-          challengePeriods: periods,
-          closingSoon: { [ETHEREUM]: [] },
-        }),
         ETHEREUM,
       ),
     ).toBe(false)
@@ -948,51 +938,37 @@ describe('buildBoard', () => {
     ])
   })
 
-  it('orders the open windows soonest first, as far as the loaded cards keep it exact', () => {
+  it('shows the newest open requests first, and says when the next one closes', () => {
     const data = dashboard({
-      challengePeriods: { [ETHEREUM]: { [A]: 1000 }, [GNOSIS]: { [C]: 1000 } },
+      challengePeriods: { [ETHEREUM]: { [A]: 1000 }, [GNOSIS]: { [C]: 900 } },
       unchallengedRows: {
-        // Five open on Ethereum, of which only the first two cards loaded.
-        [ETHEREUM]: [9100, 9200, 9300, 9400, 9500].map((at) =>
-          row(`e${at}`, A, at),
-        ),
-        [GNOSIS]: [row('g9150', C, 9150), row('g9900', C, 9900)],
+        [ETHEREUM]: [row('e9100', A, 9100), row('e9500', A, 9500)],
+        [GNOSIS]: [row('g9150', C, 9150)],
       },
-      closingSoon: {
-        [ETHEREUM]: [
-          activity({ id: 'e9100', timestamp: 9100 }),
-          activity({ id: 'e9200', timestamp: 9200 }),
-        ],
-        [GNOSIS]: [
-          activity({
-            id: 'g9150',
-            chainId: GNOSIS,
-            registryAddress: C,
-            timestamp: 9150,
-          }),
-          activity({
-            id: 'g9900',
-            chainId: GNOSIS,
-            registryAddress: C,
-            timestamp: 9900,
-          }),
-        ],
-      },
+      unchallenged: [
+        activity({ id: 'e9100', timestamp: 9100 }),
+        activity({
+          id: 'g9150',
+          chainId: GNOSIS,
+          registryAddress: C,
+          timestamp: 9150,
+        }),
+        activity({ id: 'e9500', timestamp: 9500 }),
+      ],
     })
     const board = buildBoard(data, NOW, ALL)
     expect(board.windowsKnown).toBe(true)
-    // Ethereum's unloaded cards may close before 10900, so Gnosis's g9900
-    // waits until they are shown.
     expect(
       board.open.map((card) => [card.id, card.windowStart, card.windowEnd]),
     ).toEqual([
+      ['e9500', 9500, 10_500],
+      ['g9150', 9150, 10_050],
       ['e9100', 9100, 10_100],
-      ['g9150', 9150, 10_150],
-      ['e9200', 9200, 10_200],
     ])
+    expect(board.nextClose).toBe(10_050)
     expect(board.openLists).toEqual([
-      { chainId: ETHEREUM, registry: A, count: 5 },
-      { chainId: GNOSIS, registry: C, count: 2 },
+      { chainId: ETHEREUM, registry: A, count: 2 },
+      { chainId: GNOSIS, registry: C, count: 1 },
     ])
   })
 
@@ -1000,17 +976,52 @@ describe('buildBoard', () => {
     const data = dashboard({
       challengePeriods: { [ETHEREUM]: { [A]: 1000 } },
       unchallengedRows: { [ETHEREUM]: [row('open', A, 9500)] },
-      closingSoon: {
-        [ETHEREUM]: [
-          activity({ id: 'closed', timestamp: 8000 }),
-          activity({ id: 'open', timestamp: 9500 }),
-          activity({ id: 'unplaced', registryAddress: B, timestamp: 9900 }),
-        ],
-      },
+      unchallenged: [
+        activity({ id: 'closed', timestamp: 8000 }),
+        activity({ id: 'open', timestamp: 9500 }),
+        activity({ id: 'unplaced', registryAddress: B, timestamp: 9900 }),
+      ],
     })
     expect(
       buildBoard(data, NOW, [ETHEREUM]).open.map((card) => card.id),
     ).toEqual(['open'])
+  })
+
+  it('puts requests that share a name in one row, and no others', () => {
+    const named = (id: string, text: string, more: object = {}) =>
+      ({
+        id,
+        chainId: GNOSIS,
+        registryAddress: A,
+        request: 'submission',
+        actor: B,
+        entry: { name: { text } },
+        ...more,
+      }) as never
+    expect(
+      groupOpen([
+        named('1', 'crypy.org'),
+        named('2', 'vfat.tools'),
+        named('3', 'Crypy.org'),
+        named('4', 'crypy.org', { actor: C }),
+        named('5', 'crypy.org', { request: 'removal' }),
+        named('6', '0xaa…aa', {
+          entry: { name: { text: 'x', address: true } },
+        }),
+        named('7', '0xaa…aa', {
+          entry: { name: { text: 'x', address: true } },
+        }),
+        named('8', '', { entry: undefined }),
+      ]).map(({ card, count }) => [card.id, count]),
+    ).toEqual([
+      ['1', 2],
+      ['2', 1],
+      ['4', 1],
+      ['5', 1],
+      ['6', 1],
+      ['7', 1],
+      ['8', 1],
+    ])
   })
 
   it('lists the disputes open now in scope, each once, with its case number', () => {

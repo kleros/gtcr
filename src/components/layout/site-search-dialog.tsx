@@ -672,8 +672,8 @@ const SiteSearchDialog = ({
           )}
 
           {address && (
-            <Group aria-label="Profile">
-              <Label $tone="faint">Profile</Label>
+            <Group aria-label="Address">
+              <Label $tone="faint">Address</Label>
               <Row
                 to={`/address/${address}`}
                 onClick={onClose}
@@ -682,7 +682,7 @@ const SiteSearchDialog = ({
               >
                 <CurateIcon name="user" size={16} />
                 <RowText $mono>{truncateMiddle(address)}</RowText>
-                <End>Its submissions, challenges and badges</End>
+                <End>What the lists say, and what it did</End>
               </Row>
             </Group>
           )}

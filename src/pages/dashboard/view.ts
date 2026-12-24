@@ -88,10 +88,9 @@ export const chainWindowsKnown = (
   return rows.length === 0 || rowsPlaced(rows, data.challengePeriods?.[chainId])
 }
 
-/** True when a chain still misses a period or its closing-soon cards. */
+/** True when a chain still misses a period. */
 export const windowsPending = (data: DashboardData, chainId: number): boolean =>
-  (data.unchallengedRows?.[chainId]?.length ?? 0) > 0 &&
-  (!chainWindowsKnown(data, chainId) || !data.closingSoon?.[chainId])
+  !chainWindowsKnown(data, chainId)
 
 /**
  * An indexer amount in the coin's smallest unit: a request's deposit or a
@@ -698,10 +697,13 @@ export interface OpenList {
 
 /**
  * The board, all in the page's chain scope:
- *  - open: when every window is known, the requests still inside their
- *    challenge window, closing soonest first, as far as the loaded cards
- *    keep that order exact; otherwise the newest unchallenged requests,
- *    with no claim about their window.
+ *  - open: the newest requests nobody has challenged, inside their challenge
+ *    window when every window is known, else with no claim about it. Newest
+ *    first, because that is where the mistakes are: of a year's 232
+ *    challenges on Gnosis (to 24 Dec 2026) half came within 3.3 hours of the
+ *    request and 78% within a day, so what closes soonest is what everybody
+ *    has already looked at.
+ *  - nextClose: when the first of all open windows closes.
  *  - openLists: every list holding those requests, most first (the whole
  *    count, not only the loaded cards).
  *  - live: every dispute open right now.
@@ -728,59 +730,33 @@ export const buildBoard = (
     chainWindowsKnown(data, chainId),
   )
 
-  let open: DashboardCard[]
-  if (windowsKnown) {
-    const placed = chains.map((chainId) => {
-      const periods = data.challengePeriods?.[chainId] ?? {}
-      const soon = data.closingSoon?.[chainId]
-      const cards = (
-        soon ?? data.unchallenged.filter((a) => a.chainId === chainId)
-      )
-        .filter(unique())
-        .map((activity) => {
-          const period = periods[activity.registryAddress]
-          return {
-            activity,
-            start: activity.timestamp,
-            end: period >= 0 ? activity.timestamp + period : -1,
-          }
-        })
-        .filter(({ start, end }) => start > 0 && now <= end)
-      const total = openWindows(
-        data.unchallengedRows?.[chainId] ?? [],
-        periods,
-        now,
-      ).length
-      // Past the last loaded card a chain may close others first: rows
-      // from other chains stop there, so the order shown stays exact.
-      const bound =
-        soon && total > cards.length && cards.length > 0
-          ? Math.max(...cards.map(({ end }) => end))
-          : Infinity
-      return { cards, bound }
+  // The load's cards are each chain's newest: merged, they stay in order.
+  const open = data.unchallenged
+    .filter(inScope)
+    .filter(unique())
+    .flatMap((activity) => {
+      if (!windowsKnown) return [toCard(activity, now, verb(activity), '')]
+      const period =
+        data.challengePeriods?.[activity.chainId]?.[activity.registryAddress]
+      const start = activity.timestamp
+      if (!(period !== undefined && period >= 0 && start > 0)) return []
+      const end = start + period
+      return now <= end
+        ? [toCard(activity, now, verb(activity), '', { start, end })]
+        : []
     })
-    const cutoff = Math.min(...placed.map(({ bound }) => bound))
-    open = placed
-      .flatMap(({ cards }) => cards)
-      .filter(({ end }) => end <= cutoff)
-      .sort((a, b) => a.end - b.end)
-      .map(({ activity, start, end }) =>
-        toCard(activity, now, verb(activity), '', { start, end }),
-      )
-  } else
-    open = data.unchallenged
-      .filter(inScope)
-      .filter(unique())
-      .map((activity) => toCard(activity, now, verb(activity), ''))
+    .sort((a, b) => b.at - a.at)
 
   const byList = new Map<string, OpenList>()
+  let nextClose: number | undefined
   for (const chainId of chains) {
     const rows = data.unchallengedRows?.[chainId] ?? []
-    const counted = windowsKnown
-      ? openWindows(rows, data.challengePeriods?.[chainId] ?? {}, now).map(
-          ({ row }) => row,
-        )
-      : rows
+    const inWindow = windowsKnown
+      ? openWindows(rows, data.challengePeriods?.[chainId] ?? {}, now)
+      : undefined
+    if (inWindow?.length)
+      nextClose = Math.min(nextClose ?? Infinity, inWindow[0].closes)
+    const counted = inWindow?.map(({ row }) => row) ?? rows
     for (const row of counted) {
       const key = `${chainId}:${row.registry}`
       const list = byList.get(key) ?? {
@@ -801,7 +777,43 @@ export const buildBoard = (
       ...toCard(activity, now, 'challenged', 'Dispute'),
       detailId: activity.disputeID ? `#${activity.disputeID}` : undefined,
     }))
-  return { open, openLists, windowsKnown, live }
+  return { open, openLists, nextClose, windowsKnown, live }
+}
+
+/** Open requests that say the same thing about several contracts. */
+export interface OpenGroup {
+  /** The newest of them: the row's own card. */
+  card: DashboardCard
+  /** How many there are, this one included. */
+  count: number
+}
+
+/**
+ * Rows for the board: a site or a project submitted for five contracts in a
+ * row is one thing to look at, not five rows (27% of a full queue repeats a
+ * name). Only the same name, on the same list, from the same submitter and
+ * for the same kind of request goes together; an entry without a name of
+ * its own (an address is one) never does.
+ */
+export const groupOpen = (cards: DashboardCard[]): OpenGroup[] => {
+  const groups = new Map<string, OpenGroup>()
+  for (const card of cards) {
+    const name = card.entry?.name
+    const key =
+      name && !name.address
+        ? [
+            card.chainId,
+            card.registryAddress,
+            card.request,
+            card.actor,
+            name.text.toLowerCase(),
+          ].join('|')
+        : card.id
+    const group = groups.get(key)
+    if (group) group.count += 1
+    else groups.set(key, { card, count: 1 })
+  }
+  return [...groups.values()]
 }
 
 /* ---------- The chart's long ranges (round 7) ---------- */

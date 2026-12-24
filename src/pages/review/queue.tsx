@@ -17,13 +17,14 @@ import {
   VisuallyHidden,
 } from 'components/curate/primitives'
 import { formatCoin } from 'pages/dashboard/board-rows'
-import { formatAbsolute, formatDuration } from 'utils/time'
+import { formatAbsolute, formatAgo, formatDuration } from 'utils/time'
 import { listKey } from './data'
 import type { ReviewRow, ReviewSort } from './view'
 
 /*
  * The open requests, one row each: the entry's own name, what it is about,
- * how long a challenge can still reach it and what one would win. On a wide
+ * when it was submitted (or, in that order, how long a challenge can still
+ * reach it) and what one would win. On a wide
  * screen the queue stands beside the entry and scrolls on its own; on a
  * narrow one it is the page, and a row opens its entry in its place.
  */
@@ -250,6 +251,8 @@ const Row = React.memo(
     tabbable,
     checked,
     own,
+    newcomer,
+    sort,
     wide,
     now,
     onOpen,
@@ -263,6 +266,9 @@ const Row = React.memo(
     tabbable: boolean
     checked: boolean
     own: boolean
+    /** Its submitter has sent few requests so far. */
+    newcomer: boolean
+    sort: ReviewSort
     wide: boolean
     now: number
     onOpen: (key: string) => void
@@ -292,20 +298,38 @@ const Row = React.memo(
               <RowTag data-tone="primary">Yours</RowTag>
             ) : entry.removal ? (
               <RowTag>Removal</RowTag>
+            ) : newcomer ? (
+              <RowTag title="Fewer than 20 requests so far. Newer submitters are wrong more often.">
+                New submitter
+              </RowTag>
             ) : undefined
           }
         />
         <Side>
           <strong
-            data-later={left === undefined || left >= DAY ? '' : undefined}
+            data-later={
+              (
+                sort === 'newest'
+                  ? now - entry.submittedAt >= DAY
+                  : left === undefined || left >= DAY
+              )
+                ? ''
+                : undefined
+            }
             title={
               end === undefined
                 ? 'Its challenge period did not load'
                 : `Closes ${formatAbsolute(end)}`
             }
           >
-            {left === undefined ? '—' : formatDuration(left)}
-            <VisuallyHidden> left</VisuallyHidden>
+            {sort === 'newest' ? (
+              formatAgo(entry.submittedAt, now)
+            ) : (
+              <>
+                {left === undefined ? '—' : formatDuration(left)}
+                <VisuallyHidden> left</VisuallyHidden>
+              </>
+            )}
           </strong>
           {checked ? (
             <span data-check="">
@@ -334,6 +358,7 @@ export const Queue = ({
   current,
   isChecked,
   isOwn,
+  isNewcomer,
   wide,
   now,
   search,
@@ -362,6 +387,7 @@ export const Queue = ({
   current?: string
   isChecked: (row: ReviewRow) => boolean
   isOwn: (row: ReviewRow) => boolean
+  isNewcomer: (row: ReviewRow) => boolean
   /** The queue stands beside the entry. */
   wide: boolean
   now: number
@@ -450,8 +476,8 @@ export const Queue = ({
             value={sort}
             onChange={onSort}
             options={[
-              { value: 'closing', label: 'Closing soonest' },
               { value: 'newest', label: 'Newest' },
+              { value: 'closing', label: 'Closing soonest' },
             ]}
           />
           {checkedCount > 0 && (
@@ -502,6 +528,8 @@ export const Queue = ({
                   }
                   checked={isChecked(row)}
                   own={isOwn(row)}
+                  newcomer={isNewcomer(row)}
+                  sort={sort}
                   wide={wide}
                   now={now}
                   onOpen={onOpen}

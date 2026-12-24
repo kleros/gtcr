@@ -6,10 +6,10 @@ import useDocumentHead from 'hooks/use-document-head'
 import useNow from 'hooks/use-now'
 import { ipfsImageUrl } from 'utils/ipfs-parse'
 import { formatAgo, formatDuration } from 'utils/time'
-import { useLaunchChainId } from 'components/layout/launch-chain'
 import { SiteSearchField } from 'components/layout/site-search'
 import AddressPicture from 'components/address-picture'
 import {
+  Button,
   ButtonLink,
   HeroStatement,
   Page,
@@ -49,6 +49,8 @@ import {
   firstRulings,
   type RulingsView,
 } from './board'
+import { ReadersStrip } from 'components/curate/readers-strip'
+import { SubmitChooser } from 'components/curate/submit-chooser'
 import { HeroFigures, HoldFigures } from './figures'
 import { ListsTable } from './lists-table'
 import { useCurateRewards } from './rewards'
@@ -84,9 +86,9 @@ import {
 } from './view'
 
 /*
- * Dashboard: the statement, the ways in and the money (figures.tsx); how much
- * the lists hold, over time, with the curators behind it; what is happening
- * now (board.tsx); and the lists (lists-table.tsx). Every figure comes from
+ * Dashboard: the statement, the ways in and the money (figures.tsx); who reads
+ * the lists; how much they hold, over time, with the curators behind it; the
+ * lists (lists-table.tsx); and what is happening on them now (board.tsx). Every figure comes from
  * the indexers or the chain, and one that is not whole is left out rather
  * than shown low.
  *
@@ -235,12 +237,27 @@ const Actions = styled.div`
   gap: 10px;
   margin-top: 14px;
 
-  @media (max-width: 359px) {
+  /* A phone keeps the two ways to take part: the lists follow below and are
+     in its menu. */
+  @media (max-width: 560px) {
     flex-wrap: nowrap;
 
-    > a {
+    > * {
+      flex: 1 1 auto;
       padding: 0 14px;
       white-space: nowrap;
+    }
+
+    > [data-browse] {
+      display: none;
+    }
+  }
+
+  @media (max-width: 359px) {
+    gap: 8px;
+
+    > * {
+      padding: 0 8px;
     }
   }
 `
@@ -540,7 +557,7 @@ const Dashboard = () => {
   // should be 6m"); 30 days is one click away.
   const [range, setRange] = useState<ChartRange>('6m')
   const now = useNow(30_000)
-  const launchChain = useLaunchChainId()
+  const [choosing, setChoosing] = useState(false)
   // Beside the curators the chart takes their height; alone, a phone's.
   const chartHeight = useMediaQuery('(max-width: 900px)') ? 232 : 286
 
@@ -682,12 +699,14 @@ const Dashboard = () => {
         open: [],
         openLists: [] as OpenListChip[],
         live: [],
+        nextClose: undefined,
       }
     const withList = (cards: DashboardCard[]) =>
       cards.map((card) => withRegistry(card, lists))
     const built = buildBoard(data, now, chains)
     return {
       open: withList(built.open),
+      nextClose: built.nextClose,
       // Each list's own page, filtered to its open requests, oldest first.
       openLists: built.openLists.map((list) => {
         const registry = lists.get(`${list.chainId}:${list.registry}`)
@@ -931,7 +950,7 @@ const Dashboard = () => {
   const reviewHref = '/review'
   // The page's way in: the queue when there is one, the lists otherwise.
   const openNow = figures?.windowsKnown ? figures.inWindow : undefined
-  const closing = openNow ? board.open[0]?.windowEnd : undefined
+  const closing = openNow ? board.nextClose : undefined
   const freshness = (
     <Freshness
       state={current}
@@ -977,16 +996,20 @@ const Dashboard = () => {
           </Lede>
           <HeroSearch placeholder="Search tokens, addresses, domains, lists" />
           <Actions style={{ ['--i' as string]: 3 }}>
-            <ButtonLink to={browseHref()} $variant="primary">
-              Browse lists
-            </ButtonLink>
+            <Button
+              type="button"
+              $variant="primary"
+              onClick={() => setChoosing(true)}
+            >
+              Submit an entry
+            </Button>
             {openNow !== 0 && (
               <ButtonLink to={reviewHref} $variant="secondary">
                 Review open entries
               </ButtonLink>
             )}
-            <ButtonLink to={`/launch/${launchChain}`} $variant="secondary">
-              Launch a list
+            <ButtonLink to={browseHref()} $variant="secondary" data-browse="">
+              Browse lists
             </ButtonLink>
           </Actions>
         </Say>
@@ -1000,6 +1023,8 @@ const Dashboard = () => {
           reviewHref={reviewHref}
         />
       </Hero>
+
+      <ReadersStrip />
 
       <Featured
         $featured
@@ -1159,6 +1184,14 @@ const Dashboard = () => {
         </CuratorsAside>
       </Featured>
 
+      <ListsTable
+        lists={scoped}
+        open={openCounts}
+        loading={loading}
+        browseHref={browseHref}
+        missing={figuresUnknown ? missingNames : undefined}
+      />
+
       <LiveBoard
         open={board.open}
         openLists={board.openLists}
@@ -1174,12 +1207,11 @@ const Dashboard = () => {
         reviewHref={reviewHref}
       />
 
-      <ListsTable
+      <SubmitChooser
+        open={choosing}
+        onClose={() => setChoosing(false)}
         lists={scoped}
-        open={openCounts}
-        loading={loading}
-        browseHref={browseHref}
-        missing={figuresUnknown ? missingNames : undefined}
+        now={now}
       />
     </Page>
   )

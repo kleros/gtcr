@@ -40,6 +40,7 @@ import {
 } from './rewards'
 import {
   formatAgoLong,
+  groupOpen,
   isOwnCase,
   ownCasesFirst,
   type DashboardCard,
@@ -47,7 +48,7 @@ import {
 
 /*
  * What is happening on the lists: on the left the requests anyone can still
- * challenge, closing soonest first; on the right the cases in court and the
+ * challenge, newest first; on the right the cases in court and the
  * court's latest rulings. Every row opens with the entry's own name.
  *
  * The queue is a way in, not the whole of it: it shows the first rows of a
@@ -60,7 +61,7 @@ import {
  * said, and never looks like nothing.
  */
 
-/** Requests shown before "Review all". */
+/** Rows shown before "Review all". */
 const QUEUE_ROWS = 8
 /** Cases in court shown before "more in court". */
 const COURT_ROWS = 4
@@ -74,8 +75,6 @@ export const RULINGS_STEP = 8
 export const firstRulings = (live: number) =>
   live === 0 ? RULINGS_ALONE : RULINGS_MIN + Math.max(0, COURT_ROWS - live)
 
-const DAY = 86_400
-
 /* ---------- Layout ---------- */
 
 const Columns = styled.section<{ $single: boolean }>`
@@ -83,7 +82,7 @@ const Columns = styled.section<{ $single: boolean }>`
   grid-template-columns: ${({ $single }) =>
     $single ? 'minmax(0, 1fr)' : 'minmax(0, 7fr) minmax(0, 5fr)'};
   gap: 20px;
-  margin-top: 20px;
+  margin-top: 32px;
 
   /* A side opened to more rows grows alone. */
   &:has([data-grown]) {
@@ -276,7 +275,7 @@ const QueueColumns = styled.span`
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 
-  [data-later] {
+  > :last-child {
     color: var(--color-muted);
     font-weight: 400;
   }
@@ -286,33 +285,13 @@ const QueueColumns = styled.span`
     vertical-align: -1px;
   }
 
-  /* "left" is the column's heading on a wide screen, and a word on a phone. */
-  small {
-    position: absolute;
-    overflow: hidden;
-    width: 1px;
-    height: 1px;
-    clip-path: inset(50%);
-    font-size: inherit;
-  }
-
-  /* A phone sets the two under each other, the deadline first. */
+  /* A phone sets the two under each other. */
   @media (max-width: 720px) {
     grid-template-columns: auto;
     gap: 0;
 
-    > :first-child {
-      order: 1;
-      color: var(--color-muted);
-      font-weight: 400;
+    > :last-child {
       font-size: 12px;
-    }
-
-    small {
-      position: static;
-      width: auto;
-      height: auto;
-      clip-path: none;
     }
   }
 `
@@ -336,18 +315,32 @@ const ColumnHeads = styled.div`
   }
 `
 
+/** A row's list, keyed as its chip is. */
+const listOf = (card: DashboardCard) =>
+  `${card.chainId}:${card.registryAddress}`
+
 const QueueRow = ({
   card,
+  alike,
   now,
   showList,
+  reviewHref,
 }: {
   card: DashboardCard
+  /** Open requests with this name, this one included. */
+  alike: number
   now: number
   showList: boolean
+  reviewHref: string
 }) => {
   const removal = card.request === 'removal'
+  // Several under one name open side by side on the review page.
+  const together = `${reviewHref}?${new URLSearchParams({
+    list: listOf(card),
+    q: card.entry?.name?.text ?? '',
+  }).toString()}`
   return (
-    <EntryRowLink to={card.href}>
+    <EntryRowLink to={alike > 1 ? together : card.href}>
       <EntryPicture
         entry={card.entry}
         logo={card.logo}
@@ -356,7 +349,12 @@ const QueueRow = ({
       <EntryWords
         entry={card.entry}
         list={showList ? card.registry : undefined}
-        tag={removal && <RowTag>Removal</RowTag>}
+        tag={
+          <>
+            {removal && <RowTag>Removal</RowTag>}
+            {alike > 1 && <RowTag>{formatInt(alike)} entries</RowTag>}
+          </>
+        }
       />
       <QueueColumns>
         <span>
@@ -368,36 +366,25 @@ const QueueRow = ({
           )}
         </span>
         <span
-          data-later={
-            card.windowEnd === undefined || card.windowEnd - now >= DAY
-              ? ''
-              : undefined
-          }
           title={
             card.windowEnd === undefined
               ? card.when
-              : `Challenge period closes ${formatAbsolute(card.windowEnd)}`
+              : `Submitted ${formatAbsolute(card.at)}, open to challenge for ${formatDuration(Math.max(0, card.windowEnd - now))} more`
           }
         >
-          {card.windowEnd === undefined ? (
-            formatAgoLong(card.at, now)
-          ) : (
-            <>
-              {card.windowStart !== undefined &&
-                card.windowEnd > card.windowStart && (
-                  <TimeRing
-                    tone="window"
-                    left={Math.min(
-                      1,
-                      Math.max(0, card.windowEnd - now) /
-                        (card.windowEnd - card.windowStart),
-                    )}
-                  />
+          {card.windowEnd !== undefined &&
+            card.windowStart !== undefined &&
+            card.windowEnd > card.windowStart && (
+              <TimeRing
+                tone="window"
+                left={Math.min(
+                  1,
+                  Math.max(0, card.windowEnd - now) /
+                    (card.windowEnd - card.windowStart),
                 )}
-              {formatDuration(Math.max(0, card.windowEnd - now))}
-              <small> left</small>
-            </>
-          )}
+              />
+            )}
+          {formatAgoLong(card.at, now)}
         </span>
       </QueueColumns>
     </EntryRowLink>
@@ -427,10 +414,6 @@ export const openEntryCard = (
   windowStart: entry.submittedAt,
   windowEnd: entry.submittedAt + period,
 })
-
-/** A row's list, keyed as its chip is. */
-const listOf = (card: DashboardCard) =>
-  `${card.chainId}:${card.registryAddress}`
 
 const Queue = ({
   open,
@@ -467,8 +450,8 @@ const Queue = ({
     : 0
 
   /*
-   * The load carries the requests closing soonest on each chain. A list
-   * whose own close later than those is read in full when it is picked.
+   * The load carries each chain's newest requests. A list whose own are
+   * older than those is read in full when it is picked.
    */
   const loaded = chosen
     ? open.filter((card) => listOf(card) === chosen.key)
@@ -493,10 +476,12 @@ const Queue = ({
           entry.submittedAt + period >= now,
       )
       .map((entry) => openEntryCard(entry, chosen, period))
-      .sort((a, b) => (a.windowEnd ?? 0) - (b.windowEnd ?? 0))
+      .sort((a, b) => b.at - a.at)
   }, [short, chosen, all.data, loaded, periods, now])
   const pending = short && all.isLoading
-  const shown = cards.slice(0, QUEUE_ROWS)
+  const groups = useMemo(() => groupOpen(cards), [cards])
+  const shown = groups.slice(0, QUEUE_ROWS)
+  const drawn = shown.reduce((sum, group) => sum + group.count, 0)
   const count = chosen?.count ?? total
 
   return (
@@ -517,9 +502,7 @@ const Queue = ({
             ? 'Checking challenge periods…'
             : unloaded
               ? `${unloaded} requests did not load`
-              : known || !figures
-                ? 'Closing soonest first'
-                : 'Newest first'}
+              : 'Newest first'}
         </Small>
       </Head>
       {chips.length > 0 && (
@@ -547,19 +530,25 @@ const Queue = ({
           <ColumnHeads aria-hidden>
             <span>Entry</span>
             <span>Bounty</span>
-            <span>{known ? 'Closes in' : 'Submitted'}</span>
+            <span>Submitted</span>
           </ColumnHeads>
           <Rows
             data-queue=""
             aria-label={
               known
-                ? 'Requests open to challenge, closing soonest first'
+                ? 'Requests open to challenge, newest first'
                 : 'Requests nobody has challenged, newest first'
             }
           >
-            {shown.map((card) => (
+            {shown.map(({ card, count: alike }) => (
               <li key={card.id}>
-                <QueueRow card={card} now={now} showList={!chosen} />
+                <QueueRow
+                  card={card}
+                  alike={alike}
+                  now={now}
+                  showList={!chosen}
+                  reviewHref={reviewHref}
+                />
               </li>
             ))}
           </Rows>
@@ -574,7 +563,7 @@ const Queue = ({
                 : reviewHref
             }
           >
-            {count > shown.length ? 'Review all' : 'Review them'}
+            {count > drawn ? 'Review all' : 'Review them'}
             <CurateIcon name="arrow" size={13} />
           </FootLink>
           {chosen ? (
@@ -860,7 +849,7 @@ export const LiveBoard = ({
   unloaded,
   reviewHref,
 }: {
-  /** Requests nobody has challenged, closing soonest first. */
+  /** Requests nobody has challenged, newest first. */
   open: DashboardCard[]
   /** The lists holding them, most first. */
   openLists: OpenListChip[]

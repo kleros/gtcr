@@ -336,12 +336,89 @@
         </section>
       </section>
 
+      <!-- Who reads the lists: the app's strip (readers-strip.tsx), with the
+           same logos and sources (config/list-readers.ts). -->
+      <section
+        class="readers"
+        aria-label="Who reads the lists"
+        data-reveal
+        style="--i: 5"
+      >
+        <p>The lists are read by</p>
+        <ul>
+          <li>
+            <a
+              href="https://docs.kleros.io/developers/products/curate/registries"
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label="Etherscan: shows the names on contract pages (opens in a new tab)"
+              title="Etherscan shows the names on contract pages"
+              ><span
+                style="
+                  --logo: url('/readers/etherscan.png');
+                  width: 104px;
+                  height: 23px;
+                "
+              ></span
+            ></a>
+          </li>
+          <li>
+            <a
+              href="https://snaps.metamask.io/snap/npm/kleros/scout-snap/"
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label="MetaMask: names the contract before you sign, with the Kleros Scout Snap (opens in a new tab)"
+              title="MetaMask names the contract before you sign, with the Kleros Scout Snap"
+              ><span
+                style="
+                  --logo: url('/readers/metamask.png');
+                  width: 56px;
+                  height: 28px;
+                "
+              ></span
+            ></a>
+          </li>
+          <li>
+            <a
+              href="https://github.com/LedgerHQ/web3allowlist/blob/main/kleros_cdn_to_github.py"
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label="Ledger: imports the domains into its list of known apps (opens in a new tab)"
+              title="Ledger imports the domains into its list of known apps"
+              ><span
+                style="
+                  --logo: url('/readers/ledger.png');
+                  width: 82px;
+                  height: 22px;
+                "
+              ></span
+            ></a>
+          </li>
+          <li>
+            <a
+              href="https://docs.blockscout.com/about/partners-and-integrations"
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label="Blockscout: shows the names on address pages (opens in a new tab)"
+              title="Blockscout shows the names on address pages"
+              ><span
+                style="
+                  --logo: url('/readers/blockscout.png');
+                  width: 123px;
+                  height: 18px;
+                "
+              ></span
+            ></a>
+          </li>
+        </ul>
+      </section>
+
       <section
         class="featured"
         aria-labelledby="featured-title"
         data-reveal
         data-featured
-        style="--i: 5"
+        style="--i: 6"
       >
         <div class="featured-bar">
           <div class="featured-scope">

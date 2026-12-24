@@ -6,20 +6,27 @@ import snapshot from 'config/curate-rewards-snapshot.json'
  * rewards, option E, which Fortunato greenlit "with the total numbers"):
  * the totals are one line under the dashboard's board, linked to
  * rewards.kleros.io/curate, which is always up to date and shows what every
- * curator earned, month by month.
+ * curator earned, month by month. A list the programme paid for says so on
+ * its own page, with the latest month's sum (components/curate/list-use.tsx).
  *
  * Read from that page's own files: rewards.kleros.io/curate-rewards.json
  * lists one file per month on IPFS, each with its total and its recipients.
  * A listed file never changes, so the months that existed when this release
  * was built ship with it (config/curate-rewards-snapshot.json, written by
  * scripts/curate-rewards-snapshot.mjs); a visit reads the index (about 2 KB)
- * and only the months published since. Nothing here names a list: what the
- * programme covers is the rewards page's to say.
+ * and only the months published since. Which names stand for which lists is
+ * in config/list-readers.ts; what earns a reward is the rewards page's to say.
  */
 
 export const REWARDS_PAGE = 'https://rewards.kleros.io/curate'
 /** Where a list asks Kleros about rewards of its own (the help menu's group). */
 export const REWARDS_ASK = 'https://t.me/KlerosCurate'
+
+/** A list's part of a month: PNK in wei, and how many addresses it paid. */
+export interface ListRewards {
+  total: string
+  curators: number
+}
 
 export interface RewardsMonth {
   /** "2026-10" */
@@ -31,6 +38,8 @@ export interface RewardsMonth {
   total: string
   /** The addresses paid that month, lowercase. */
   recipients: string[]
+  /** What it paid per list, by the files' own names. */
+  lists: Record<string, ListRewards>
 }
 
 export interface RewardsTotals {
@@ -43,12 +52,42 @@ export interface RewardsTotals {
   through: string
   /** The chains the rewards were paid for: the board shows them in scope. */
   chainIds: number[]
+  /** The latest month, per list. */
+  latest: Pick<RewardsMonth, 'period' | 'chainId' | 'lists'>
 }
 
 const ADDRESS = /^0x[0-9a-fA-F]{40}$/
 const PERIOD = /^\d{4}-\d{2}$/
 const WEI = /^\d+$/
 const byCodeUnit = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0)
+
+/**
+ * What a month paid per list, by the name the files give it: every
+ * recipient's accepted entries, removals and address tag queries.
+ */
+const listsFromRecipients = (
+  recipients: Record<string, any>,
+): Record<string, ListRewards> => {
+  const lists = new Map<string, { total: bigint; paid: Set<string> }>()
+  for (const [address, paid] of Object.entries(recipients)) {
+    if (!ADDRESS.test(address)) continue
+    for (const kind of ['submissions', 'removals', 'atq'])
+      for (const row of Array.isArray(paid?.[kind]) ? paid[kind] : []) {
+        if (typeof row?.registry !== 'string' || !WEI.test(row.amount ?? ''))
+          continue
+        const list = lists.get(row.registry) ?? { total: 0n, paid: new Set() }
+        list.total += BigInt(row.amount)
+        list.paid.add(address.toLowerCase())
+        lists.set(row.registry, list)
+      }
+  }
+  return Object.fromEntries(
+    [...lists].map(([name, { total, paid }]) => [
+      name,
+      { total: total.toString(), curators: paid.size },
+    ]),
+  )
+}
 
 /**
  * A month's period, chain, total and the addresses paid, or null when the
@@ -64,15 +103,23 @@ export const monthFromFile = (url: string, file: any): RewardsMonth | null => {
   if (typeof period !== 'string' || !PERIOD.test(period)) return null
   if (typeof total !== 'string' || !WEI.test(total)) return null
   if (!Number.isInteger(chainId) || chainId <= 0) return null
-  const recipients =
+  const paid =
     file.recipients &&
     typeof file.recipients === 'object' &&
     !Array.isArray(file.recipients)
-      ? Object.keys(file.recipients)
-          .filter((key) => ADDRESS.test(key))
-          .map((key) => key.toLowerCase())
-      : []
-  return { period, chainId, url, total, recipients }
+      ? file.recipients
+      : {}
+  const recipients = Object.keys(paid)
+    .filter((key) => ADDRESS.test(key))
+    .map((key) => key.toLowerCase())
+  return {
+    period,
+    chainId,
+    url,
+    total,
+    recipients,
+    lists: listsFromRecipients(paid),
+  }
 }
 
 /**
@@ -84,6 +131,9 @@ export const rewardsTotals = (
 ): RewardsTotals | undefined => {
   if (months.length === 0) return undefined
   const periods = months.map((month) => month.period).sort(byCodeUnit)
+  const { period, chainId, lists } = months.reduce((latest, month) =>
+    byCodeUnit(month.period, latest.period) > 0 ? month : latest,
+  )
   return {
     total: months
       .reduce((sum, month) => sum + BigInt(month.total), 0n)
@@ -92,6 +142,7 @@ export const rewardsTotals = (
     from: periods[0],
     through: periods[periods.length - 1],
     chainIds: [...new Set(months.map((month) => month.chainId))],
+    latest: { period, chainId, lists },
   }
 }
 
@@ -99,6 +150,8 @@ export const rewardsTotals = (
 const SNAPSHOT_MONTHS: RewardsMonth[] = snapshot.months.map(
   ({ paid, ...month }) => ({
     ...month,
+    // Per list, the snapshot keeps the latest month alone.
+    lists: 'lists' in month ? (month.lists as RewardsMonth['lists']) : {},
     recipients: paid.map((place) => snapshot.curators[place]),
   }),
 )

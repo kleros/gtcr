@@ -30,7 +30,7 @@ import {
   TrustStatus,
   UnchallengedRow,
 } from './types'
-import { openWindows, rangeStart, rowsPlaced, windowsPending } from './view'
+import { rangeStart, windowsPending } from './view'
 import { keptRead } from './saved-load'
 import { readChallengePeriods } from './challenge-windows'
 import { readTokens } from './tokens'
@@ -63,8 +63,6 @@ const VERIFIED_PAGE_SIZE = 500
 const OPEN_REQUEST_LIMIT = 1000
 /** Unchallenged requests read per chain for the cards (the count is separate). */
 const UNCHALLENGED_CARD_LIMIT = 40
-/** Cards read per chain for the requests whose window closes soonest. */
-const CLOSING_SOON_LIMIT = 24
 /** Ruling cards (with the entry's identifiers) read per chain with the load. */
 const DECIDED_CARD_LIMIT = 8
 /** Resolved disputes read per page for the all-time ledger. */
@@ -2315,51 +2313,24 @@ const withBudget = <T>(promise: Promise<T>, ms: number): Promise<T | null> => {
 }
 
 /**
- * One chain's challenge windows: each list's period read on chain, then the
- * cards of the requests whose window closes soonest. A period that did not
- * load is left out, never guessed; the cards are read only when every
- * request on the chain could be placed, so their order is exact.
+ * One chain's challenge windows: each list's period, read on chain. A period
+ * that did not load is left out, never guessed.
  */
 const readChainWindows = async (
   chainId: number,
   rows: UnchallengedRow[],
-): Promise<{
-  periods: Record<string, number>
-  closingSoon?: DashboardActivity[]
-}> => {
+): Promise<Record<string, number>> => {
   const read = await readChallengePeriods(
     chainId,
     rows.map((row) => row.registry),
   ).catch(() => new Map<string, number>())
-  const periods = Object.fromEntries(read)
-  if (!rowsPlaced(rows, periods)) return { periods }
-  const soonest = openWindows(rows, periods, Math.floor(Date.now() / 1000))
-    .slice(0, CLOSING_SOON_LIMIT)
-    .map(({ row }) => row)
-  if (soonest.length === 0) return { periods, closingSoon: [] }
-  const payload = await safeRequest<any>(
-    subgraphUrl[chainId],
-    ENVIO_REQUEST_CARDS_QUERY,
-    {
-      standardIds: soonest.map((row) => row.id),
-    },
-  )
-  if (!payload) return { periods }
-  const cards = new Map<string, DashboardActivity>()
-  for (const row of (payload.standard ?? []) as DashboardRequestRow[])
-    cards.set(String(row.id), requestToActivity(row, 'standard'))
-  return {
-    periods,
-    closingSoon: soonest
-      .map((row) => cards.get(row.id))
-      .filter((card): card is DashboardActivity => !!card),
-  }
+  return Object.fromEntries(read)
 }
 
 /**
  * A second try at the challenge windows a load could not place (a slow or
  * failing node), outside the load's time budget: reads the chains still
- * missing a period or their closing-soon cards and returns the data with
+ * missing a period and returns the data with
  * them filled in. Periods read before come from the read cache.
  */
 export const completeChallengeWindows = async (
@@ -2372,19 +2343,16 @@ export const completeChallengeWindows = async (
   const next: DashboardData = {
     ...data,
     challengePeriods: { ...data.challengePeriods },
-    closingSoon: { ...data.closingSoon },
   }
   await Promise.all(
     chains.map(async (chainId) => {
-      const placed = await readChainWindows(
-        chainId,
-        data.unchallengedRows[chainId] ?? [],
-      )
       next.challengePeriods[chainId] = {
         ...data.challengePeriods[chainId],
-        ...placed.periods,
+        ...(await readChainWindows(
+          chainId,
+          data.unchallengedRows[chainId] ?? [],
+        )),
       }
-      if (placed.closingSoon) next.closingSoon[chainId] = placed.closingSoon
     }),
   )
   return next
@@ -2586,14 +2554,11 @@ export const loadDashboardData = async ({
   const windows = await windowsRead
   const unchallengedRows: DashboardData['unchallengedRows'] = {}
   const challengePeriods: DashboardData['challengePeriods'] = {}
-  const closingSoon: DashboardData['closingSoon'] = {}
   chains.forEach((chainId, index) => {
     const envio = envioResults[index]
     if (envio) unchallengedRows[chainId] = envio.unchallengedRows
-    const placed = windows[index]
-    if (!placed) return
-    challengePeriods[chainId] = placed.periods
-    if (placed.closingSoon) closingSoon[chainId] = placed.closingSoon
+    const periods = windows[index]
+    if (periods) challengePeriods[chainId] = periods
   })
 
   return {
@@ -2610,7 +2575,6 @@ export const loadDashboardData = async ({
     unchallengedCount,
     unchallengedRows,
     challengePeriods,
-    closingSoon,
     decided: newestFirst(allResults.flatMap((result) => result.decided)),
     rulings,
     rulingsCapped,

@@ -3,10 +3,12 @@ import styled from 'styled-components'
 import { useParams, useSearchParams } from 'react-router-dom'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useAccount } from 'wagmi'
-import { isAddress } from 'viem'
+import { getAddress, isAddress } from 'viem'
 import useDocumentHead from 'hooks/use-document-head'
 import useNow from 'hooks/use-now'
 import { useMediaQuery } from 'pages/guide/hooks'
+import { NETWORKS } from 'config/networks'
+import { useRelatedEntries } from 'hooks/use-entry-checks'
 import {
   Button,
   EmptyState,
@@ -95,10 +97,13 @@ import {
 import { ActivityChart } from './chart'
 import { ActivitySection } from './activity'
 import { ProfileHead } from './head'
+import { LISTED_LIMIT, ListedAs } from './listed'
 import { RecordStrip } from './record'
 
 /*
- * A curator's profile (/address/:address): who the address is, its record
+ * An address (/address/:address). First what the lists say about it, when any
+ * entry names it (listed.tsx): that is what a contract's page is. Then, for
+ * whoever has acted, the curator's profile: who the address is, its record
  * (what it asked for, what came of it, the badges that earned), when it was
  * active, and then every action it took, or the lists it governs. Every
  * figure is counted from the actions the page read, so a figure, the tab
@@ -115,6 +120,10 @@ import { RecordStrip } from './record'
 
 const Panel = styled(Surface)`
   overflow: hidden;
+`
+
+const Listed = styled.div`
+  margin-bottom: 24px;
 `
 
 const Views = styled.div`
@@ -277,6 +286,21 @@ const AddressPage = () => {
   })
   // The zero address has no jury read (the query is disabled).
   const juryPending = validAddress && !isZero && juryQuery.isPending
+
+  // What the lists say about the address: every entry that names it.
+  const listedQuery = useRelatedEntries(
+    validAddress && !isZero ? address : undefined,
+    NETWORKS.gnosis,
+    undefined,
+    LISTED_LIMIT,
+  )
+  const listed = listedQuery.data
+  const indexQuery = useQuery({
+    queryKey: ['addressProfile', 'lists'],
+    queryFn: async () => (await readIndex()).registries,
+    enabled: !!listed,
+    staleTime: DASHBOARD_STALE_MS,
+  })
 
   /* ---------- The scope ---------- */
 
@@ -629,7 +653,10 @@ const AddressPage = () => {
         isZero={isZero}
         loading={loading}
         roles={roles}
-        rolesKnown={everyReadAnswered}
+        rolesKnown={
+          everyReadAnswered && !listedQuery.isLoading && !listedQuery.isError
+        }
+        listed={!!listed?.length}
         first={covered?.oldest}
         last={covered?.newest}
         firstKnown={!lower}
@@ -646,6 +673,17 @@ const AddressPage = () => {
         now={now}
       />
 
+      {listed && (listed.length > 0 || (quiet && !settling && !jurorOnly)) && (
+        <Listed>
+          <ListedAs
+            address={getAddress(address)}
+            entries={listed}
+            lists={indexQuery.data ?? []}
+            featured={quiet && !jurorOnly}
+            now={now}
+          />
+        </Listed>
+      )}
       {broken ? (
         <Surface $padding="none">
           <EmptyState
@@ -669,15 +707,18 @@ const AddressPage = () => {
           </EmptyState>
         </Surface>
       ) : quiet && !settling && !jurorOnly ? (
-        <Quiet role="status">
-          {isZero
-            ? 'It is the empty placeholder on chain, so it never submits or challenges anything.'
-            : `It has not submitted, removed or challenged an entry on ${
-                scope === 'all'
-                  ? eitherChain(scopeChains('all'))
-                  : chainName(scope)
-              }.`}
-        </Quiet>
+        // A listed contract has no record of its own to speak of.
+        !!listed?.length && !isZero ? null : (
+          <Quiet role="status">
+            {isZero
+              ? 'It is the empty placeholder on chain, so it never submits or challenges anything.'
+              : `It has not submitted, removed or challenged an entry on ${
+                  scope === 'all'
+                    ? eitherChain(scopeChains('all'))
+                    : chainName(scope)
+                }.`}
+          </Quiet>
+        )
       ) : (
         <Panel $featured $padding="none">
           <VisuallyHidden as="h2">Record</VisuallyHidden>

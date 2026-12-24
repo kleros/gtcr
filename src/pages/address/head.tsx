@@ -212,6 +212,7 @@ export const ProfileHead = ({
   loading,
   roles,
   rolesKnown = true,
+  listed = false,
   first,
   last,
   firstKnown = true,
@@ -228,6 +229,8 @@ export const ProfileHead = ({
   roles?: string[]
   /** False when a read failed: no role found says nothing then. */
   rolesKnown?: boolean
+  /** An entry on some list names it. */
+  listed?: boolean
   /** Its first and last action in the scope, unix seconds. */
   first?: number
   last?: number
@@ -328,7 +331,11 @@ export const ProfileHead = ({
               <>
                 <span>
                   <b>
-                    {roles.length > 0 ? roleWords(roles) : 'Not on Curate yet'}
+                    {roles.length > 0
+                      ? roleWords(roles)
+                      : listed
+                        ? 'Listed on Curate'
+                        : 'Not on Curate yet'}
                   </b>
                   {first !== undefined && firstKnown && (
                     <>

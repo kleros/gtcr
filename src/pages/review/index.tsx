@@ -41,6 +41,7 @@ import {
   listKey,
   useListLogos,
   useListPeriods,
+  useNewSubmitters,
   useOpenEntries,
 } from './data'
 import { Detail, DetailSkeleton } from './detail'
@@ -200,8 +201,11 @@ const Review = () => {
     // A link to an entry on another network shows it, not "no longer open".
     return openChain && !asked.includes(openChain) ? [] : asked
   }, [chainParam, openChain])
+  // Newest first: half of all challenges come within hours of the request
+  // (dashboard/view.ts, buildBoard), so what closes soonest is what everybody
+  // has already looked at. That order is one press away.
   const sort: ReviewSort =
-    params.get('sort') === 'newest' ? 'newest' : 'closing'
+    params.get('sort') === 'closing' ? 'closing' : 'newest'
 
   const change = useCallback(
     (next: Record<string, string | undefined>, options?: { push?: boolean }) =>
@@ -234,6 +238,7 @@ const Review = () => {
   const open = useOpenEntries(MAINNET_CHAIN_IDS, true, OPEN_ENTRIES_FRESH_MS)
   const periods = useListPeriods(open.data?.lists)
   const logos = useListLogos(open.data?.lists)
+  const newcomers = useNewSubmitters(open.data?.entries)
   // A queue without its deadlines would say nothing about what is urgent:
   // the periods come first, unless they cannot be read.
   const loading =
@@ -275,6 +280,10 @@ const Review = () => {
   const isChecked = useCallback(
     (row: ReviewRow) => row.entry.id in marks,
     [marks],
+  )
+  const isNewcomer = useCallback(
+    (row: ReviewRow) => !!newcomers?.has(row.entry.requester ?? ''),
+    [newcomers],
   )
   const isOwn = useCallback(
     (row: ReviewRow) => !!account && row.entry.requester === account,
@@ -582,6 +591,7 @@ const Review = () => {
                   current={openKey}
                   isChecked={isChecked}
                   isOwn={isOwn}
+                  isNewcomer={isNewcomer}
                   wide={wide}
                   now={now}
                   search={search}
@@ -593,7 +603,7 @@ const Review = () => {
                   sort={sort}
                   onSort={(next) =>
                     change({
-                      sort: next === 'newest' ? next : undefined,
+                      sort: next === 'closing' ? next : undefined,
                       entry: undefined,
                     })
                   }

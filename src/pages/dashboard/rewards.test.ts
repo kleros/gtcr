@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { READ_LISTS } from 'config/list-readers'
 import snapshot from 'config/curate-rewards-snapshot.json'
 import { monthFromFile as scriptMonthFromFile } from '../../../scripts/curate-rewards-snapshot.mjs'
 import {
@@ -38,6 +39,7 @@ const month = (
   url: `https://cdn/${period}.json`,
   total: total.toString(),
   recipients,
+  lists: { Tags: { total: total.toString(), curators: recipients.length } },
 })
 
 describe('monthFromFile', () => {
@@ -53,6 +55,30 @@ describe('monthFromFile', () => {
       url: 'https://x/2026-11.json',
       total: (5n * PNK).toString(),
       recipients: [A, B.toLowerCase()],
+      lists: {},
+    })
+  })
+
+  it('adds up what each list was paid, whatever for', () => {
+    const paid = (registry: string, amount: bigint) => ({
+      registry,
+      amount: amount.toString(),
+    })
+    expect(
+      monthFromFile('u', {
+        ...file('2026-11', 9n, []),
+        recipients: {
+          [A]: {
+            submissions: [paid('Tags', 2n), paid('Tokens', 1n)],
+            removals: [paid('Tags', 3n)],
+          },
+          [B]: { submissions: [paid('Tags', 1n), { registry: 'Tags' }] },
+          'not an address': { submissions: [paid('Tags', 100n)] },
+        },
+      })?.lists,
+    ).toEqual({
+      Tags: { total: '6', curators: 2 },
+      Tokens: { total: '1', curators: 1 },
     })
   })
 
@@ -94,6 +120,11 @@ describe('rewardsTotals', () => {
       from: '2026-09',
       through: '2026-10',
       chainIds: [100],
+      latest: {
+        period: '2026-10',
+        chainId: 100,
+        lists: { Tags: { total: (2n * PNK).toString(), curators: 2 } },
+      },
     })
     expect(rewardsTotals([])).toBeUndefined()
   })
@@ -103,6 +134,11 @@ describe('rewardsTotals', () => {
     expect(SNAPSHOT_TOTALS?.through).toBe(snapshot.months.at(-1)?.period)
     expect(SNAPSHOT_TOTALS?.curators).toBe(snapshot.curators.length)
     expect(SNAPSHOT_TOTALS?.chainIds).toEqual([100])
+    // Every name the pages look up is one the files still use.
+    for (const { rewardsName } of READ_LISTS)
+      expect(SNAPSHOT_TOTALS?.latest.lists[rewardsName!]?.total).toMatch(
+        /^\d+$/,
+      )
   })
 })
 
@@ -116,13 +152,15 @@ describe('fetchCurateRewards', () => {
   })
 
   it('adds a month published since, and its new curators', async () => {
-    const NEW = 'https://cdn/ipfs/QmNew/curate-rewards-2026-11.json'
+    const [year] = snapshot.months.at(-1)!.period.split('-')
+    const next = `${Number(year) + 1}-01`
+    const NEW = `https://cdn/ipfs/QmNew/curate-rewards-${next}.json`
     const read = async (url: string) =>
       url === snapshot.index
         ? [...URLS, NEW]
-        : file('2026-11', 10n * PNK, [A, snapshot.curators[0]])
+        : file(next, 10n * PNK, [A, snapshot.curators[0]])
     const totals = await fetchCurateRewards(read)
-    expect(totals?.through).toBe('2026-11')
+    expect(totals?.through).toBe(next)
     expect(totals?.curators).toBe(snapshot.curators.length + 1)
     expect(BigInt(totals!.total) - BigInt(SNAPSHOT_TOTALS!.total)).toBe(
       10n * PNK,

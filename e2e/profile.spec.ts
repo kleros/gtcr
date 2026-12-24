@@ -1,7 +1,21 @@
 import { CURATOR } from './routes'
 import { expect, test } from './support/test'
 
-/* Curator profiles: a governor's lists, and an active curator's record. */
+/* An address: what the lists say about it, a governor's lists, and an active
+   curator's record. */
+
+test('a contract’s address opens on what the lists say about it', async ({
+  page,
+}) => {
+  await page.goto('/address/0x000000000022d473030f116ddee9f6b43ac78ba3')
+  const listed = page.locator('section', {
+    has: page.getByRole('heading', { name: 'On the lists' }),
+  })
+  await expect(listed).toContainText('Address Tags')
+  await expect(
+    listed.getByRole('link', { name: /Permit2/ }).first(),
+  ).toHaveAttribute('href', /^\/tcr\/100\/0x/)
+})
 
 test('a governor’s profile lists the lists it governs', async ({ page }) => {
   await page.goto(CURATOR)

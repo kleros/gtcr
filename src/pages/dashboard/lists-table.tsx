@@ -16,6 +16,7 @@ import {
   OpenCount,
   useRowLink,
 } from 'components/curate/lists-grid'
+import { readerNames, readersOf } from 'config/list-readers'
 import { formatInt } from './board-rows'
 import { SectionHead, SectionTitle } from './section'
 import type { DashboardRegistry } from './types'
@@ -74,6 +75,21 @@ const All = styled(Link)`
     border-radius: 4px;
   }
 `
+
+/* What sets these lists apart from any other: somebody reads them. A phone
+   leaves it to the logos above and to the list's own page. */
+const Readers = styled(Small)`
+  @media (max-width: 560px) {
+    display: none;
+  }
+`
+
+const ReadBy = ({ registry }: { registry: DashboardRegistry }) => {
+  const readers = readersOf(registry.chainId, registry.address)
+  return readers.length > 0 ? (
+    <Readers $muted>Read by {readerNames(readers)}</Readers>
+  ) : null
+}
 
 export const ListsTable = ({
   lists,
@@ -151,7 +167,9 @@ export const ListsTable = ({
               {rows.map((registry) => (
                 <tr key={registry.id} {...rowLink(registry)}>
                   <td>
-                    <ListCell registry={registry} />
+                    <ListCell registry={registry}>
+                      <ReadBy registry={registry} />
+                    </ListCell>
                   </td>
                   <td data-wide="">
                     <ChainLabel chainId={registry.chainId} />

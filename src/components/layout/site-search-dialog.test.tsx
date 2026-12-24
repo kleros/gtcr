@@ -112,7 +112,7 @@ describe('SiteSearchDialog: Enter', () => {
     await userEvent.paste(USDT)
 
     const entry = await screen.findByRole('link', { name: /Tether USD/ })
-    const profile = screen.getByRole('link', { name: /submissions/ })
+    const profile = screen.getByRole('link', { name: /What the lists say/ })
     expect(
       entry.compareDocumentPosition(profile) & Node.DOCUMENT_POSITION_FOLLOWING,
     ).toBeTruthy()
@@ -217,7 +217,9 @@ describe('SiteSearchDialog: Enter', () => {
     await userEvent.keyboard('{Enter}')
     // The profile row is there at once; the reader moves to it.
     await userEvent.keyboard('{ArrowDown}')
-    expect(screen.getByRole('link', { name: /submissions/ })).toHaveFocus()
+    expect(
+      screen.getByRole('link', { name: /What the lists say/ }),
+    ).toHaveFocus()
 
     await screen.findByRole('link', { name: /Tether USD/ }, { timeout: 3000 })
     await new Promise((resolve) => setTimeout(resolve, 300))
@@ -237,7 +239,7 @@ describe('SiteSearchDialog: Enter', () => {
     await new Promise((resolve) => setTimeout(resolve, 300))
     expect(where()).toBe('/')
     expect(
-      screen.getByRole('link', { name: /submissions/ }),
+      screen.getByRole('link', { name: /What the lists say/ }),
     ).not.toHaveAttribute('data-enter')
   })
 

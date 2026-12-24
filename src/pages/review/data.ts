@@ -6,6 +6,7 @@ import { describeEntry, oneLine, type EntryLine } from 'utils/entry-name'
 import { readRegistryMetadata } from 'utils/registry-metadata'
 import type { EntryField } from 'components/curate/item-standard-fields'
 import { readChallengePeriods } from 'pages/dashboard/challenge-windows'
+import { MAINNET_CHAIN_IDS } from 'pages/dashboard/view'
 
 /*
  * Every request nobody has challenged, with all of its entry's fields: what
@@ -272,6 +273,70 @@ export const useOpenEntries = (
     refetchInterval: refreshMs ?? false,
     refetchOnWindowFocus: true,
   })
+
+/** Requests before a submitter stops being new to the lists. */
+export const NEWCOMER_REQUESTS = 20
+/** Submitters asked about at once: a full queue has about ten. */
+const NEWCOMER_ASKED = 40
+
+/** The query for them: one aliased read each, no longer than it has to be. */
+export const newcomersQuery = (requesters: string[]) => `
+  query Newcomers($chainIds: [Int!]!) {
+    ${requesters
+      .map(
+        (requester, index) => `r${index}: LRequest(
+      limit: ${NEWCOMER_REQUESTS}
+      where: { requester: { _eq: "${requester}" }, chainId: { _in: $chainIds } }
+    ) {
+      id
+    }`,
+      )
+      .join('\n    ')}
+  }
+`
+
+/**
+ * The open requests' submitters who have sent few so far. Over a year on
+ * Gnosis (to 24 Dec 2026) a request from one of them lost in court about
+ * four times as often as any other (4.2% against 1.1%), so the queue says
+ * so. Nothing waits for this read, and nothing is said when it fails.
+ */
+export const useNewSubmitters = (entries?: OpenEntry[]) => {
+  const requesters = [
+    ...new Set(
+      (entries ?? [])
+        .map(({ requester }) => requester)
+        .filter((requester): requester is string =>
+          /^0x[0-9a-f]{40}$/.test(requester ?? ''),
+        ),
+    ),
+  ]
+    .sort()
+    .slice(0, NEWCOMER_ASKED)
+  const chainIds = MAINNET_CHAIN_IDS
+  const url = subgraphUrl[chainIds[0]]
+  return useQuery({
+    queryKey: ['newSubmitters', requesters.join(',')],
+    placeholderData: keepPreviousData,
+    queryFn: async () => {
+      const answer = await request<Record<string, unknown[]>>(
+        url!,
+        newcomersQuery(requesters),
+        { chainIds },
+      )
+      return new Set(
+        requesters.filter(
+          (_, index) =>
+            (answer[`r${index}`]?.length ?? NEWCOMER_REQUESTS) <
+            NEWCOMER_REQUESTS,
+        ),
+      )
+    },
+    enabled: !!url && requesters.length > 0,
+    staleTime: 10 * 60_000,
+    retry: 1,
+  }).data
+}
 
 /** Challenge periods in seconds, by listKey; a list not read yet is missing. */
 export type Periods = Map<string, number>

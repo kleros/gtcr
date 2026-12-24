@@ -106,15 +106,21 @@ export const useRelatedEntries = (
   address: string | undefined,
   chainId: number,
   self: { registry?: string; itemID?: string } = {},
+  limit = RELATED_LIMIT,
 ) =>
   useQuery({
-    queryKey: ['relatedEntries', scopeOf(chainId), address?.toLowerCase()],
+    queryKey: [
+      'relatedEntries',
+      scopeOf(chainId),
+      address?.toLowerCase(),
+      limit,
+    ],
     queryFn: async () => {
       const data = await request<{
         LItem: (RawStandardHit & { registry?: { title?: string } })[]
       }>(subgraphUrl[chainId]!, RELATED_ENTRIES_QUERY, {
         where: standardSearchWhere(address!, scopeOf(chainId)),
-        limit: RELATED_LIMIT,
+        limit,
       })
       return data.LItem.map(
         (raw): RelatedEntry => ({

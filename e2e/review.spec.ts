@@ -28,3 +28,12 @@ test('one list’s chip leaves only that list, in the address too', async ({
   await expect(chip).toHaveAttribute('aria-pressed', 'true')
   await expect(page).toHaveURL(/list=\d+(:|%3A)0x[0-9a-f]{40}/i)
 })
+
+test('opens on the newest requests, the deadline one press away', async ({
+  page,
+}) => {
+  const order = page.getByRole('radiogroup').filter({ hasText: 'Newest' })
+  await expect(order.getByRole('radio', { name: 'Newest' })).toBeChecked()
+  await order.getByRole('radio', { name: 'Closing soonest' }).click()
+  await expect(page).toHaveURL(/sort=closing/)
+})

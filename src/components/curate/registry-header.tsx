@@ -25,6 +25,7 @@ import {
 import { CurateIcon } from './icons'
 import { TrustTag } from './verified-badge'
 import { KindTag } from './stake-tag'
+import { ListUse } from './list-use'
 import { AddressWrap, CopyValue } from './chrome-address'
 import { Explainer, type ExplainerStep } from './explainer'
 import { quietLink, quietToggle } from './quiet-link'
@@ -272,6 +273,10 @@ const Description = styled.div`
   font-size: var(--fs-body);
   line-height: var(--lh-body);
   text-wrap: pretty;
+
+  > p {
+    margin-top: 8px;
+  }
 `
 
 const Action = styled.div`
@@ -720,7 +725,10 @@ export const RegistryHeader = ({
           </Marks>
         </Names>
         {description ? (
-          <Description>{description}</Description>
+          <Description>
+            {description}
+            <ListUse chainId={chainId} address={address} />
+          </Description>
         ) : (
           loading && (
             <Description aria-hidden>

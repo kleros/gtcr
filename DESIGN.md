@@ -108,6 +108,26 @@ near-black stage under a drifting light, the lit edges, large Urbanist titles, t
 headline, the drawings that explain a deposit) and removes what stood in the way: light on things
 that say nothing, gauges, tracked capitals, pills around plain facts.
 
+## Who it is for, measured
+
+Read from the indexer for the year to 24 Dec 2026 (12,050 requests on Gnosis). The order of the pages
+follows from these numbers; measure again before changing it.
+
+- **A list is worth what reads it.** Explorers and wallets show three of the lists; about six of 183 had
+  a request in the year. So a list, the home page and the landing page say who reads them
+  (`config/list-readers.ts`). Each reader has a public source, linked from its name: the reader's own
+  pages where they say it, else the Kleros documentation. None is added from memory.
+- **Few people submit.** 37 addresses in the year, 11 in the last 30 days, five of them behind 96% of the
+  requests. So the first button is "Submit an entry", it asks what somebody wants to list rather than
+  which registry, and a list says what its curators were paid last month.
+- **What gets challenged is new.** Half of all challenges come within 3.3 hours of the request and 78%
+  within a day, of an 84 hour period. So open requests are ordered newest first everywhere. Closing
+  soonest, the old order, led with what everybody had already looked at; it stays as a choice.
+- **New submitters err four times as often**: 4.2% of their requests are lost in court, against 1.1% for
+  those with 20 requests or more. So Review marks them.
+- **The lists that are read are about addresses.** All three name contracts. So the address page answers
+  what the lists say about an address before it says what the address did.
+
 Principles, in order:
 
 1. **True data, labelled.** Every figure comes from the indexers or the chain, and every drawing says
@@ -167,8 +187,8 @@ device"), as the others are named by their label and icon (`THEME_MODES` in
   one shortcut serve both; closed after the bar crossed 900px, the dialog gives focus to the
   magnifier shown then. Under the field, in this order: lists whose
   name holds the term (matched in the browser from the dashboard load, the busiest first); entries
-  on every list, grouped by list with the list's network chip; last, the profile of a pasted
-  address. A list is drawn with its logo, as
+  on every list, grouped by list with the list's network chip; last, under "Address", the
+  page of a pasted address, which says what the lists say about it and what it did. A list is drawn with its logo, as
   the board's list chips draw it (square), and its entries start under its name. A Standard
   list shows four, then
   "N more on this list" opening that list's own `?q=` search; a Stake list shows every entry read,
@@ -676,8 +696,16 @@ way (dashboard, Browse, registry pages, the profile, the landing page).
   sentence. The accent marks that word and "earn". The hero is left-aligned (a centred first line slid
   sideways at each word).
 - **Under it, the ways in**: a search over every list (`HeroSearch`, which opens the app's own search
-  dialog), then Browse lists, Review open entries and Launch a list. A newcomer reads what this is; a
-  returning reader is one key or one press from what they came for.
+  dialog), then Submit an entry, Review open entries and Browse lists. The first two are how one takes
+  part, and the ones a phone keeps. Launching a list is rare and stays in the app bar.
+- **Submit an entry** opens a choice (`components/curate/submit-chooser.tsx`), "What do you want to
+  list?": the Kleros Verified lists used in the last 180 days, the busiest first, each with what it
+  holds and who reads it. A list of lists is not among them.
+- **Who reads the lists** (`components/curate/readers-strip.tsx`): one row of logos in the page's ink
+  between the hero and the panel, each linked to its source. A logo is drawn only while
+  `config/list-readers.ts` names its product; the landing page draws the same row.
+- **The order below**: what the lists hold, the lists, then the open requests and the court. A visitor
+  wants to know which lists there are before what is being argued about on them.
 - **The money beside it** (`HeroFigures`, `pages/dashboard/figures.tsx`): Passed through Curate, Bounties
   won, Up for grabs now, under each other with hairlines between. The words stand on the left and the
   sum at the right end, as in the rows of "Top curators" in the panel below, whose two edges the
@@ -694,8 +722,10 @@ way (dashboard, Browse, registry pages, the profile, the landing page).
   belong to. They were two gauges in a section of their own. A share is stated only on at least 30
   rulings.
 - **Open to challenge and In court** (`pages/dashboard/board.tsx`) are two panels of equal height. The
-  queue shows the requests closing soonest, every row led by the entry's own name and logo, with chips
-  to narrow it by list; "Review all" opens the rest. A row that waits for its name keeps its height.
+  queue shows the newest requests, every row led by the entry's own name and logo, with its bounty and
+  its age (the ring beside it is the time left), and chips to narrow it by list; "Review all" opens the
+  rest. Requests of one submitter that share a name on one list, the same contract on several networks,
+  are one row that says "2 entries" and opens them in Review. A row that waits for its name keeps its height.
   With nothing open the queue is not drawn and the court takes the width.
 - **Your case.** With a wallet connected, the cases it is a side of come first in the court panel and
   say so.
@@ -704,7 +734,7 @@ way (dashboard, Browse, registry pages, the profile, the landing page).
   at build time ship with the app (`config/curate-rewards-snapshot.json`); a visit reads the index and
   only the months published since. Compact PNK, never dollars.
 - **Lists** (`pages/dashboard/lists-table.tsx`): the most active, or the ones Kleros verified, newest
-  first, as one table with two tabs.
+  first, as one table with two tabs. Under a list's name stands who reads it, where somebody does.
 
 ## Review
 
@@ -715,6 +745,9 @@ Every request that can still be challenged, on every list, one after another
   what a challenge costs and wins, every field as it was submitted, what a machine could check, and the
   policy. Nobody has to open a page and go back for each of a few hundred entries. At 1000px and below
   the queue is the page and an entry takes its place; Back returns to where the reader was.
+- **Newest first**, with each entry's age; "Closing soonest" is beside it, with the time left.
+- **"New submitter"** marks a request whose address has sent fewer than 20 on Standard lists. It is a
+  place to look, never a verdict, and it stays away while the count is not known.
 - **Everything shown is in the address** (list, order, search, entry), so a link opens the same thing.
 - **Two answers.** "Looks right" marks the entry as seen and goes to the next. The mark is the reader's
   own: it stays in this browser (`pages/review/checked.ts`), and the page says so. "Challenge" opens the
@@ -892,6 +925,9 @@ Every request that can still be challenged, on every list, one after another
 - **The header is short** (`components/curate/registry-header.tsx`): what the list is, two or three facts in
   a line ("Challengers won 72% · 185 of 258", the challenge period), the one thing to do with its exact
   deposit, and the policy. Most people come for the entries, and they start on the first screen.
+- **Why an entry here matters** is one line under the description (`components/curate/list-use.tsx`): who
+  reads the list, each name linked to its source, and the PNK its curators were paid in the last month
+  Kleros published, linked to rewards.kleros.io. A list nobody is known to read says nothing.
 - **The counts are the tabs** (`components/curate/view-tabs.tsx`, `components/curate/list-views.ts`): every
   entry, open to challenge, in court, registered, off the list, each with its number and each opening
   what it counts. They set the same status filters in the URL as before, so an old link still opens. A
@@ -937,6 +973,19 @@ Every request that can still be challenged, on every list, one after another
   network, so while it is on the count reads as a floor ("40 of 40+").
 - Pagination's jump field is a page pill (pill radius, surface fill, inner hairline), as wide as
   the last page's chip and at least 32px, right of the last ellipsis.
+
+## Address page
+
+`/address/:address` is one page for a contract and for a curator.
+
+- **"On the lists" comes first** (`pages/address/listed.tsx`): every entry on a Standard list that names
+  the address, by list, with its network and its status. The list with the fewest entries leads: a name
+  tag says what a contract is, and the hundred sites that use it follow. Five per list, then "Show all".
+- **An address on no list** gets the way onto one: "Submit it to a list" opens the choice of lists that
+  take a contract, with the address filled in. Its network is filled in only when every entry agrees on
+  one; a guess could cost a deposit.
+- "Not on Curate yet" is said only once every read answered, the lists' included.
+- An address that acted on Curate has its record below, as follows.
 
 ## Curator profile
 
@@ -1005,7 +1054,8 @@ Every request that can still be challenged, on every list, one after another
 
 `landing/index.html` and `public/landing/`: a static page under the app's own sky, palette and type. Its
 title, figures and rules for data are under Data rules. Labels are sentence case, sections are headed by
-what they are about, and the lists it names show their real logos.
+what they are about, and the lists it names show their real logos. Under the hero it says who reads the
+lists, as the dashboard does (a unit test holds the two to the same logos and sources).
 
 # Do's and Don'ts
 
@@ -1014,6 +1064,8 @@ what they are about, and the lists it names show their real logos.
   committed: the submit page's panel and the dialog that signs.
 - Do show a whole address wherever somebody has to verify one.
 - Do say when a read failed, and offer to try again.
+- Do say who reads a list, with a source somebody can open. Don't name a product without one.
+- Do order what waits for a decision by what changed last; offer the deadline as a choice.
 - Don't stack panels inside panels; separate with space and hairlines.
 - Don't put an outline around something that cannot be pressed.
 - Don't light what says nothing (see Light): no glowing text, no halo on a settled status, no second

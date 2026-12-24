@@ -21,6 +21,7 @@ const read = vi.hoisted(() => ({
   jury: vi.fn(),
   search: vi.fn(),
   lines: vi.fn(),
+  listed: vi.fn(),
 }))
 vi.mock('config/wagmi', () => ({ wagmiConfig: {} }))
 vi.mock('wagmi', async (importOriginal) => ({
@@ -33,6 +34,10 @@ vi.mock('./data', async (importOriginal) => ({
   fetchGovernedRegistries: read.governed,
   searchHistory: read.search,
   readEntryLines: read.lines,
+}))
+vi.mock('hooks/use-entry-checks', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('hooks/use-entry-checks')>()),
+  useRelatedEntries: read.listed,
 }))
 vi.mock('./jury', async (importOriginal) => ({
   ...(await importOriginal<typeof import('./jury')>()),
@@ -70,6 +75,8 @@ const ME = '0x03f28fd8e91e5c821cc7aa4da3fed7c4de0102aa'
 const TOKENS = '0x00000000000000000000000000000000000000aa'
 const TAGS = '0x00000000000000000000000000000000000000bb'
 const NOW = Math.floor(Date.now() / 1000)
+
+const LISTED_NOWHERE = { data: [], isLoading: false, isError: false }
 
 let serial = 0
 const action = (overrides: Partial<ProfileActivity> = {}): ProfileActivity => {
@@ -136,6 +143,7 @@ const GOVERNS_NONE: GovernanceScan = { registries: [], unreadChains: [] }
 
 beforeEach(() => {
   serial = 0
+  read.listed.mockReturnValue(LISTED_NOWHERE)
   read.account = undefined
   read.governed.mockResolvedValue(GOVERNS_NONE)
   read.jury.mockResolvedValue(NO_JURY)
@@ -345,6 +353,42 @@ describe('who the address is', () => {
     ).toBeVisible()
     expect(screen.getByText('Not on Curate yet')).toBeVisible()
     expect(screen.queryByRole('list', { name: 'Record' })).toBeNull()
+  })
+
+  it('is about its entries when the lists name it', async () => {
+    read.profile.mockResolvedValue(profileOf([]))
+    read.listed.mockReturnValue({
+      ...LISTED_NOWHERE,
+      data: Array.from({ length: 7 }, (_, n) => ({
+        key: `${n}`,
+        chainId: 100,
+        registry: TAGS,
+        list: 'Address Tags',
+        href: `/tcr/100/${TAGS}/0x${n}`,
+        status: { tone: 'registered', label: 'Registered' },
+        name: { text: `Tag ${n}` },
+      })),
+    })
+    const user = userEvent.setup()
+    open()
+    expect(await screen.findByText('Listed on Curate')).toBeVisible()
+    expect(screen.queryByText('Not on Curate yet')).toBeNull()
+    expect(screen.getByText(/7 registered of 7\s+entries/)).toBeVisible()
+    expect(screen.getByRole('link', { name: /Tag 0/ })).toHaveAttribute(
+      'href',
+      `/tcr/100/${TAGS}/0x0`,
+    )
+    expect(screen.queryByRole('link', { name: /Tag 6/ })).toBeNull()
+    await user.click(screen.getByRole('button', { name: /Show all/ }))
+    expect(screen.getByRole('link', { name: /Tag 6/ })).toBeVisible()
+  })
+
+  it('does not say it is on no list before the lists answered', async () => {
+    read.profile.mockResolvedValue(profileOf([]))
+    read.listed.mockReturnValue({ data: undefined, isError: true })
+    open()
+    await screen.findByText(/It has not submitted/)
+    expect(screen.queryByText('Not on Curate yet')).toBeNull()
   })
 
   it('opens on the test network when that is the only one it used', async () => {

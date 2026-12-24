@@ -63,8 +63,8 @@ const raw = (
   requestType: 'RegistrationRequested',
   requester: ALICE,
   deposit: '30000000000000000000',
-  // The first closes first.
-  submissionTime: NOW - 86_400 + n * 3_600,
+  // The first is the newest, and closes last.
+  submissionTime: NOW - n * 3_600,
   registry: { title: 'Address Tags' },
   item: {
     itemID: id(n),
@@ -156,7 +156,7 @@ describe('Review, beside its queue', () => {
     ).toHaveAttribute('href', '/review')
   })
 
-  it('opens the request that closes first, and says what there is', async () => {
+  it('opens the newest request, and says what there is', async () => {
     await page()
     await waitFor(() => expect(openName()).toBe('First router'))
     expect(screen.getByText('1 of 3')).toBeInTheDocument()
@@ -166,6 +166,38 @@ describe('Review, beside its queue', () => {
       '3 requests are open to challenge, with 90 xDAI in bounties.',
     )
     expect(where().searchParams.get('entry')).toBe(`100/${TAGS}/${id(1)}`)
+  })
+
+  it('keeps the order by deadline one press away', async () => {
+    const user = userEvent.setup()
+    await page()
+    await waitFor(() => expect(openName()).toBe('First router'))
+    expect(
+      screen.getByRole('link', { name: /First router/ }),
+    ).toHaveTextContent('1h ago')
+    await user.click(screen.getByRole('radio', { name: 'Closing soonest' }))
+    await waitFor(() => expect(openName()).toBe('Third token'))
+    expect(where().searchParams.get('sort')).toBe('closing')
+    expect(screen.getByRole('link', { name: /Third token/ })).toHaveTextContent(
+      '1d 20h left',
+    )
+  })
+
+  it('marks what a new submitter sent, once their record is read', async () => {
+    const BOB = `0x${'6'.repeat(40)}`
+    const queue = [QUEUE[0], { ...QUEUE[1], requester: BOB }]
+    read.request.mockImplementation(
+      async (_url: string, query: unknown, asked?: { chainIds?: number[] }) => {
+        if (String(query).includes('Newcomers'))
+          return { r0: new Array(20).fill({ id: 'x' }), r1: [{ id: 'y' }] }
+        return { LRequest: asked?.chainIds?.includes(100) ? queue : [] }
+      },
+    )
+    await page()
+    expect(await screen.findAllByText('New submitter')).toHaveLength(1)
+    expect(
+      screen.getByRole('link', { name: /Second router/ }),
+    ).toHaveTextContent('New submitter')
   })
 
   it('steps with J and K, and leaves the keys alone in the search', async () => {
@@ -244,9 +276,7 @@ describe('Review, beside its queue', () => {
   it('moves through the queue with the arrows, as one stop for Tab', async () => {
     await page()
     await waitFor(() => expect(openName()).toBe('First router'))
-    const rows = within(
-      screen.getByRole('list', { name: /closing soonest first/ }),
-    )
+    const rows = within(screen.getByRole('list', { name: /newest first/ }))
     expect(
       rows.getAllByRole('link').filter((link) => link.tabIndex === 0),
     ).toHaveLength(1)

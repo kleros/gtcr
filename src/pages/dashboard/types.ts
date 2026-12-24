@@ -204,12 +204,6 @@ export interface DashboardData {
    */
   challengePeriods: Record<number, Record<string, number>>
   /**
-   * Per chain, the cards of the requests whose challenge window closes
-   * soonest (still open when the data loaded), closing order. Present only
-   * when every period on the chain loaded and the cards were read.
-   */
-  closingSoon: Record<number, DashboardActivity[]>
-  /**
    * The cards (with the entry's identifiers) of the newest rulings per
    * chain, newest first; older ones load on demand (loadRulingCards).
    */
