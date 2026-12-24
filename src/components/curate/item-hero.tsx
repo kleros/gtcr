@@ -58,8 +58,7 @@ const CrumbRow = styled.nav`
  * Where the entry sits: its list, with the chain the list lives on, then
  * what one entry of it is called. The chain's mark belongs to the list's
  * name: beside the entry's own it read as the chain the entry is about,
- * which its address names for itself. A page whose title says the rest (the
- * submit form) shows the list alone.
+ * which its address names for itself.
  */
 export const EntryCrumbs = ({
   listHref,
@@ -263,9 +262,9 @@ export const Title = styled.h1<{ $size: 'lg' | 'md' | 'sm' }>`
   font-family: var(--font-display);
   font-size: ${({ $size }) =>
     $size === 'lg'
-      ? 'clamp(28px, 1vw + 20px, 34px)'
+      ? 'clamp(30px, 1.2vw + 23px, 42px)'
       : $size === 'md'
-        ? 'clamp(24px, 0.6vw + 18px, 28px)'
+        ? 'clamp(24px, 0.8vw + 19px, 32px)'
         : 'clamp(19px, 0.4vw + 15px, 22px)'};
   line-height: 1.14;
   font-weight: 500;

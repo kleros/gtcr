@@ -333,9 +333,12 @@ export const useHeroPictureSide = (active: boolean): HeroPictureSide => {
 export const ImagePlate = ({
   image,
   layout,
+  onRatio,
 }: {
   image: MediaImage
   layout: PlateLayout
+  /** The picture's width by its height, once it has loaded. */
+  onRatio?: (ratio: number) => void
 }) => {
   const [broken, setBroken] = useState(false)
   const openAttachment = useAttachment()
@@ -366,6 +369,10 @@ export const ImagePlate = ({
             src={checked.src}
             alt={name}
             loading="lazy"
+            onLoad={({ currentTarget: { naturalWidth, naturalHeight } }) => {
+              if (naturalWidth > 0 && naturalHeight > 0)
+                onRatio?.(naturalWidth / naturalHeight)
+            }}
             onError={() => setBroken(true)}
           />
         )}

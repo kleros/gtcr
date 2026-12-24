@@ -1,4 +1,4 @@
-import React from 'react'
+import React, { useState } from 'react'
 import styled, { css } from 'styled-components'
 import useUrlChainId from 'hooks/use-url-chain-id'
 import { useAttachment } from 'hooks/use-attachment'
@@ -96,7 +96,11 @@ const Flow = styled.div<{ $beside: boolean }>`
              HERO_LEAD_ROW_MIN: a value column narrower than that clipped
              a chain chip and broke addresses mid-word near the
              threshold. */
-          width: min(220px, 40%, 100% - ${HERO_LEAD_ROW_MIN}px);
+          width: min(
+            var(--plate-width, 220px),
+            45%,
+            100% - ${HERO_LEAD_ROW_MIN}px
+          );
           /* 12px, and the rows' own 12px inset, set them 24px off the
              plate, as a row's label is off its value. */
           margin: 0 12px ${HERO_LEAD_GAP}px 0;
@@ -108,11 +112,12 @@ const Flow = styled.div<{ $beside: boolean }>`
           margin-top: -8px;
         }
 
-        /* Portrait: taller than wide, so the rows beside it read as a
-           column next to the picture (the first plate; the small ones
-           under it keep their own height). */
+        /* The plate takes the picture's own shape, square until that is
+           known, so no bars are left round it; a very tall or very wide
+           one keeps to these bounds and is contained. */
         > [data-hero-picture] > figure > button {
-          height: 260px;
+          height: auto;
+          aspect-ratio: var(--plate-ratio, 1);
         }
 
         /* The rows' 12px bleed is moved from each row to the list: a row
@@ -162,6 +167,14 @@ export interface LinkedRegistryState {
   file?: MetaEvidence
   error?: unknown
 }
+
+/** A wide picture is a screenshot: it gets more width than a logo. */
+const WIDE = 1.35
+const plateShape = (ratio?: number) =>
+  ({
+    '--plate-ratio': ratio && Math.min(2.4, Math.max(0.7, ratio)).toFixed(3),
+    '--plate-width': ratio && ratio > WIDE ? '240px' : undefined,
+  }) as React.CSSProperties
 
 export const ItemSubmissionPanel = ({
   fields,
@@ -256,6 +269,7 @@ export const ItemSubmissionPanel = ({
   const gallery = found.images.length >= 2 ? found.images : undefined
   const lead = gallery ? gallery[0] : leadsWithPicture ? single : undefined
   const extras = gallery ? gallery.slice(1) : []
+  const [ratio, setRatio] = useState<number>()
   const bandMedia =
     single || gallery ? { images: [], files: found.files } : found
   const linkedBlock = !!linkedMetadata && linkedExtras
@@ -311,8 +325,8 @@ export const ItemSubmissionPanel = ({
       {(lead || besideContent) && (
         <Flow $beside={!!lead && besideContent}>
           {lead && (
-            <div data-hero-picture="">
-              <ImagePlate image={lead} layout="lead" />
+            <div data-hero-picture="" style={plateShape(ratio)}>
+              <ImagePlate image={lead} layout="lead" onRatio={setRatio} />
               {extras.length > 0 && (
                 <PlateThumbs>
                   {extras.map((image, index) => (

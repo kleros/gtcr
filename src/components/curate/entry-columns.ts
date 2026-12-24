@@ -60,6 +60,8 @@ const BARE_ADDRESS = 152
 const LEAD = 260
 const LEAD_MOST = 400
 const LEAD_SHARE = 0.42
+/** What words give up before the table has to scroll sideways. */
+const YIELD = 38
 /** The lines a name wraps to before it is cut, and what wrapping wastes. */
 export const NAME_LINES = 4
 const WRAPPED = 0.9
@@ -68,7 +70,11 @@ const OPEN = 52
 /** A network's logo, a whole address and its two controls. */
 const WHOLE_ADDRESS = 420
 /** A character of a row's text, a little generous, and a cell's padding. */
-const CHARACTER = 7.4
+const CHARACTER = 7.1
+/** Capitals and digits run wider: "PT-apyUSD-11FEB2027". */
+const CAPITAL = 8.9
+/** The longest text a column is widened for. */
+const MOST_WORDS = 300
 const PADDING = 32
 /** The logo before a network's name, the space after it, and the padding. */
 const CHAIN_MARK = 62
@@ -92,11 +98,19 @@ export const statusWidth = (texts: string[]): number => {
   )
 }
 
+/** A text's width on one line, near enough to plan a column by. */
+const textWidth = (text: string): number => {
+  const wide = text.match(/[A-Z0-9]/g)?.length ?? 0
+  return wide * CAPITAL + (text.length - wide) * CHARACTER
+}
+
 export interface ColumnPlan {
   kind: ColumnKind
   /** The least it takes, and what its longest usual text takes on one line. */
   least: number
   need: number
+  /** What its longest text of all takes, where that is not far more. */
+  most?: number
 }
 
 /**
@@ -138,18 +152,21 @@ export const planColumn = (
   if (said.filter(isHashText).length > said.length / 2) return of('hash')
   const lengths = said
     .map((value) => {
-      if (type !== LINK) return value.length
+      if (type !== LINK) return textWidth(value)
       const [host, ...path] = value.replace(/^https?:\/\//i, '').split('/')
       // A link beside a name is read by its domain; one that names the entry
       // is read whole. Three more for its arrow.
-      return (lead ? [host, ...path].join('/') : host).length + 3
+      return textWidth(lead ? [host, ...path].join('/') : host) + 3 * CHARACTER
     })
     .sort((a, b) => a - b)
   const usual = lengths[Math.max(0, Math.ceil(lengths.length * 0.9) - 1)] ?? 0
+  const need = Math.ceil(usual) + PADDING
+  const longest = Math.ceil(lengths[lengths.length - 1] ?? 0) + PADDING
   return {
     kind,
     least: LEAST.words,
-    need: Math.ceil(usual * CHARACTER) + PADDING,
+    need,
+    most: longest <= MOST_WORDS ? Math.max(need, longest) : need,
   }
 }
 
@@ -202,21 +219,28 @@ export const columnWidths = ({
           {
             least: leadLeast(lead, width) + beside,
             need: lead.need + beside,
+            most: (lead.most ?? lead.need) + beside,
             grows: lead.kind !== 'image',
           },
         ]
       : []),
-    ...others.map(({ kind, least, need }) => ({
+    ...others.map(({ kind, least, need, most = need }) => ({
       least,
       need,
+      most,
       grows: kind === 'words' || kind === 'list',
     })),
   ]
-  const total =
-    columns.reduce((sum, { least }) => sum + least, 0) +
-    status +
-    openList +
-    OPEN
+  const fixed = status + openList + OPEN
+  const leastOfAll = columns.reduce((sum, { least }) => sum + least, fixed)
+  // A table a little too wide narrows its words rather than scroll for them.
+  const yielding = columns.filter(({ grows }) => grows).length
+  const over = width > 0 ? leastOfAll - width : 0
+  if (over > 0 && over <= yielding * YIELD)
+    columns.forEach((column) => {
+      if (column.grows) column.least -= Math.ceil(over / yielding)
+    })
+  const total = columns.reduce((sum, { least }) => sum + least, fixed)
   let spare = Math.max(0, width - total)
 
   // First the words that would be cut short.
@@ -236,12 +260,23 @@ export const columnWidths = ({
   const whole = addresses.length > 0 && met === 1 && spare >= extra
   if (whole) spare -= extra
 
+  // Then the longest words of all, where they all fit too.
+  const long = columns.map(({ least, need, most, grows }) =>
+    grows ? Math.max(0, most - Math.max(least, need)) : 0,
+  )
+  const longAll = long.reduce((sum, each) => sum + each, 0)
+  const longFits = met === 1 && spare >= longAll
+  if (longFits) spare -= longAll
+
   // Then all the words alike.
   const growing = columns.filter(({ grows }) => grows).length
   const share = growing > 0 ? Math.floor(spare / growing) : 0
   const widths = columns.map(
     ({ least, grows }, index) =>
-      least + Math.floor(short[index] * met) + (grows ? share : 0),
+      least +
+      Math.floor(short[index] * met) +
+      (longFits ? long[index] : 0) +
+      (grows ? share : 0),
   )
   const leadWidth = lead ? widths[0] : 0
   return {

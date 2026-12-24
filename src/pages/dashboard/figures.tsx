@@ -1,4 +1,5 @@
 import React from 'react'
+import { percentOf } from 'utils/percent'
 import styled from 'styled-components'
 import { Link } from 'react-router-dom'
 import { SkeletonBlock, VisuallyHidden } from 'components/curate/primitives'
@@ -43,13 +44,6 @@ const nameList = new Intl.ListFormat('en-GB', { type: 'conjunction' })
 
 const chainName = (chainId: number) =>
   chainInfo(chainId)?.name ?? `Chain ${chainId}`
-
-/**
- * A share as a whole percent, rounded, taken from the two counts: their
- * ratio is not exact in binary.
- */
-export const sharePercent = (part: number, whole: number): number =>
-  Math.round((Math.min(Math.max(part, 0), whole) * 100) / whole)
 
 /** Rulings a share needs under it: five of eight is a figure, not a finding. */
 const READING_SAMPLE = 30
@@ -332,12 +326,11 @@ const SumLink = styled(Link)`
     border-radius: 6px;
   }
 
+  /* A phone's three sums end on one edge; "Review open entries" is just over
+     them, so the arrow is not missed. */
   @media (max-width: 560px) {
-    gap: 6px;
-
     > svg {
-      width: 14px;
-      height: 14px;
+      display: none;
     }
   }
 `
@@ -689,7 +682,7 @@ export const HoldFigures = ({
       : undefined
   const never =
     record && entries && !record.challengedPartial
-      ? sharePercent(entries - Math.min(entries, record.challenged), entries)
+      ? percentOf(entries - Math.min(entries, record.challenged), entries)
       : undefined
 
   const known = !!figures?.windowsKnown
@@ -750,7 +743,7 @@ export const HoldFigures = ({
         value={count(figures?.inCourt, figures?.inCourtCapped ? '+' : '')}
         under={
           enough && record
-            ? `Challengers win ${sharePercent(record.listedWon, record.listedRulings)}%`
+            ? `Challengers win ${percentOf(record.listedWon, record.listedRulings)}%`
             : record && record.missing.length === 0
               ? `${plural(record.listedRulings, 'ruling', 'rulings')} so far`
               : undefined

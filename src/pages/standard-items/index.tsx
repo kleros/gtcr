@@ -23,6 +23,7 @@ import { useAttachment } from 'hooks/use-attachment'
 import { WalletContext } from 'contexts/wallet-context'
 import { StandardTCRViewContext } from 'contexts/standard-tcr-view-context'
 import { useGraphqlBatcher } from 'contexts/graphql-batcher'
+import { wonOfDecided } from 'utils/percent'
 import { STANDARD_ITEMS_QUERY } from 'utils/graphql'
 import { STANDARD_DISPUTED_BEFORE_QUERY } from 'utils/graphql/standard-items'
 import {
@@ -904,7 +905,7 @@ const Items = () => {
       ? [
           {
             label: 'Challengers won',
-            value: `${integer.format(challenges.won)} of ${integer.format(challenges.decided)}`,
+            value: wonOfDecided(challenges.won, challenges.decided),
             title: challenges.capped
               ? `Of the newest ${integer.format(CHALLENGE_CAP)} challenges, those the court has decided`
               : 'Of the challenges the court has decided',
@@ -1470,6 +1471,7 @@ const Items = () => {
           // Not until the answer is in: a search never reads "0" while it runs.
           found={listLoading || searchPending ? undefined : visibleItems.length}
           foundCapped={wholeListSearch && pageItemCount >= SEARCH_LIMIT}
+          total={wholeListSearch && !networkKey ? view.count : undefined}
           requests={requests}
           networks={hasNetworks ? networks : undefined}
           onNetworkToggle={(key) =>

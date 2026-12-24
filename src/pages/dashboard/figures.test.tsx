@@ -8,7 +8,6 @@ import {
   bountyTotal,
   openMoney,
   paidIn,
-  sharePercent,
 } from './figures'
 import type { UsdPrice } from './prices'
 import type { BountyCoin } from './view'
@@ -33,15 +32,6 @@ const coin = (changes: Partial<BountyCoin> = {}): BountyCoin =>
     value: 1_000,
     ...changes,
   }) as BountyCoin
-
-describe('sharePercent', () => {
-  it('rounds to a whole percent, inside its bounds', () => {
-    expect(sharePercent(985, 1_000)).toBe(99)
-    expect(sharePercent(984, 1_000)).toBe(98)
-    expect(sharePercent(-3, 10)).toBe(0)
-    expect(sharePercent(12, 10)).toBe(100)
-  })
-})
 
 describe('bountyTotal', () => {
   const prices = { '100:native': price(1), '1:native': price(2_000) }

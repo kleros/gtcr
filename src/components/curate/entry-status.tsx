@@ -15,16 +15,18 @@ import {
 
 /*
  * Entry status: a dot in the status role, a plain label, and the time left
- * ("2d 4h to challenge") wherever the entry appears. The exact close is in
- * the hover text and in the label a screen reader gets. A window's own bar
- * is on the entry's page (window-meter.tsx), where there is one of it: forty
- * of them down a table say less than forty countdowns.
+ * ("2d 4h to challenge") wherever the entry appears. While a challenge period
+ * runs the dot is a small ring that empties with it, so the rows about to
+ * close are seen before their countdowns are read. The exact close is in the
+ * hover text and in the label a screen reader gets.
  */
 
 export interface EntryStatusView {
   code?: number
   tone: StatusTone
   label: string
+  /** Unix seconds the period up to `deadline` began, to draw what is left. */
+  windowStart?: number
   /** Unix seconds; rendered as "2d 4h to challenge" and ticking. */
   deadline?: number
   /**
@@ -158,6 +160,7 @@ export const standardEntryStatus = (
         code,
         tone: 'window',
         label: 'Submitted',
+        windowStart: submissionTime,
         deadline: windowEnd,
         deadlineVerb: 'to challenge',
         passedDetail: 'window closed',
@@ -167,6 +170,7 @@ export const standardEntryStatus = (
         code,
         tone: 'window',
         label: 'Removal requested',
+        windowStart: submissionTime,
         deadline: windowEnd,
         deadlineVerb: 'to challenge',
         passedDetail: 'window closed',
@@ -265,6 +269,7 @@ export const stakeEntryStatus = (
         code,
         tone: 'window',
         label: `Pending${withdrawing}`,
+        windowStart: includedAt,
         deadline: includedAt + period,
         deadlineVerb: 'until accepted',
         passedDetail: 'accepted',
@@ -338,6 +343,56 @@ const Line = styled.span`
   vertical-align: middle;
   white-space: nowrap;
 `
+
+/* The ring takes the dot's place in the line: it is drawn 2px past it. */
+const Ring = styled.svg<{ $tone: StatusTone }>`
+  flex: 0 0 auto;
+  width: 12px;
+  height: 12px;
+  margin: 0 -2px;
+  color: var(--status-${({ $tone }) => $tone});
+  transform: rotate(-90deg);
+
+  circle {
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2.5;
+    stroke-linecap: butt;
+  }
+
+  circle:first-child {
+    opacity: 0.25;
+  }
+`
+
+/** The share of a running period that is left, 0 to 1. */
+export const shareLeft = (
+  status: EntryStatusView,
+  now: number,
+): number | undefined => {
+  const { windowStart, deadline } = status
+  if (!windowStart || !deadline || deadline <= windowStart || deadline <= now)
+    return undefined
+  return Math.min(1, (deadline - now) / (deadline - windowStart))
+}
+
+const Mark = ({ status, now }: { status: EntryStatusView; now: number }) => {
+  const left = shareLeft(status, now)
+  if (left === undefined) return <StatusDot $tone={status.tone} aria-hidden />
+  return (
+    <Ring $tone={status.tone} viewBox="0 0 12 12" aria-hidden>
+      <circle cx="6" cy="6" r="4.75" />
+      {/* Never less than a sliver: the period is still running. */}
+      <circle
+        cx="6"
+        cy="6"
+        r="4.75"
+        pathLength={100}
+        strokeDasharray={`${Math.max(6, Math.round(left * 100))} 100`}
+      />
+    </Ring>
+  )
+}
 
 const Name = styled.span`
   color: var(--color-text);
@@ -422,7 +477,7 @@ export const EntryStatus = ({
     return (
       <Stack title={title} $at={stacked}>
         <Line>
-          <StatusDot $tone={status.tone} aria-hidden />
+          <Mark status={status} now={now} />
           <Name>{status.label}</Name>
         </Line>
         {detail && <Detail>{detail}</Detail>}
@@ -430,7 +485,7 @@ export const EntryStatus = ({
     )
   return (
     <Line title={title}>
-      <StatusDot $tone={status.tone} aria-hidden />
+      <Mark status={status} now={now} />
       <Words>
         <Name>{status.label}</Name>
         {detail && <Detail> · {detail}</Detail>}

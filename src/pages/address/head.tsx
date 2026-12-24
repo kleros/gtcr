@@ -153,56 +153,48 @@ const Tools = styled.span`
   gap: 6px;
 `
 
-/*
- * One mark per chain the address acted on, each opening it on that chain's
- * explorer. Sepolia carries the Ethereum mark, so its plate gets a dashed
- * ring as well.
- */
-const ExplorerMark = styled.a`
-  position: relative;
-  display: inline-grid;
-  place-items: center;
-  width: 28px;
+/* One link per chain the address acted on, to that chain's explorer. */
+const ExplorerLink = styled.a`
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
   height: 28px;
-  border-radius: var(--radius-pill);
-  color: var(--color-text);
+  padding: 0 4px;
+  border-radius: var(--radius-sm);
+  color: var(--color-muted);
+  font-size: var(--fs-small);
+  line-height: 20px;
+  font-weight: 500;
+  white-space: nowrap;
   text-decoration: none;
+  transition: color var(--motion);
 
-  &[data-testnet]::before {
-    content: '';
-    position: absolute;
-    inset: -3px;
-    border: 1px dashed var(--color-border-strong);
-    border-radius: inherit;
-    pointer-events: none;
-  }
-
-  > svg {
-    position: absolute;
-    top: -3px;
-    right: -3px;
-    width: 13px;
-    height: 13px;
-    padding: 2px;
-    border: 1px solid var(--glass-border);
-    border-radius: var(--radius-pill);
-    background: var(--color-surface);
+  > svg:last-child {
+    color: var(--color-faint);
   }
 
   &:hover {
-    box-shadow: 0 0 0 1px var(--color-border-strong);
+    color: var(--color-text);
   }
 
   &:focus-visible {
     outline: 2px solid var(--color-primary);
     outline-offset: 2px;
   }
+
+  /* Beside the picture on a phone there is room for the logo alone. */
+  @media (max-width: 720px) {
+    padding: 0 2px;
+
+    > [data-name] {
+      display: none;
+    }
+  }
 `
 
-const RoundSkeleton = styled(SkeletonBlock)`
-  width: 28px;
-  min-height: 28px;
-  border-radius: var(--radius-pill);
+const LinkSkeleton = styled(SkeletonBlock)`
+  width: 92px;
+  min-height: 14px;
 `
 
 const roleList = new Intl.ListFormat('en-GB', { type: 'conjunction' })
@@ -298,25 +290,23 @@ export const ProfileHead = ({
         <Tools>
           <CopyValue value={written} variant="round" />
           {loading ? (
-            <RoundSkeleton aria-hidden />
+            <LinkSkeleton aria-hidden />
           ) : (
             explorers.map((explorer) => (
               <Tooltip
                 key={explorer.chainId}
                 title={`View on ${explorer.name} (${chainName(explorer.chainId)})`}
               >
-                <ExplorerMark
+                <ExplorerLink
                   href={explorer.href}
                   target="_blank"
                   rel="noopener noreferrer"
                   aria-label={`View on ${explorer.name}, ${chainName(explorer.chainId)} (opens in a new tab)`}
-                  data-testnet={
-                    TESTNET_CHAIN_IDS.includes(explorer.chainId) || undefined
-                  }
                 >
-                  <ChainLogo chainId={explorer.chainId} size={28} />
-                  <CurateIcon name="external" size={9} />
-                </ExplorerMark>
+                  <ChainLogo chainId={explorer.chainId} size={18} />
+                  <span data-name="">{explorer.name}</span>
+                  <CurateIcon name="external" size={12} />
+                </ExplorerLink>
               </Tooltip>
             ))
           )}

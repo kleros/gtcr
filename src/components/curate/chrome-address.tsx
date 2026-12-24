@@ -126,6 +126,20 @@ const Anchor = styled.a<{ $invalid?: boolean; $fixed?: boolean }>`
     vertical-align: -1px;
     color: var(--color-faint);
   }
+
+  /* A phone's field is as wide as its 42 characters and the copy beside
+     them: five characters left for a second line are easily missed. The
+     address is the link itself there, as on every touch screen. */
+  @media (max-width: 560px) {
+    ${AddressWrap}[data-whole] & {
+      font-size: clamp(10.25px, calc((100vw - 100px) / 25.4), 13px);
+      letter-spacing: -0.01em;
+    }
+
+    ${AddressWrap}[data-whole] & > svg {
+      display: none;
+    }
+  }
 `
 
 const CopyButton = styled.button`

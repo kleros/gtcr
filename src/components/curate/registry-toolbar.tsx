@@ -20,8 +20,8 @@ import { NETWORK_OPTIONS, networkSummary } from './registry-shared-network'
 /*
  * What narrows and orders a list, under its views (view-tabs.tsx): the
  * search, the networks, the export of what they leave, then the order and
- * how it is shown. What a reader sets once (table or cards, the cover over
- * sensitive entries) waits in Display rather than standing in the row.
+ * how it is shown: table or cards, and the cover over sensitive entries.
+ * Where the row has no room for those two they wait in Display.
  *
  * On a phone the search has a line of its own, and Display also holds the
  * export. The order in the page is the order on screen at every width, so
@@ -35,6 +35,8 @@ import { NETWORK_OPTIONS, networkSummary } from './registry-shared-network'
 const integer = new Intl.NumberFormat('en-US')
 
 const NARROW = TOOLBAR_NARROW
+/** Room for the layout and the sensitive cover in the row itself. */
+const ROOMY = '(min-width: 1240px)'
 
 /*
  * "Export CSV": the hairline pill the status and network menus are (the
@@ -105,6 +107,23 @@ const DisplayButton = styled(ExportButton)`
     justify-content: center;
     width: 38px;
     padding: 0;
+  }
+`
+
+/* The switch in the row: its label, then the switch, as in Display. */
+const Sensitive = styled.label`
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 38px;
+  color: var(--color-muted);
+  font-size: var(--fs-small);
+  line-height: 18px;
+  white-space: nowrap;
+  cursor: pointer;
+
+  &:hover {
+    color: var(--color-text);
   }
 `
 
@@ -186,6 +205,7 @@ export function RegistryToolbar<L extends ListLayout>({
   placeholder,
   found,
   foundCapped = false,
+  total,
   requests,
   sort,
   onSortChange,
@@ -209,6 +229,8 @@ export function RegistryToolbar<L extends ListLayout>({
   found?: number
   /** There may be more than were found: "100+". */
   foundCapped?: boolean
+  /** How many entries it looked through, where that is known. */
+  total?: number
   /** Splits a view into submissions and removals; none where it has one. */
   requests?: RequestSplit
   sort: ListSort
@@ -246,6 +268,7 @@ export function RegistryToolbar<L extends ListLayout>({
 }) {
   const id = useId()
   const narrow = useMediaQuery(NARROW)
+  const roomy = useMediaQuery(ROOMY)
   const [displayOpen, setDisplayOpen] = useState(false)
   const sorts: { value: ListSort; label: string }[] = [
     { value: 'newest', label: 'Newest' },
@@ -276,6 +299,7 @@ export function RegistryToolbar<L extends ListLayout>({
         placeholder={placeholder}
         found={found}
         foundCapped={foundCapped}
+        total={total}
       />
       {requests && (
         <SelectMenu<RequestSplit['value']>
@@ -321,6 +345,17 @@ export function RegistryToolbar<L extends ListLayout>({
         />
       )}
       <ToolbarEnd>
+        {roomy && (
+          <Sensitive title={sensitiveHint}>
+            Hide sensitive
+            <Switch
+              size="small"
+              checked={nsfwFilter}
+              onChange={(checked) => onNsfwChange(checked)}
+              aria-label="Hide sensitive content"
+            />
+          </Sensitive>
+        )}
         {!narrow && (
           <SegmentedControl<ListSort>
             ariaLabel="Order"
@@ -329,63 +364,75 @@ export function RegistryToolbar<L extends ListLayout>({
             options={sorts}
           />
         )}
-        <Popover
-          trigger="click"
-          placement="bottomRight"
-          visible={displayOpen}
-          onVisibleChange={setDisplayOpen}
-          content={
-            <Options
-              id={`${id}-display`}
-              role="group"
-              aria-label="Display"
-              onBlur={(event) => {
-                const { currentTarget, relatedTarget } = event
-                // Tab past its last control closes it; a press inside, which
-                // may focus nothing, does not.
-                if (
-                  relatedTarget instanceof Node &&
-                  !currentTarget.contains(relatedTarget)
-                )
-                  setDisplayOpen(false)
-              }}
-            >
-              <Option>
-                <span aria-hidden>Layout</span>
-                <SegmentedControl<L>
-                  ariaLabel="Layout"
-                  size="sm"
-                  value={layout}
-                  onChange={onLayoutChange}
-                  options={layoutOptions}
-                />
-              </Option>
-              <Option>
-                <label htmlFor={`${id}-sensitive`}>
-                  <span>Hide sensitive content</span>
-                  <Switch
-                    id={`${id}-sensitive`}
-                    size="small"
-                    checked={nsfwFilter}
-                    onChange={(checked) => onNsfwChange(checked)}
-                    aria-describedby={`${id}-sensitive-hint`}
+        {roomy ? (
+          <SegmentedControl<L>
+            ariaLabel="Layout"
+            value={layout}
+            onChange={onLayoutChange}
+            options={layoutOptions.map((option) => ({
+              ...option,
+              hideLabel: true,
+            }))}
+          />
+        ) : (
+          <Popover
+            trigger="click"
+            placement="bottomRight"
+            visible={displayOpen}
+            onVisibleChange={setDisplayOpen}
+            content={
+              <Options
+                id={`${id}-display`}
+                role="group"
+                aria-label="Display"
+                onBlur={(event) => {
+                  const { currentTarget, relatedTarget } = event
+                  // Tab past its last control closes it; a press inside, which
+                  // may focus nothing, does not.
+                  if (
+                    relatedTarget instanceof Node &&
+                    !currentTarget.contains(relatedTarget)
+                  )
+                    setDisplayOpen(false)
+                }}
+              >
+                <Option>
+                  <span aria-hidden>Layout</span>
+                  <SegmentedControl<L>
+                    ariaLabel="Layout"
+                    size="sm"
+                    value={layout}
+                    onChange={onLayoutChange}
+                    options={layoutOptions}
                   />
-                </label>
-                <p id={`${id}-sensitive-hint`}>{sensitiveHint}</p>
-              </Option>
-              {narrow && exportControl && <Option>{exportControl}</Option>}
-            </Options>
-          }
-        >
-          <DisplayButton
-            type="button"
-            aria-expanded={displayOpen}
-            aria-controls={displayOpen ? `${id}-display` : undefined}
+                </Option>
+                <Option>
+                  <label htmlFor={`${id}-sensitive`}>
+                    <span>Hide sensitive content</span>
+                    <Switch
+                      id={`${id}-sensitive`}
+                      size="small"
+                      checked={nsfwFilter}
+                      onChange={(checked) => onNsfwChange(checked)}
+                      aria-describedby={`${id}-sensitive-hint`}
+                    />
+                  </label>
+                  <p id={`${id}-sensitive-hint`}>{sensitiveHint}</p>
+                </Option>
+                {narrow && exportControl && <Option>{exportControl}</Option>}
+              </Options>
+            }
           >
-            <CurateIcon name="display" size={15} />
-            {narrow ? <VisuallyHidden>Display</VisuallyHidden> : 'Display'}
-          </DisplayButton>
-        </Popover>
+            <DisplayButton
+              type="button"
+              aria-expanded={displayOpen}
+              aria-controls={displayOpen ? `${id}-display` : undefined}
+            >
+              <CurateIcon name="display" size={15} />
+              {narrow ? <VisuallyHidden>Display</VisuallyHidden> : 'Display'}
+            </DisplayButton>
+          </Popover>
+        )}
       </ToolbarEnd>
     </Toolbar>
   )

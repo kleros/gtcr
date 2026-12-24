@@ -430,6 +430,33 @@ describe('the actions', () => {
     expect(screen.getByRole('combobox', { name: 'List: All' })).toBeVisible()
   })
 
+  it('sets a few lists side by side where they fit, each with its count', async () => {
+    vi.stubGlobal('matchMedia', (query: string) => ({
+      matches: query.includes('min-width'),
+      media: query,
+      addEventListener: () => {},
+      removeEventListener: () => {},
+    }))
+    const onList = vi.fn()
+    const rows = [
+      action(),
+      action({ id: 'b' }),
+      action({ id: 'c', registryAddress: OTHER, registryTitle: 'CDN' }),
+    ]
+    show(rows, { onList })
+    const group = screen.getByRole('group', { name: 'List' })
+    expect(
+      within(group).getByRole('button', { name: /^All\s*3$/ }),
+    ).toHaveAttribute('aria-pressed', 'true')
+    await userEvent.click(
+      within(group).getByRole('button', { name: /CDN\s*1/ }),
+    )
+    expect(onList).toHaveBeenCalledWith(
+      listOptions(rows).find((option) => option.title === 'CDN')?.key,
+    )
+    vi.unstubAllGlobals()
+  })
+
   it('says what was searched when nothing matches', async () => {
     const onReset = vi.fn()
     show([], { query: 'zzzz', found: 0, onReset })

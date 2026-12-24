@@ -243,6 +243,7 @@ export interface ListOption {
   key: string
   chainId: number
   title: string
+  logo?: string
   count: number
 }
 
@@ -258,6 +259,7 @@ export const listOptions = (activities: ProfileActivity[]): ListOption[] => {
         key,
         chainId: activity.chainId,
         title: activity.registryTitle,
+        logo: activity.registryLogo,
         count: 1,
       })
   }
@@ -425,6 +427,7 @@ export const actionStatus = (
     return {
       tone,
       label: ASKED[kind],
+      windowStart: activity.timestamp,
       deadline: closes,
       deadlineVerb: 'to challenge',
       passedDetail: 'window closed',

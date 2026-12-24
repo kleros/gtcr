@@ -15,6 +15,7 @@ import { STALE_TIME } from 'consts'
 import _gtcr from 'assets/abis/PermanentGTCR.json'
 import { WalletContext } from 'contexts/wallet-context'
 import { useGraphqlBatcher } from 'contexts/graphql-batcher'
+import { wonOfDecided } from 'utils/percent'
 import { PERMANENT_ITEMS_QUERY, PERMANENT_REGISTRY_QUERY } from 'utils/graphql'
 import { PERMANENT_DISPUTED_BEFORE_QUERY } from 'utils/graphql/permanent-items'
 import {
@@ -900,6 +901,14 @@ const StakeRegistry = () => {
     ? summary.challenges.removed + summary.challenges.kept
     : 0
   const facts: RegistryFact[] = [
+    ...(Number(registry?.submissionPeriod) > 0
+      ? [
+          {
+            label: 'Submission period',
+            value: periodValue(registry?.submissionPeriod),
+          },
+        ]
+      : []),
     ...(fullSummary && tokenReady && !fullSummary.locked.isZero()
       ? [
           {
@@ -912,7 +921,7 @@ const StakeRegistry = () => {
       ? [
           {
             label: 'Challengers won',
-            value: `${formatInt(summary.challenges.removed)} of ${formatInt(decided)}`,
+            value: wonOfDecided(summary.challenges.removed, decided),
             title: summary.partial
               ? `Of the challenges decided among the latest ${formatInt(SUMMARY_CAP)} entries`
               : 'Of the challenges the court has decided',

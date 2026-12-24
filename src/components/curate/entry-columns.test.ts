@@ -114,4 +114,29 @@ describe('columnWidths', () => {
     expect(roomy.whole).toBe(true)
     expect(roomy.others[0]).toBe(420)
   })
+
+  it('widens for its longest word too, where there is room for all', () => {
+    const symbols = planColumn(column('Symbol', ItemTypes.TEXT), [
+      ...Array.from({ length: 19 }, () => 'CELO'),
+      'PT-apyUSD-11FEB2027',
+    ])
+    const plain = at(1344).others[1]
+    expect(at(1344, { others: [ADDRESS, symbols] }).others[1]).toBeGreaterThan(
+      plain,
+    )
+    // Not where that would take the width from everything else.
+    expect(sum(at(960, { others: [ADDRESS, symbols] }))).toBeLessThanOrEqual(
+      960,
+    )
+  })
+
+  it('narrows its words a little before the table scrolls sideways', () => {
+    const least = at(500).total
+    const tight = at(least - 40)
+    expect(tight.total).toBeLessThanOrEqual(least - 40)
+    // The status and the address keep theirs.
+    expect(tight.status).toBe(224)
+    expect(tight.others[0]).toBe(ADDRESS.least)
+    expect(at(least - 200).total).toBe(least)
+  })
 })

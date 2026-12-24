@@ -29,9 +29,13 @@ const Toolbar = (props: Props) => (
 )
 
 /** The window as wide or as narrow as the toolbar's phone layout. */
-const narrowWindow = (narrow: boolean) =>
+const narrowWindow = (narrow: boolean) => windowOf(narrow ? 390 : 1100)
+
+const windowOf = (width: number) =>
   vi.stubGlobal('matchMedia', (query: string) => ({
-    matches: narrow && query.includes('max-width: 720px'),
+    matches:
+      Number(/max-width: (\d+)px/.exec(query)?.[1] ?? 9999) >= width &&
+      Number(/min-width: (\d+)px/.exec(query)?.[1] ?? 0) <= width,
     media: query,
     addEventListener: () => {},
     removeEventListener: () => {},
@@ -69,6 +73,32 @@ describe('RegistryToolbar: the order of its controls', () => {
     ])
   })
 
+  it('has the cover and the layout in the row itself where there is room', async () => {
+    windowOf(1440)
+    const onLayoutChange = vi.fn()
+    const onNsfwChange = vi.fn()
+    renderWithProviders(
+      <Toolbar
+        networks={[]}
+        onExport={() => {}}
+        onLayoutChange={onLayoutChange}
+        onNsfwChange={onNsfwChange}
+      />,
+    )
+    expect(screen.queryByRole('button', { name: 'Display' })).toBeNull()
+    const cover = screen.getByRole('switch', { name: 'Hide sensitive content' })
+    expect(cover).not.toBeChecked()
+    await userEvent.click(cover)
+    expect(onNsfwChange).toHaveBeenCalledWith(true)
+    await userEvent.click(
+      within(screen.getByRole('radiogroup', { name: 'Layout' })).getByRole(
+        'radio',
+        { name: 'Cards' },
+      ),
+    )
+    expect(onLayoutChange).toHaveBeenCalledWith('cards')
+  })
+
   it('is the drawn one on a phone, whose export waits in Display', async () => {
     narrowWindow(true)
     renderWithProviders(<Toolbar networks={[]} onExport={() => {}} />)
@@ -91,6 +121,8 @@ describe('RegistryToolbar: the search', () => {
     expect(screen.getByRole('status')).toHaveTextContent('44 found')
     rerender(<Toolbar search="usdc" found={100} foundCapped />)
     expect(screen.getByRole('status')).toHaveTextContent('100+ found')
+    rerender(<Toolbar search="usdc" found={44} total={7475} />)
+    expect(screen.getByRole('status')).toHaveTextContent('44 of 7,475 found')
   })
 
   it('clears in one press, and leaves the reader in the field', async () => {

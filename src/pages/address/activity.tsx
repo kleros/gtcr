@@ -2,6 +2,7 @@ import React from 'react'
 import styled from 'styled-components'
 import { Link, useNavigate } from 'react-router-dom'
 import ChainLogo from 'components/chain-logo'
+import { ListChips } from 'components/curate/list-chips'
 import NetworkLogo, { NetworkName } from 'components/network-logo'
 import {
   EntryPicture,
@@ -602,6 +603,20 @@ const RowsWaiting = ({ count }: { count: number }) => (
 
 /* ---------- The section ---------- */
 
+/** Room for up to this many lists side by side, each with its count. */
+const CHIPS_FROM = '(min-width: 1240px)'
+const CHIPS_MOST = 4
+
+const Lists = styled(ListChips)`
+  --chip-name: 12em;
+  flex: 0 0 auto;
+  flex-wrap: nowrap;
+
+  &[data-many] {
+    --chip-name: 8.5em;
+  }
+`
+
 const NOUNS: Record<'all' | ActionKind, [one: string, many: string]> = {
   all: ['action', 'actions'],
   submission: ['submission', 'submissions'],
@@ -656,6 +671,14 @@ export const ActivitySection = ({
   toolbarRef: React.Ref<HTMLDivElement>
 }) => {
   const phone = useMediaQuery(TOOLBAR_NARROW)
+  const roomy = useMediaQuery(CHIPS_FROM)
+  // Where they fit, the lists stand in the row: where somebody curates is
+  // read without opening a menu.
+  const sideBySide =
+    roomy &&
+    lists.length > 1 &&
+    lists.length <= CHIPS_MOST &&
+    (list === 'all' || lists.some((option) => option.key === list))
   const term = query.trim()
   const total = statuses.reduce(
     (sum, option) => (option.value === 'disputed' ? sum : sum + option.count),
@@ -691,7 +714,16 @@ export const ActivitySection = ({
             menuWidth={270}
           />
         ) : null}
-        {lists.length > 1 || list !== 'all' ? (
+        {sideBySide ? (
+          <Lists
+            data-many={lists.length > 3 || undefined}
+            label="List"
+            lists={lists}
+            total={lists.reduce((sum, option) => sum + option.count, 0)}
+            value={list === 'all' ? undefined : list}
+            onChange={(key) => onList(key ?? 'all')}
+          />
+        ) : lists.length > 1 || list !== 'all' ? (
           <SelectMenu<string>
             label="List"
             value={list}

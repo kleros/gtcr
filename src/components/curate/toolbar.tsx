@@ -91,6 +91,13 @@ const Found = styled.span`
   white-space: nowrap;
 `
 
+/* What it looked through gives way first where the field is short. */
+const Of = styled.span`
+  @media (max-width: 359px) {
+    display: none;
+  }
+`
+
 const Clear = styled.button`
   display: inline-flex;
   flex: 0 0 auto;
@@ -118,6 +125,7 @@ export const ToolbarSearch = ({
   placeholder,
   found,
   foundCapped = false,
+  total,
 }: {
   value: string
   onChange: (value: string) => void
@@ -126,6 +134,8 @@ export const ToolbarSearch = ({
   found?: number
   /** There may be more than were found: "100+". */
   foundCapped?: boolean
+  /** How many it looked through, when that is known: "40 of 7,475". */
+  total?: number
 }) => (
   <Field>
     <CurateIcon name="search" size={16} />
@@ -144,6 +154,9 @@ export const ToolbarSearch = ({
         <>
           {integer.format(found)}
           {foundCapped ? '+' : ''}
+          {total !== undefined && total >= found && (
+            <Of> of {integer.format(total)}</Of>
+          )}
           <VisuallyHidden> found</VisuallyHidden>
         </>
       )}

@@ -113,6 +113,7 @@ export const ListChips = ({
   onChange,
   label,
   className,
+  ...rest
 }: {
   lists: ListChip[]
   /** What "All" counts. */
@@ -125,11 +126,12 @@ export const ListChips = ({
   /** What the group does, for a screen reader. */
   label: string
   className?: string
+  'data-many'?: boolean
 }) => {
   const count = (value: number) =>
     `${integer.format(value)}${capped ? '+' : ''}`
   return (
-    <Chips role="group" aria-label={label} className={className}>
+    <Chips role="group" aria-label={label} className={className} {...rest}>
       <Chip
         type="button"
         aria-pressed={value === undefined}
