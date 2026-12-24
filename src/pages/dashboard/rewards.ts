@@ -131,8 +131,10 @@ export const rewardsTotals = (
 ): RewardsTotals | undefined => {
   if (months.length === 0) return undefined
   const periods = months.map((month) => month.period).sort(byCodeUnit)
-  const { period, chainId, lists } = months.reduce((latest, month) =>
-    byCodeUnit(month.period, latest.period) > 0 ? month : latest,
+  const { period, chainId, lists } = months.reduce(
+    (latest, month) =>
+      byCodeUnit(month.period, latest.period) > 0 ? month : latest,
+    months[0],
   )
   return {
     total: months

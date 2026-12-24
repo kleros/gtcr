@@ -311,7 +311,8 @@ export const useNewSubmitters = (entries?: OpenEntry[]) => {
         ),
     ),
   ]
-    .sort()
+    // One order whatever the queue's, so a refresh asks nothing again.
+    .sort((a, b) => (a < b ? -1 : 1))
     .slice(0, NEWCOMER_ASKED)
   const chainIds = MAINNET_CHAIN_IDS
   const url = subgraphUrl[chainIds[0]]
