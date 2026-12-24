@@ -4,6 +4,7 @@ Kleros Curate is the verification layer for token-curated registries, live submi
 
 Primary entrypoints:
 - Dashboard: https://curate.kleros.io/
+- Review every open request before its challenge period ends: https://curate.kleros.io/review
 - Browse registries by chain, kind and standing: https://curate.kleros.io/browse
 - Guide & Skills: https://curate.kleros.io/guide
 - Agent skill: https://curate.kleros.io/skills/kleros-curate/SKILL.md
