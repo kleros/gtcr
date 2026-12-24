@@ -10,7 +10,7 @@
     "start": "vite",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
-    "typecheck": "tsc --noEmit && tsc --noEmit -p e2e",
+    "typecheck": "tsc --noEmit && tsc --noEmit -p e2e && tsc --noEmit -p netlify",
     "test": "vitest run",
     "test:watch": "vitest",
     "test:coverage": "vitest run --coverage",
@@ -18,9 +18,9 @@
     "test:e2e:record": "E2E_RECORD=1 playwright test -c e2e/playwright.config.ts --workers=1",
     "test:e2e:serve": "node e2e/build.mjs && vite preview --outDir build-e2e --port 4173 --strictPort",
     "test:e2e:report": "playwright show-report e2e/report",
-    "lint": "eslint \"./src/**/*.ts\" \"./src/**/*.tsx\" \"./e2e/**/*.ts\"",
-    "lint:eslint:fix": "eslint \"./src/**/*.ts\" \"./src/**/*.tsx\" \"./e2e/**/*.ts\" --fix",
-    "lint:prettier:fix": "prettier --write \"./src/**/*.ts\" \"./src/**/*.tsx\" \"./e2e/**/*.{ts,mjs}\"",
+    "lint": "eslint \"./src/**/*.ts\" \"./src/**/*.tsx\" \"./e2e/**/*.ts\" \"./netlify/**/*.ts\"",
+    "lint:eslint:fix": "eslint \"./src/**/*.ts\" \"./src/**/*.tsx\" \"./e2e/**/*.ts\" \"./netlify/**/*.ts\" --fix",
+    "lint:prettier:fix": "prettier --write \"./src/**/*.ts\" \"./src/**/*.tsx\" \"./e2e/**/*.{ts,mjs}\" \"./netlify/**/*.ts\"",
     "format": "yarn run lint:eslint:fix && yarn run lint:prettier:fix"
   },
   "dependencies": {
@@ -44,6 +44,7 @@
     "humanize-duration": "^3.33.2",
     "localforage": "^1.10.0",
     "mime": "^3.0.0",
+    "posthog-js": "1.465.1",
     "react": "^18.3.1",
     "react-blockies": "^1.4.1",
     "react-dom": "^18.3.1",
@@ -148,6 +149,9 @@
     "@ethersproject/wallet": "5.8.0",
     "@ethersproject/web": "5.8.0",
     "@ethersproject/wordlists": "5.8.0",
+    "@posthog/browser-common": "0.16.11",
+    "@posthog/core": "1.73.6",
+    "@posthog/types": "1.430.0",
     "vitest/vite": "npm:^6.4.5"
   }
 }
