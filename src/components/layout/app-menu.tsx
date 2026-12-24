@@ -16,7 +16,7 @@ import { SiteSearchButton } from './site-search'
 /*
  * Primary navigation (DESIGN.md, Surfaces and controls): the selector look,
  * a recessed track whose raised thumb slides to the current section.
- * Routes outside the three sections (the guide, a profile) light none. The
+ * Routes outside the sections (the guide, a profile) light none. The
  * search's magnifier comes first in the track, never under the thumb: it
  * opens a dialog, it is not a place.
  */
@@ -96,11 +96,13 @@ const AppMenu = ({ onSearch }: { onSearch: () => void }) => {
   const section =
     pathname === '/'
       ? 'dashboard'
-      : pathname === '/browse' || pathname.startsWith('/tcr/')
-        ? 'browse'
-        : pathname.startsWith('/launch') || pathname.startsWith('/factory')
-          ? 'launch'
-          : null
+      : pathname === '/review'
+        ? 'review'
+        : pathname === '/browse' || pathname.startsWith('/tcr/')
+          ? 'browse'
+          : pathname.startsWith('/launch') || pathname.startsWith('/factory')
+            ? 'launch'
+            : null
 
   const measure = useCallback((instant: boolean) => {
     const current = nav.current?.querySelector<HTMLElement>(
@@ -144,6 +146,9 @@ const AppMenu = ({ onSearch }: { onSearch: () => void }) => {
       <SiteSearchButton place="pill" onClick={onSearch} />
       <NavLink to="/" aria-current={current('dashboard')}>
         Dashboard
+      </NavLink>
+      <NavLink to="/review" aria-current={current('review')}>
+        Review
       </NavLink>
       <NavLink to="/browse" aria-current={current('browse')}>
         Browse

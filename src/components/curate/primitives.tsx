@@ -1857,7 +1857,9 @@ export const SearchField = styled.label`
     box-shadow: 0 0 0 4px var(--color-primary-soft);
   }
 
-  input {
+  /* Twice the class: the global field styles end in !important too, and a
+     type="search" would otherwise draw its own box inside this one. */
+  && input {
     flex: 1;
     min-width: 0;
     border: 0 !important;

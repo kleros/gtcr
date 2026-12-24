@@ -272,7 +272,7 @@ const protocolRegex = /:\/\//
  * browser will really open: the text can say one site and lead to another.
  * A middle click asks too; only a plain left click used to.
  */
-const WarnedLink = ({
+export const WarnedLink = ({
   url,
   children,
 }: {

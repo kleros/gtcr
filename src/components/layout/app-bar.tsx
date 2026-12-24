@@ -336,15 +336,16 @@ const AppBar = () => {
    * Browse is a scoped page: the chip shows and sets its `?chain=` scope, so
    * the bar and the page never disagree. "All chains" (no `chain` param)
    * means Ethereum and Gnosis; Sepolia is a testnet, listed apart and picked
-   * on its own (DESIGN.md, Data rules). The dashboard and a profile set
-   * their scope with their own control, next to the figures it scopes, so
-   * the bar does not repeat it there.
+   * on its own (DESIGN.md, Data rules). The dashboard, the review page and a
+   * profile set their scope with their own control, next to what it scopes,
+   * so the bar does not repeat it there.
    */
   const isDashboard = location.pathname === '/'
+  const isReview = location.pathname === '/review'
   const isProfile = location.pathname.startsWith('/address/')
   const isBrowse = location.pathname === '/browse'
   const isScoped = isBrowse
-  const showChainMenu = !isDashboard && !isProfile
+  const showChainMenu = !isDashboard && !isReview && !isProfile
   const scopeChainIds = useMemo(
     () =>
       new URLSearchParams(location.search)
@@ -470,6 +471,13 @@ const AppBar = () => {
         onClick={() => setMobileMenuOpen(false)}
       >
         Dashboard
+      </MobileMenuLink>
+      <MobileMenuLink
+        to="/review"
+        $active={location.pathname === '/review'}
+        onClick={() => setMobileMenuOpen(false)}
+      >
+        Review
       </MobileMenuLink>
       <MobileMenuLink
         to="/browse"

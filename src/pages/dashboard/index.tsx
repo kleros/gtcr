@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react'
 import styled from 'styled-components'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link } from 'react-router-dom'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import useDocumentHead from 'hooks/use-document-head'
 import useNow from 'hooks/use-now'
@@ -8,10 +8,8 @@ import { ipfsImageUrl } from 'utils/ipfs-parse'
 import { formatAgo } from 'utils/time'
 import { CurateIcon } from 'components/curate/icons'
 import { useLaunchChainId } from 'components/layout/launch-chain'
-import ChainLogo from 'components/chain-logo'
 import {
   ButtonLink,
-  ChainChip,
   HeroStatement,
   Label,
   Page,
@@ -19,19 +17,13 @@ import {
   SkeletonBlock,
   Small,
   Surface,
-  Table,
-  TableScroller,
   VisuallyHidden,
   truncateMiddle,
 } from 'components/curate/primitives'
 import { ActivityWave } from 'components/curate/motion/activity-wave'
 import { LaneBar } from 'components/curate/lane-bar'
-import { Odometer } from 'components/curate/motion/odometer'
-import { AnimatedNumber } from 'components/curate/motion/animated-number'
 import { reveal } from 'components/curate/motion/reveal'
 import RotatingWord from 'components/curate/rotating-word'
-import { VerifiedBadge } from 'components/curate/verified-badge'
-import { KindTag } from 'components/curate/stake-tag'
 import { getNativeCurrency } from 'config/chains'
 import {
   completeChallengeWindows,
@@ -51,14 +43,17 @@ import { useMediaQuery } from 'pages/guide/hooks'
 import { useSavedLoadsReady } from './saved-load'
 import { useUsdPrices } from './use-usd-prices'
 import { readTransit, totalInDollars } from './transit'
-import { LiveBoard, type RulingsView } from './happening-now'
+import {
+  LiveBoard,
+  RULINGS_STEP,
+  firstRulings,
+  type RulingsView,
+} from './board'
+import { Figures } from './figures'
+import { ListsTable } from './lists-table'
 import { useCurateRewards } from './rewards'
-import { OPEN_SECTION_ID } from './open-for-verification'
-import { openPool, useUpForGrabs } from './open-bounty'
 import type { OpenListChip } from './board-rows'
 import { SectionHead, SectionTitle } from './section'
-import { HeroMoney, VerificationRecord } from './bounties'
-import { VerifiedLists } from './verified-lists'
 import { LoadStatePill, loadState } from './live-pill'
 import type {
   DashboardActivity,
@@ -71,10 +66,7 @@ import {
   buildBoard,
   scopeChains,
   chainInfo,
-  entryCount,
   formatUnits,
-  registryHref,
-  newestVerified,
   rulingCard,
   scopedChallengeRecord,
   scopedFigures,
@@ -83,82 +75,30 @@ import {
   scopedWins,
   historySeries,
   curatorsSince,
-  RANGE_LEGEND,
   RANGE_OPTIONS,
   rangeStart,
   type ChartRange,
-  sortRegistries,
   toAmount,
   windowsPending,
   type ChainFilter,
   type DashboardCard,
 } from './view'
-import { Avatar as ListLogo } from 'pages/browse/avatar'
 
 /*
- * Dashboard: a short statement, one strip of live figures over the 30-day
- * wave, then the self-sustaining mechanism, what is happening now — the
- * money anyone can go and claim, then two columns beside each other — the
- * Kleros Verified lists, and the most active registries and curators. Every
- * figure comes from the indexers or the chain.
+ * Dashboard: a short statement and the way in, the page's figures in one row
+ * (figures.tsx), what is happening now (board.tsx), the activity over time
+ * with the curators behind it, and the lists (lists-table.tsx). Every figure
+ * comes from the indexers or the chain, and one that is not whole is left
+ * out rather than shown low.
  *
- * Round 3 set that order and round 4 closed it up. The 30-day chart and the
- * record of how the lists sustain themselves are the two boxes a reader
- * meets first, because they say whether any of this works. Then one section,
- * "Happening now": the figures of what is open for verification
- * (open-for-verification.tsx), and under them the board they belong to — the
- * submissions on one side, the disputes and the rulings on the other
- * (happening-now.tsx). Those figures had a section and a 30px heading of
- * their own until round 4, which read as dropped between two boxes they
- * belong to neither of; they describe the submissions column, so they sit
- * on top of it.
- *
- * Each section that owns a file heads itself and holds its own skeletons
- * (open-for-verification.tsx, happening-now.tsx, bounties.tsx), so no
- * heading waits on a load.
- *
- * Round 4 also gave two of those figures — the bounties challengers have won,
- * and the collateral behind the requests open for verification — what they are
- * worth in dollars, read from a Chainlink feed on each coin's own chain
- * (prices.ts) in a query of its own, never in the load the page saves. Round
- * 5 puts those dollars first: where a feed answers they lead the figure and
- * the exact coin amount sits under them, and where no price can be read the
- * coin amount is the figure, as before. They are the only two on the site
- * that carry a dollar value: a figure somebody is about to sign for keeps its
- * coin alone, and nothing adds dollars across coins (DESIGN.md, Data rules).
- *
- * Round 1, item 7: the "Entries by chain" ring is gone. On several chains
- * it drew two segments whose leader the hero's own Entries figure already
- * implied; on one chain it turned into "Entries by list" and repeated the
- * Most active table's entries column. Nobody could act on either.
+ * The order is what a returning reader comes for: what can be challenged and
+ * what is in court sit in the first screen, the background under them.
  */
 
 const integer = new Intl.NumberFormat('en-US')
 const formatInt = (value: number) => integer.format(Math.round(value))
 const plural = (value: number, one: string, many: string) =>
   `${formatInt(value)} ${value === 1 ? one : many}`
-
-/**
- * Rulings the Disputes box is handed first, and how many more each "show
- * more" adds. Beside the submissions it draws the whole rows that fit the
- * height they set (happening-now.tsx), so it is handed more than ever fit:
- * four fit under three rows in court at 1440, about eight with none. Alone
- * on the board (nothing open) the first page is these too, two to a line.
- */
-const RULINGS_FIRST = 8
-const RULINGS_STEP = 8
-/**
- * With nothing in court, the rulings are the whole right column: a longer
- * first page fills the height the submissions column sets with rows, as far
- * as the scope has rulings to fill it with (happening-now.tsx).
- */
-const RULINGS_FIRST_QUIET = 12
-/**
- * In one column (below 900px) every ruling handed in is drawn, so the first
- * page is the short one it was: 4 under rows in court, 8 with none.
- */
-const RULINGS_FIRST_STACKED = 4
-const RULINGS_FIRST_STACKED_QUIET = 8
 
 const RANGE_WORDS: Record<ChartRange, string> = {
   '30d': 'per day over the last 30 days, today so far included',
@@ -167,12 +107,12 @@ const RANGE_WORDS: Record<ChartRange, string> = {
   '3y': 'per month over the last 3 years, this month so far included',
 }
 
-/** Top curators' window, as their label names it (round 8: the range's). */
-const RANGE_SPAN: Record<ChartRange, string> = {
-  '30d': 'last 30 days',
-  '6m': 'last 6 months',
-  '1y': 'last year',
-  '3y': 'last 3 years',
+/** What one point of the chart counts, over its legend. */
+const RANGE_STEP: Record<ChartRange, string> = {
+  '30d': 'Per day',
+  '6m': 'Per week',
+  '1y': 'Per week',
+  '3y': 'Per month',
 }
 
 /** Curators beside the chart: few, so the panel keeps the chart's height. */
@@ -182,34 +122,30 @@ const TOP_CURATORS = 5
 const mediaUrl = (uri?: string | null): string | null =>
   ipfsImageUrl(uri) ?? null
 
-/* ---------- Hero (YMax composition) ---------- */
+/* ---------- Hero ---------- */
 
 /*
- * Left-aligned since the headline's first line ends in a word that changes
- * (Fortunato, 20 Nov: centred, the whole line slid sideways at each word).
- * The money sits on the right, beside the "earn" it backs; at 820px and
- * under (a portrait tablet, a phone) it moves below the buttons, its two
- * figures side by side. A phone held sideways (844 to 932px) keeps both
- * columns, so the figures stay in view.
+ * The statement on the left, the ways in on the right at its last line: the
+ * page's data starts sooner than with the buttons under it. In one column
+ * they follow the statement.
  */
 const Hero = styled.section`
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  align-items: center;
-  gap: 40px clamp(40px, 6vw, 96px);
-  /* Starts where every page does: Page's own top padding, nothing more. */
-  padding: 0 0 8px;
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 20px 40px;
 
-  @media (max-width: 820px) {
-    grid-template-columns: minmax(0, 1fr);
+  @media (max-width: 1080px) {
+    flex-direction: column;
+    align-items: flex-start;
   }
 `
 
-const HeroMain = styled.div`
+const Say = styled.div`
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: 22px;
+  gap: 14px;
   min-width: 0;
 
   > * {
@@ -217,38 +153,17 @@ const HeroMain = styled.div`
   }
 `
 
-const HeroAside = styled.div`
-  min-width: 0;
-  ${reveal}
-
-  /* Nothing to show (a testnet whose rulings did not load): no column. */
-  &:empty {
-    display: none;
-  }
-
-  /* Wide enough for the figures, never for a long note: a note wraps
-     rather than squeezing the headline. */
-  @media (min-width: 821px) {
-    min-width: 220px;
-    max-width: 300px;
-  }
-`
-
 /*
- * Round 11: the title names both ways in, one per line. Since 20 Nov 2026
- * the first runs through examples of what can be verified (RotatingWord,
- * HERO_WORDS) and rests on "anything"; the accent marks that word and
- * "earn". It is a sentence, not a slogan, so it is set smaller than
- * --fs-hero (84px would wrap it to five lines); the second clause wraps on
- * its own, balanced, on a phone.
+ * The title names both ways in, one per line: the first runs through examples
+ * of what can be verified (RotatingWord, HERO_WORDS) and rests on "anything";
+ * the accent marks that word and "earn". Two lines, because the changing word
+ * would push whatever followed it sideways.
  */
 const Headline = styled(HeroStatement)`
-  max-width: 24ch;
-  font-size: clamp(34px, 3.4vw + 14px, 64px);
-  line-height: 1.02;
+  max-width: 26ch;
+  font-size: clamp(32px, 2.2vw + 20px, 50px);
+  line-height: 1.06;
 
-  /* Each clause on its own line. The first never wraps, so the changing
-     word cannot push the second line down. */
   > [data-line] {
     display: block;
     text-wrap: balance;
@@ -275,37 +190,40 @@ const HERO_WORDS = [
 
 const Lede = styled.p`
   margin: 0;
-  max-width: 54ch;
+  max-width: 62ch;
   color: var(--color-muted);
-  font-size: 18px;
-  line-height: 28px;
-  text-wrap: balance;
+  font-size: 16px;
+  line-height: 25px;
+  text-wrap: pretty;
 `
 
 const Actions = styled.div`
   display: flex;
+  flex: 0 0 auto;
   flex-wrap: wrap;
-  justify-content: flex-start;
   gap: 10px;
-  margin-top: 6px;
+  ${reveal}
+
+  /* A phone has room for the two that start here; the menu has the third. */
+  @media (max-width: 480px) {
+    > [data-launch] {
+      display: none;
+    }
+  }
 `
 
 /*
- * Round 7, on trial ("the top curators could go next to the initial chart
- * … on the right"): the panel holds the figures and the chart, and beside
- * them, behind a hairline, the top four curators over the chart's range,
- * each with an LED bar of their activity against the top curator's, so the
- * panel keeps the chart's height (round 8). Below 900px they stack.
+ * The activity: the chart, and beside it, behind a hairline, the top
+ * curators over the chart's range. Below 900px they stack.
  */
 const Featured = styled(Surface)`
   display: grid;
   grid-template-columns: minmax(0, 1fr) 320px;
-  margin-top: 64px;
-  padding: 28px 28px 20px;
+  padding: 20px 24px 16px;
   ${reveal}
 
   @media (max-width: 1100px) {
-    grid-template-columns: minmax(0, 1fr) 260px;
+    grid-template-columns: minmax(0, 1fr) 290px;
   }
 
   @media (max-width: 900px) {
@@ -354,12 +272,10 @@ const CuratorsAside = styled.section`
 /* A curator's bar, under the address. */
 const CuratorBar = styled.span`
   display: block;
-  margin: 8px 0 6px;
+  margin: 7px 0 5px;
 `
 
-/* The chart's head (round 9): its legend on the left, the range switch on
-   the right (round 7: the chain switch it replaced is hidden; the page is
-   always every mainnet), right above the chart it sets. */
+/* The chart's head: what each point counts, and the two series. */
 const ScopeBar = styled.div`
   display: flex;
   flex-wrap: wrap;
@@ -367,44 +283,6 @@ const ScopeBar = styled.div`
   justify-content: space-between;
   gap: 10px 16px;
   margin-bottom: 8px;
-`
-
-const FeaturedTop = styled.div`
-  display: flex;
-  align-items: flex-end;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 24px 40px;
-  margin-bottom: 20px;
-`
-
-const HeadlineFigure = styled.div`
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-`
-
-const InlineStats = styled.div`
-  display: flex;
-  flex-wrap: wrap;
-  gap: 16px 36px;
-  margin-right: auto;
-  padding-bottom: 6px;
-`
-
-const InlineStat = styled.div`
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-
-  b {
-    color: var(--color-text);
-    font-family: var(--font-figure);
-    font-size: 18px;
-    line-height: 22px;
-    font-weight: 500;
-    font-variant-numeric: tabular-nums;
-  }
 `
 
 const SeriesLegend = styled.ul`
@@ -426,28 +304,8 @@ const SeriesLegend = styled.ul`
     width: 8px;
     height: 8px;
     border-radius: 999px;
-    box-shadow: 0 0 10px currentColor;
   }
 `
-
-const Big = styled.span<{ $hero?: boolean }>`
-  color: var(--color-text);
-  font-family: var(--font-figure);
-  font-size: ${({ $hero }) =>
-    $hero
-      ? 'clamp(48px, 3.6vw + 24px, 80px)'
-      : 'clamp(30px, 1.6vw + 20px, 44px)'};
-  line-height: 0.95;
-  font-weight: 500;
-  letter-spacing: -0.04em;
-  font-variant-numeric: tabular-nums;
-`
-
-/* ---------- Sections ---------- */
-
-/* Most active takes the page's width (round 7 trial: Top curators moved
-   beside the chart). */
-const ActiveFrame = styled(TableScroller)``
 
 /*
  * The curators' rows share what the panel has beyond their own height, each
@@ -463,100 +321,6 @@ const CuratorList = styled.div`
   > a {
     flex: 1 0 auto;
     max-height: 88px;
-  }
-`
-
-/*
- * Phones: identity on the left, Entries and Open on the right in tabular
- * figures; Chain moves under the name and In court gives way, so nothing
- * hides behind a sideways scroll.
- */
-const ActiveTable = styled(Table)`
-  .phone-only {
-    display: none;
-  }
-
-  @media (max-width: 720px) {
-    min-width: 0;
-    table-layout: fixed;
-
-    th:nth-child(2),
-    td:nth-child(2),
-    th:nth-child(5),
-    td:nth-child(5) {
-      display: none;
-    }
-
-    th.num,
-    td.num {
-      width: 76px;
-      padding: 0 12px;
-    }
-
-    th:first-child,
-    td:first-child {
-      padding-right: 4px;
-    }
-
-    .phone-only {
-      display: inline-flex;
-    }
-  }
-`
-
-const RowMeta = styled.span`
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  min-width: 0;
-
-  > span:last-child {
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-`
-
-const RegistryCell = styled.div`
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  min-width: 0;
-`
-
-const NameLine = styled.span`
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  min-width: 0;
-`
-
-const RegistryName = styled(Link)`
-  display: block;
-  min-width: 0;
-  overflow: hidden;
-  color: var(--color-text);
-  font-weight: 500;
-  text-decoration: none;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-
-  &:hover {
-    color: var(--color-primary);
-  }
-`
-
-const SeeAll = styled(Link)`
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  color: var(--color-muted);
-  font-size: var(--fs-small);
-  font-weight: 500;
-  text-decoration: none;
-
-  &:hover {
-    color: var(--color-text);
   }
 `
 
@@ -652,8 +416,17 @@ const withRegistry = (
   lists: Map<string, DashboardRegistry>,
 ): DashboardCard => {
   const registry = lists.get(`${card.chainId}:${card.registryAddress}`)
+  // An entry of a list of lists is itself a list: its title names it.
+  const name = card.entry?.name
+  const itself =
+    name?.value &&
+    lists.get(`${name.chainId ?? card.chainId}:${name.value.toLowerCase()}`)
   return {
     ...card,
+    entry:
+      itself && itself.title
+        ? { ...card.entry, name: { ...name, list: itself.title } }
+        : card.entry,
     registry:
       registry?.title || card.registry || truncateMiddle(card.registryAddress),
     logo: mediaUrl(registry?.logoURI),
@@ -683,16 +456,11 @@ const bountyLabel = (
   return `${formatUnits(amount, coin.decimals)} ${coin.symbol}`
 }
 
-const RegistryLogo = ({ registry }: { registry: DashboardRegistry }) => (
-  <ListLogo uri={registry.logoURI} seed={registry.address} size={34} />
-)
-
 const Dashboard = () => {
   useDocumentHead(
     'Kleros Curate',
     'Browse Kleros Curate lists, follow entries in a challenge window or in court, and earn by challenging entries that break a list policy.',
   )
-  const navigate = useNavigate()
   // Always every mainnet (round 7: "just leave all chain and hide the
   // possibility of browsing per chain for now"). The scopes stay wired
   // through the page, so the chain switch can come back.
@@ -702,8 +470,8 @@ const Dashboard = () => {
   const [range, setRange] = useState<ChartRange>('6m')
   const now = useNow(30_000)
   const launchChain = useLaunchChainId()
-  // The board's one-column width (happening-now.tsx STACKED).
-  const stackedBoard = useMediaQuery('(max-width: 900px)')
+  // Beside the curators the chart takes their height; alone, a phone's.
+  const chartHeight = useMediaQuery('(max-width: 900px)') ? 240 : 336
 
   // Every scope is either the mainnets ("All chains" or one of them) or the
   // Sepolia testnet alone: the testnet is its own load, read only when chosen.
@@ -904,16 +672,8 @@ const Dashboard = () => {
    * since they have no page — and the Disputes tally counts exactly those,
    * so "show more" can always reach the number beside it.
    */
-  const quiet = board.live.length === 0
-  const rulingsFirst = stackedBoard
-    ? quiet
-      ? RULINGS_FIRST_STACKED_QUIET
-      : RULINGS_FIRST_STACKED
-    : quiet
-      ? RULINGS_FIRST_QUIET
-      : RULINGS_FIRST
+  const rulingsFirst = firstRulings(board.live.length)
   const [rulingsShown, setRulingsShown] = useState(rulingsFirst)
-  // Past the first page: the reader asked for more, and the caps come off.
   const rulingsExpanded = rulingsShown > rulingsFirst
   useEffect(() => setRulingsShown(rulingsFirst), [chain, rulingsFirst])
   const rulingRows = useMemo(
@@ -969,26 +729,16 @@ const Dashboard = () => {
     total: rulingRows.length,
     capped: chains.some((chainId) => data?.rulingsCapped?.[chainId]),
     partial: !!data && chains.some((chainId) => !data.rulings?.[chainId]),
-    // Until expanded, "show more" stays available: the column may draw fewer
-    // rows than it was handed, and expanding draws every one of them.
     onMore:
-      !rulingsExpanded || rulingsShown < rulingRows.length
+      rulingsShown < rulingRows.length
         ? () => setRulingsShown((shown) => shown + RULINGS_STEP)
         : undefined,
     onFewer: rulingsExpanded ? () => setRulingsShown(rulingsFirst) : undefined,
   }
 
-  /** The Kleros Verified lists in scope, newest to earn the badge first. */
-  const verifiedLists = useMemo(() => newestVerified(scoped), [scoped])
-
   const series = useMemo(
     () => (data ? scopedSeries(data, chains) : []),
     [data, chains],
-  )
-
-  const topRegistries = useMemo(
-    () => sortRegistries(scoped, 'activity').slice(0, 8),
-    [scoped],
   )
 
   /*
@@ -1107,43 +857,22 @@ const Dashboard = () => {
       ? `Updated ${formatAgo(Math.floor(data.generatedAt / 1000), now)}`
       : undefined
 
-  /*
-   * The hero's third figure, "Up for grabs now" (open-bounty.ts): the
-   * collateral behind the requests open now, in dollars, drawn only from a
-   * whole pool. A chain that did not answer, or whose lists did not load,
-   * leaves it out; so do windows that a second read could not place either.
-   */
-  const windowsFailed =
-    windowsMissing && windowsRetry.isFetched && !windowsRetry.isFetching
-  const liveLoad = !!data && isLiveLoad(data.generatedAt, now)
-  const pool = useMemo(
+  const reviewHref = '/review'
+  // The page's way in: the queue when there is one, the lists otherwise.
+  const openNow = figures?.windowsKnown ? figures.inWindow : undefined
+  // The lists' own column says what the board says: what can be challenged.
+  const openCounts = useMemo(
     () =>
-      openPool({
-        deposits: figures?.inWindowDeposits,
-        live: liveLoad,
-        refreshFailed: query.isError,
-        windowsKnown: !!figures?.windowsKnown,
-        windowsFailed,
-        capped: !!figures?.unchallengedCapped,
-        partial: partialChains.length > 0 || listsMissing.length > 0,
-        prices: usdPrices,
-      }),
-    [
-      figures,
-      liveLoad,
-      query.isError,
-      windowsFailed,
-      partialChains.length,
-      listsMissing.length,
-      usdPrices,
-    ],
+      openNow === undefined
+        ? undefined
+        : new Map(board.openLists.map((list) => [list.key, list.count])),
+    [openNow, board.openLists],
   )
-  const grabs = useUpForGrabs(pool)
 
   return (
     <Page>
       <Hero>
-        <HeroMain>
+        <Say>
           <LoadStatePill
             style={{ ['--i' as string]: 0 }}
             state={pillState}
@@ -1172,68 +901,81 @@ const Dashboard = () => {
             they get verified, or they get the bounty if they spot wrong
             entries.
           </Lede>
-          <Actions style={{ ['--i' as string]: 3 }}>
+        </Say>
+        <Actions style={{ ['--i' as string]: 3 }}>
+          {openNow === 0 ? (
             <ButtonLink to={browseHref()} $variant="primary">
               Explore lists
             </ButtonLink>
-            <ButtonLink to={`/launch/${launchChain}`} $variant="secondary">
-              Launch a list
-            </ButtonLink>
-          </Actions>
-        </HeroMain>
-        <HeroAside style={{ ['--i' as string]: 4 }}>
-          <HeroMoney
-            record={record}
-            prices={usdPrices}
-            pricesSettled={pricesSettled}
-            transit={transit.data?.usd}
-            transitFailed={testnetScope || transit.isError}
-            grabs={grabs}
-            grabsHref={`#${OPEN_SECTION_ID}`}
-          />
-        </HeroAside>
+          ) : (
+            <>
+              <ButtonLink to={reviewHref} $variant="primary">
+                Review open entries
+              </ButtonLink>
+              <ButtonLink to={browseHref()} $variant="secondary">
+                Explore lists
+              </ButtonLink>
+            </>
+          )}
+          <ButtonLink
+            data-launch=""
+            to={`/launch/${launchChain}`}
+            $variant="secondary"
+          >
+            Launch a list
+          </ButtonLink>
+        </Actions>
       </Hero>
 
+      <Figures
+        figures={figures}
+        unknown={figuresUnknown}
+        record={record}
+        prices={usdPrices}
+        pricesSettled={pricesSettled}
+        transit={transit.data}
+        transitFailed={testnetScope || transit.isError}
+        verifiedHref={browseHref('trust=verified')}
+        reviewHref={reviewHref}
+      />
+
+      <LiveBoard
+        open={board.open}
+        openLists={board.openLists}
+        live={board.live}
+        rulings={rulings}
+        figures={figures}
+        periods={data?.challengePeriods}
+        checking={checkingWindows}
+        now={now}
+        unloaded={partialNames || undefined}
+        stakeHref={stakeHref}
+        rewards={rewards}
+        reviewHref={reviewHref}
+      />
+
+      <SectionHead>
+        <SectionTitle>Activity</SectionTitle>
+        <SegmentedControl<ChartRange>
+          ariaLabel="Activity range"
+          size="sm"
+          value={range}
+          onChange={setRange}
+          options={RANGE_OPTIONS}
+        />
+      </SectionHead>
       <Featured
         $padding="none"
-        aria-label="Live figures"
+        aria-label="Activity over time"
         style={{ ['--i' as string]: 4 }}
       >
         <FeaturedMain>
-          <FeaturedTop>
-            <HeadlineFigure>
-              <Label $tone="faint">Entries</Label>
-              <Big $hero>
-                <Odometer
-                  loading={loading}
-                  value={figuresUnknown ? undefined : figures?.entries}
-                />
-              </Big>
-            </HeadlineFigure>
-            <InlineStats>
-              {[
-                { label: 'Lists', value: figures?.registries },
-                { label: 'Open requests', value: figures?.requestsOpen },
-                { label: 'In court now', value: figures?.inCourt },
-              ].map((figure) => (
-                <InlineStat key={figure.label}>
-                  <Label $tone="faint">{figure.label}</Label>
-                  <b>
-                    <AnimatedNumber
-                      loading={loading}
-                      value={figuresUnknown ? undefined : figure.value}
-                    />
-                  </b>
-                </InlineStat>
-              ))}
-            </InlineStats>
-          </FeaturedTop>
           {/* The chart's own head: what it counts, and the range that sets
               it (and Top curators beside it). */}
           <ScopeBar>
             <SeriesLegend aria-label="Chart series">
               <li>
-                <Label $tone="faint">{RANGE_LEGEND[range]}</Label>
+                <Label $tone="faint">{RANGE_STEP[range]}</Label>
               </li>
               <li style={{ color: 'var(--color-primary)' }}>
                 <i style={{ background: 'var(--color-primary)' }} aria-hidden />
@@ -1247,19 +989,12 @@ const Dashboard = () => {
                 <span style={{ color: 'var(--color-muted)' }}>Challenges</span>
               </li>
             </SeriesLegend>
-            <SegmentedControl<ChartRange>
-              ariaLabel="Chart range"
-              size="sm"
-              value={range}
-              onChange={setRange}
-              options={RANGE_OPTIONS}
-            />
           </ScopeBar>
           {loading || !chart ? (
             history.isError && range !== '30d' ? (
               <ChartEmpty>The history did not load</ChartEmpty>
             ) : (
-              <SkeletonBlock $height="240px" />
+              <SkeletonBlock $height={`${chartHeight}px`} />
             )
           ) : chartRequests + chartChallenges === 0 ? (
             <ChartEmpty>
@@ -1270,7 +1005,7 @@ const Dashboard = () => {
           ) : (
             <ActivityWave
               key={`${chains.join('-')}-${range}`}
-              height={240}
+              height={chartHeight}
               labels={chartLabels}
               up={chart.up}
               down={chart.down}
@@ -1297,13 +1032,13 @@ const Dashboard = () => {
         </FeaturedMain>
         <CuratorsAside aria-label="Top curators">
           <CuratorsHead>
-            <Label $tone="faint">Top curators · {RANGE_SPAN[range]}</Label>
+            <Label $tone="faint">Top curators</Label>
             {!loading && curators.length > 0 && (
               <Label
                 $tone="faint"
                 title="Bounties won: challenges the court ruled for them, all time"
               >
-                Won · all time
+                Bounties won
               </Label>
             )}
           </CuratorsHead>
@@ -1364,145 +1099,13 @@ const Dashboard = () => {
         </CuratorsAside>
       </Featured>
 
-      {/*
-        The second box, directly under the chart: whether any of this works
-        at all, all time, under its own heading. It used to share "Happening
-        now" with the live disputes while its own label read "All time".
-      */}
-      <VerificationRecord
-        record={record}
-        /*
-         * Every entry ever curated, against challenges all time: the
-         * retired Classic lists count here, where the figures are
-         * the protocol's history, and not in the hero strip above, which is
-         * labelled live and stands beside a count of the lists Browse can
-         * open. A chain whose lists did not load, or a Classic read that
-         * came back a full page, leaves the comparison off rather than low.
-         */
-        entries={
-          figuresUnknown || figures?.classicCapped
-            ? undefined
-            : figures?.entriesAllTime
-        }
-      />
-
-      {/*
-        No "Happening now" heading (Fortunato, after round 19): the section
-        is titled by what is open for verification, left-aligned like Most
-        active since 26 Nov 2026, over the board whose Submissions panel
-        carries the count, the collateral and the lists as chips. The board
-        draws its heading from the first paint, and none when nothing is open
-        (its 80px opening stays).
-      */}
-      <LiveBoard
-        open={board.open}
-        openLists={board.openLists}
-        live={board.live}
-        rulings={rulings}
-        figures={figures}
-        prices={usdPrices}
-        pricesSettled={pricesSettled}
-        checking={checkingWindows}
-        now={now}
-        unloaded={partialNames || undefined}
-        stakeHref={stakeHref}
-        rewards={rewards}
-      />
-
-      <VerifiedLists
-        lists={verifiedLists}
+      <ListsTable
+        lists={scoped}
+        open={openCounts}
         loading={loading}
-        browseHref={browseHref('trust=verified')}
-        scopeKey={chains.join('-')}
-        failed={partialChains.length > 0}
+        browseHref={browseHref}
+        missing={figuresUnknown ? missingNames : undefined}
       />
-
-      <SectionHead>
-        <SectionTitle>Most active</SectionTitle>
-        <SeeAll to={browseHref('trust=all&sort=activity')}>
-          All lists <CurateIcon name="submit" size={13} />
-        </SeeAll>
-      </SectionHead>
-      {loading ? (
-        <SkeletonBlock $height="420px" />
-      ) : (
-        <ActiveFrame>
-          <ActiveTable>
-            <thead>
-              <tr>
-                <th>List</th>
-                <th>Chain</th>
-                <th className="num">Entries</th>
-                <th className="num">Open</th>
-                <th className="num">In court</th>
-              </tr>
-            </thead>
-            <tbody>
-              {topRegistries.map((registry) => (
-                <tr
-                  key={registry.id}
-                  data-href={registryHref(registry)}
-                  onClick={(event) => {
-                    // A click on the name is its link's alone (Cmd or
-                    // Ctrl+click opens a tab): the row does not navigate too.
-                    if ((event.target as HTMLElement).closest('a, button'))
-                      return
-                    navigate(registryHref(registry))
-                  }}
-                >
-                  <td>
-                    <RegistryCell>
-                      <RegistryLogo registry={registry} />
-                      <div style={{ minWidth: 0 }}>
-                        <NameLine>
-                          <RegistryName
-                            to={registryHref(registry)}
-                            title={registry.title}
-                          >
-                            {registry.title}
-                          </RegistryName>
-                          {registry.trustStatus === 'verified' && (
-                            <VerifiedBadge size={16} />
-                          )}
-                          <KindTag kind={registry.kind} />
-                        </NameLine>
-                        <RowMeta>
-                          <span
-                            className="phone-only"
-                            title={chainInfo(registry.chainId)?.name}
-                          >
-                            <ChainLogo chainId={registry.chainId} size={14} />
-                            <VisuallyHidden>
-                              {chainInfo(registry.chainId)?.name}
-                            </VisuallyHidden>
-                          </span>
-                        </RowMeta>
-                      </div>
-                    </RegistryCell>
-                  </td>
-                  <td>
-                    <ChainChip chainId={registry.chainId} size="sm" />
-                  </td>
-                  <td className="num">{formatInt(entryCount(registry))}</td>
-                  <td className="num">
-                    {registry.kind === 'permanent'
-                      ? '—'
-                      : formatInt(registry.pendingCount)}
-                  </td>
-                  <td className="num">{formatInt(registry.disputeCount)}</td>
-                </tr>
-              ))}
-              {figuresUnknown && (
-                <tr>
-                  <td colSpan={5}>
-                    <Small $muted>{missingNames} lists did not load</Small>
-                  </td>
-                </tr>
-              )}
-            </tbody>
-          </ActiveTable>
-        </ActiveFrame>
-      )}
     </Page>
   )
 }

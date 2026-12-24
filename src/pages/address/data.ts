@@ -259,7 +259,7 @@ export interface GovernedRegistry extends DashboardRegistry {
  * kind alone, so the dot only claims what the data knows.
  */
 
-export interface ProfileActivity extends DashboardActivity {
+export interface ProfileActivity extends Omit<DashboardActivity, 'entry'> {
   /** Standard (including requests) or Stake: which indexer holds the entry. */
   registryKind?: RegistryKind
   /** The entry's name, once its fields are read; absent when they were not. */

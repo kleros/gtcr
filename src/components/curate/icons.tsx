@@ -7,6 +7,7 @@ type IconProps = React.SVGProps<SVGSVGElement> & {
 
 export type CurateIconName =
   | 'activity'
+  | 'arrow'
   | 'bounty'
   | 'chain'
   | 'challenge'
@@ -63,6 +64,13 @@ const StrokeIcon = ({ size = 20, title, children, ...props }: IconProps) => (
 )
 
 const icons: Record<CurateIconName, (props: IconProps) => JSX.Element> = {
+  /** Goes on to another page of the app; "external" leaves it. */
+  arrow: (props) => (
+    <StrokeIcon {...props}>
+      <path d="M4.5 12h15" />
+      <path d="m13.5 6 6 6-6 6" />
+    </StrokeIcon>
+  ),
   activity: (props) => (
     <StrokeIcon {...props}>
       <path d="M4 14.5h3.2l2-7 4.2 10.5 2-5.2H20" />

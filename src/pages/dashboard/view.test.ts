@@ -775,11 +775,11 @@ describe('rulingCard', () => {
   const NOW = 100_000
 
   it.each([
-    ['registered', 'Registered by ruling', 'registered'],
-    ['kept', 'Kept by ruling', 'registered'],
-    ['rejected', 'Rejected by ruling', 'off'],
-    ['removed', 'Removed by ruling', 'off'],
-    ['no-ruling', 'Court refused to rule', 'neutral'],
+    ['registered', 'Registered', 'registered'],
+    ['kept', 'Kept', 'registered'],
+    ['rejected', 'Rejected', 'off'],
+    ['removed', 'Removed', 'off'],
+    ['no-ruling', 'Refused to rule', 'neutral'],
   ] as const)('labels a %s ruling “%s”', (outcome, detail, tone) => {
     expect(rulingCard(ruling({ outcome }), NOW)).toMatchObject({ detail, tone })
   })
@@ -797,14 +797,14 @@ describe('rulingCard', () => {
       NOW,
       activity({
         registryTitle: 'Tokens',
-        previewProps: [{ label: 'Name', value: 'Kleros' }],
+        entry: { name: { text: 'Kleros' } },
         actor: '0xc1',
       }),
       '30 xDAI',
     )
     expect(card).toMatchObject({
       registry: 'Tokens',
-      identifiers: [{ label: 'Name', value: 'Kleros' }],
+      entry: { name: { text: 'Kleros' } },
       actor: '0xc1',
       bounty: '30 xDAI',
       when: 'decided 3h ago',

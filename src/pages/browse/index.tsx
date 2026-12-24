@@ -6,7 +6,7 @@ import useDocumentHead from 'hooks/use-document-head'
 import useNow from 'hooks/use-now'
 import useStoredLayout from 'hooks/use-stored-layout'
 import { formatAbsolute, formatAgo } from 'utils/time'
-import { parseRichAddress } from 'utils/rich-address'
+import type { EntryLine } from 'utils/entry-name'
 import ChainLogo from 'components/chain-logo'
 import { NETWORKS } from 'config/networks'
 import { countsAsVerifiedList } from 'components/curate/verified-rule'
@@ -1079,26 +1079,14 @@ const FeedDot = styled(StatusDot)`
   box-shadow: 0 0 0 2.5px var(--color-surface);
 `
 
-/** A bare address or transaction hash, set in mono and shortened. */
-const HEX_ID = /^0x(?:[0-9a-f]{40}|[0-9a-f]{64})$/i
-
-/**
- * The item's first field; CAIP-10 values read as "0x94bA…8a2f · Robinhood
- * Chain", bare addresses as "0x4790…a1B2".
- */
-const Identifier = ({ label, value }: { label: string; value: string }) => {
-  const rich = parseRichAddress(value)
+/** What names the entry; an address in mono, with its network after it. */
+const Identifier = ({ entry }: { entry: EntryLine }) => {
+  if (!entry.name) return null
+  const { text, address, network } = entry.name
   return (
-    <em title={`${label}: ${value}`}>
-      {rich ? (
-        <>
-          <code>{truncateMiddle(rich.address)}</code> · {rich.reference.name}
-        </>
-      ) : HEX_ID.test(value.trim()) ? (
-        <code>{truncateMiddle(value.trim())}</code>
-      ) : (
-        value
-      )}
+    <em title={entry.fields?.join('\n')}>
+      {address ? <code>{text}</code> : text}
+      {network && ` · ${network}`}
     </em>
   )
 }
@@ -2328,11 +2316,8 @@ const BrowsePage = () => {
                         </FeedThumb>
                         <span style={{ minWidth: 0 }}>
                           <strong>{activity.status}</strong>
-                          {activity.previewProps?.[0]?.value && (
-                            <Identifier
-                              label={activity.previewProps[0].label}
-                              value={activity.previewProps[0].value}
-                            />
+                          {activity.entry?.name && (
+                            <Identifier entry={activity.entry} />
                           )}
                           <FeedFoot>
                             <ListName

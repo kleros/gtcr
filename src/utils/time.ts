@@ -53,19 +53,12 @@ export const formatAgo = (timestamp: number, now?: number): string => {
   return `${formatDuration(delta)} ago`
 }
 
-const absoluteFormatter = new Intl.DateTimeFormat('en-GB', {
-  day: 'numeric',
-  month: 'short',
-  year: 'numeric',
+const timeFormatter = new Intl.DateTimeFormat('en-GB', {
   hour: '2-digit',
   minute: '2-digit',
   timeZone: 'UTC',
-  hour12: false,
+  hourCycle: 'h23',
 })
-
-/** "22 Oct 2026, 08:30 UTC" */
-export const formatAbsolute = (timestamp: number): string =>
-  `${absoluteFormatter.format(new Date(timestamp * 1000))} UTC`
 
 const dateFormatter = new Intl.DateTimeFormat('en-GB', {
   day: 'numeric',
@@ -77,6 +70,13 @@ const dateFormatter = new Intl.DateTimeFormat('en-GB', {
 /** "22 Oct 2026" */
 export const formatDate = (timestamp: number): string =>
   dateFormatter.format(new Date(timestamp * 1000))
+
+/**
+ * "22 Oct 2026, 08:30 UTC". The two halves are joined here: asked for both at
+ * once, Safari writes "22 Oct 2026 at 08:30".
+ */
+export const formatAbsolute = (timestamp: number): string =>
+  `${formatDate(timestamp)}, ${timeFormatter.format(new Date(timestamp * 1000))} UTC`
 
 /** Share of a window elapsed, clamped to [0, 1]. */
 export const windowProgress = (

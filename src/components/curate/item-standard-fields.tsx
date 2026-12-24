@@ -1,13 +1,14 @@
 import React from 'react'
 import styled from 'styled-components'
 import { ItemTypes } from '@kleros/gtcr-encoder'
-import DisplaySelector from 'components/display-selector'
+import DisplaySelector, { WarnedLink } from 'components/display-selector'
 import useUrlChainId from 'hooks/use-url-chain-id'
 import { getAddressPage } from 'utils/network-utils'
 import { displayableValue } from 'utils/display-value'
 import { V2FieldDisplay, type V2Field } from './v2'
 import { Data, Small, truncateMiddle } from './primitives'
 import { ChromeAddress } from './chrome-address'
+import { CurateIcon } from './icons'
 
 /*
  * A person on a Standard entry (the hero's By and Challenged by, and the
@@ -155,6 +156,38 @@ const ValueWrap = styled.span<{ $mono?: boolean }>`
   }
 `
 
+/** "app.uniswap.org", "https://kleros.io/curate": a site, and nothing else. */
+const SITE =
+  /^(?:https?:\/\/)?(?:[a-z\d](?:[a-z\d-]{0,61}[a-z\d])?\.)+[a-z]{2,24}(?:[/?#]\S*)?$/i
+const SITE_LABEL = /\b(domain|website|site|url|link)s?\b/i
+
+/**
+ * The site a plain text column holds, when its name says it holds one:
+ * lists often ask for a domain as text. Checking an entry starts with
+ * opening it, so its row links there, behind the same warning as a link
+ * column.
+ */
+export const siteOf = (field: EntryField): string | undefined => {
+  if (!isPlainTextField(field) || !SITE_LABEL.test(field.label ?? ''))
+    return undefined
+  const value = displayableValue(field.value)
+  const text = typeof value === 'string' ? value.trim() : ''
+  if (!SITE.test(text)) return undefined
+  return /^https?:/i.test(text) ? text : `https://${text}`
+}
+
+const RowValue = ({ field }: { field: EntryField }) => {
+  const site = siteOf(field)
+  return site ? (
+    <WarnedLink url={site}>
+      {String(field.value).trim()}
+      <CurateIcon name="external" size={12} />
+    </WarnedLink>
+  ) : (
+    <FieldValue field={field} detailed />
+  )
+}
+
 export const FieldList = styled.dl`
   display: flex;
   flex-direction: column;
@@ -187,8 +220,11 @@ export const FieldRow = styled.div`
     pointer-events: none;
   }
 
-  &:hover {
-    background: var(--color-raised);
+  /* A finger leaves the fill behind on the row it tapped. */
+  @media (hover: hover) {
+    &:hover {
+      background: var(--color-raised);
+    }
   }
 
   dt {
@@ -239,7 +275,7 @@ export const EntryFields = ({
           {field.label || `Field ${index + 1}`}
         </dt>
         <dd>
-          <FieldValue field={field} detailed />
+          <RowValue field={field} />
         </dd>
       </FieldRow>
     ))}

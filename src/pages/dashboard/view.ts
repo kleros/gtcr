@@ -2,6 +2,7 @@ import { NETWORKS_INFO } from 'config/networks'
 import { getNativeCurrency } from 'config/chains'
 import type { StatusTone } from 'components/curate/primitives'
 import { formatAgo } from 'utils/time'
+import type { EntryLine } from 'utils/entry-name'
 import { countsAsVerifiedList } from 'components/curate/verified-rule'
 import type {
   DashboardActivity,
@@ -479,12 +480,13 @@ export const newestVerified = (
         a.title.localeCompare(b.title),
     )
 
+/** What the court did, in a list already headed "rulings". */
 const RULING_LABEL: Record<RulingRow['outcome'], string> = {
-  registered: 'Registered by ruling',
-  rejected: 'Rejected by ruling',
-  removed: 'Removed by ruling',
-  kept: 'Kept by ruling',
-  'no-ruling': 'Court refused to rule',
+  registered: 'Registered',
+  rejected: 'Rejected',
+  removed: 'Removed',
+  kept: 'Kept',
+  'no-ruling': 'Refused to rule',
 }
 
 /**
@@ -503,7 +505,7 @@ export const rulingCard = (
     : `/tcr/${row.chainId}/${row.registry}`,
   registry: card?.registryTitle ?? '',
   registryAddress: row.registry,
-  identifiers: card?.previewProps ?? [],
+  entry: card?.entry,
   chainId: row.chainId,
   actor: card?.actor,
   when: `decided ${formatAgoLong(row.resolvedAt, now)}`,
@@ -585,7 +587,8 @@ export interface DashboardCard {
   registry: string
   /** List address (lowercase), to tell lists apart. */
   registryAddress: string
-  identifiers: { label: string; value: string }[]
+  /** What names the entry; absent while its fields are not read. */
+  entry?: EntryLine
   chainId: number
   actor?: string
   /**
@@ -664,7 +667,7 @@ const toCard = (
   href: activity.href,
   registry: activity.registryTitle,
   registryAddress: activity.registryAddress,
-  identifiers: activity.previewProps ?? [],
+  entry: activity.entry,
   chainId: activity.chainId,
   actor: activity.actor,
   parties: [activity.actor, activity.secondaryActor].filter(

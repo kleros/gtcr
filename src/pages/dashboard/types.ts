@@ -1,3 +1,5 @@
+import type { EntryLine } from 'utils/entry-name'
+
 export type RegistryKind = 'standard' | 'permanent'
 /**
  * What a ruling was issued on. The two kinds of list the app shows, plus
@@ -47,7 +49,8 @@ export interface DashboardActivity {
   registryAddress: string
   registryTitle: string
   itemID?: string
-  previewProps?: { label: string; value: string }[]
+  /** What names the entry, the address it is about and its logo. */
+  entry?: EntryLine
   /**
    * The request's two sides, lowercase. `actor` is who acted: the
    * requester (Standard), the submitter or, on a Stake challenge, the

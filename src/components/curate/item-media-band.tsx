@@ -40,10 +40,17 @@ import { hasValue, isImageField, type EntryField } from './item-standard-fields'
 
 /**
  * The shapes a picture can take: inside the band, under the hero's clock
- * (`rail`), or opening the full details (`lead`, as wide as the room the
- * details give it).
+ * (`rail`), opening the full details (`lead`, as wide as the room the
+ * details give it), or as the thing to look at (`proof`, the review page).
  */
-export type PlateLayout = 'one' | 'few' | 'many' | 'rail' | 'lead' | 'thumb'
+export type PlateLayout =
+  | 'one'
+  | 'few'
+  | 'many'
+  | 'rail'
+  | 'lead'
+  | 'thumb'
+  | 'proof'
 
 /* The width at which the hero stacks into one column, set in the pages. */
 const HERO_STACKED = '(max-width: 1000px)'
@@ -132,7 +139,7 @@ const Plate = styled.figure<{ $layout: PlateLayout }>`
   `}
 
   ${({ $layout }) =>
-    ($layout === 'lead' || $layout === 'thumb') &&
+    ($layout === 'lead' || $layout === 'thumb' || $layout === 'proof') &&
     `
     width: 100%;
   `}
@@ -163,7 +170,9 @@ const plateHeight = css<{ $layout: PlateLayout }>`
         ? '168px'
         : $layout === 'thumb'
           ? '96px'
-          : '150px'};
+          : $layout === 'proof'
+            ? 'clamp(200px, 34vw, 420px)'
+            : '150px'};
 
   ${({ $layout }) =>
     $layout === 'rail' &&

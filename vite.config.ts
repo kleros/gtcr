@@ -136,6 +136,7 @@ const requireEsmBuilds = (): Plugin => ({
 
 const ROUTE_PRELOADS: { pattern: string; pages: string[] }[] = [
   { pattern: '^/$', pages: ['src/pages/dashboard/index.tsx'] },
+  { pattern: '^/review/?$', pages: ['src/pages/review/index.tsx'] },
   { pattern: '^/browse/?$', pages: ['src/pages/browse/index.tsx'] },
   { pattern: '^/address/[^/]+/?$', pages: ['src/pages/address/index.tsx'] },
   { pattern: '^/guide/?$', pages: ['src/pages/guide/index.tsx'] },

@@ -1,5 +1,6 @@
 import { gql } from 'graphql-request'
 import type { QueryFunctionContext } from '@tanstack/react-query'
+import { describeEntry, oneLine } from 'utils/entry-name'
 import { request } from 'utils/indexer-request'
 import { NETWORKS } from 'config/networks'
 import { subgraphUrl, subgraphUrlPermanent } from 'config/tcr-addresses'
@@ -139,6 +140,7 @@ const STANDARD_ITEM_PREVIEW = `
       label
       value
       isIdentifier
+      itemType
     }
   }
 `
@@ -430,6 +432,7 @@ const PERMANENT_CHALLENGE_CARDS_QUERY = gql`
             label
             value
             isIdentifier
+            type
           }
         }
         registry {
@@ -472,6 +475,7 @@ const PERMANENT_DASHBOARD_QUERY = gql`
             label
             value
             isIdentifier
+            type
           }
         }
         registry {
@@ -493,6 +497,7 @@ const PERMANENT_DASHBOARD_QUERY = gql`
             label
             value
             isIdentifier
+            type
           }
         }
         registry {
@@ -519,6 +524,7 @@ const PERMANENT_DASHBOARD_QUERY = gql`
             label
             value
             isIdentifier
+            type
           }
         }
         registry {
@@ -545,6 +551,7 @@ const PERMANENT_DASHBOARD_QUERY = gql`
             label
             value
             isIdentifier
+            type
           }
         }
         registry {
@@ -784,46 +791,30 @@ export const buildActivityHref = (
     : `/tcr/${chainId}/${registryAddress}`
 
 /*
- * A preview value longer than a row can show is cut, which keeps the saved
- * load small. A bare hex value is the exception, up to a 64-byte key (130
- * characters with its 0x): the row shortens it from both ends, like an
- * address (board-rows.tsx, readableIdentifier), and that needs its real
- * tail. Cut here, a 48-byte BLS key reached the row ending in "..." and was
- * printed raw and clipped at its end, the one identifier on the board that
- * did not read like the others.
+ * A value longer than a row can show is cut, which keeps the saved load
+ * small. An address, a hash, a link or a file's path is kept whole: cut, it
+ * would be another value.
  */
-const WHOLE_HEX = /^(0x)?[0-9a-f]{1,128}$/i
+const LONGEST_VALUE = 120
 
-const cleanPreviewValue = (value: unknown): string => {
-  const text = String(value ?? '').trim()
-  if (!text) return ''
-  if (text.startsWith('/ipfs/') || text.startsWith('ipfs://'))
-    return 'IPFS file'
-  if (text.length > 92 && !WHOLE_HEX.test(text))
-    return `${text.slice(0, 89)}...`
-  return text
+const entryValue = (value: unknown): string => {
+  const text = oneLine(value == null ? '' : String(value))
+  return text.length > LONGEST_VALUE && /\s/.test(text)
+    ? `${text.slice(0, LONGEST_VALUE - 1)}…`
+    : text
 }
 
-/**
- * The two fields that name an entry: its identifiers first (the indexer
- * returns the fields sorted by label, so a list's "Address" would otherwise
- * name it before its "Name"), and a bare IPFS file only when nothing else
- * has a value. The sort is stable, so the label order breaks ties.
- */
-const previewProps = (props?: any[]): { label: string; value: string }[] => {
-  const rank = (prop: { value: string; identifier: boolean }) =>
-    (prop.identifier ? 0 : 2) + (prop.value === 'IPFS file' ? 1 : 0)
-  return (props ?? [])
-    .map((prop) => ({
-      label: String(prop?.label || 'Field'),
-      value: cleanPreviewValue(prop?.value),
+/** What a card says of its entry, from the fields either indexer returned. */
+const entryOf = (props?: any[] | null): DashboardActivity['entry'] =>
+  describeEntry(
+    (props ?? []).map((prop) => ({
+      label: oneLine(prop?.label),
+      value: entryValue(prop?.value),
+      // The Curate indexer's name for the column's type, then the subgraphs'.
+      type: String(prop?.itemType ?? prop?.type ?? ''),
       identifier: Boolean(prop?.isIdentifier),
-    }))
-    .filter((prop) => prop.value)
-    .sort((a, b) => rank(a) - rank(b))
-    .slice(0, 2)
-    .map(({ label, value }) => ({ label, value }))
-}
+    })),
+  )
 
 /**
  * Court outcome of a resolved dispute. Ruling Accept favors the requester,
@@ -882,7 +873,7 @@ const requestToActivity = (
       kindHint,
     ),
     itemID,
-    previewProps: previewProps(requestEntity.item?.props),
+    entry: entryOf(requestEntity.item?.props),
     actor: normalizeAddress(requestEntity.requester),
     secondaryActor: normalizeAddress(requestEntity.challenger),
     kind: outcome
@@ -927,7 +918,7 @@ const permanentSubmissionToActivity = (
     registryTitle:
       registry?.title || registryTitle(registryAddress, null, 'permanent'),
     itemID: submission.item?.itemID,
-    previewProps: previewProps(submission.item?.metadata?.props),
+    entry: entryOf(submission.item?.metadata?.props),
     actor: normalizeAddress(submission.submitter),
     kind: 'submission',
     status: 'Stake submission',
@@ -962,7 +953,7 @@ const permanentChallengeToActivity = (
     registryTitle:
       registry?.title || registryTitle(registryAddress, null, 'permanent'),
     itemID: challenge.item?.itemID,
-    previewProps: previewProps(challenge.item?.metadata?.props),
+    entry: entryOf(challenge.item?.metadata?.props),
     actor: normalizeAddress(challenge.challenger),
     // The other side, the entry's submitter, when the query read it.
     secondaryActor: challenge.item?.submitter

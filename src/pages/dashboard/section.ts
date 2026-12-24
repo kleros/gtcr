@@ -1,25 +1,18 @@
 import styled from 'styled-components'
 
 /*
- * The dashboard's section heading: a 30px Urbanist title with room above it,
- * and whatever belongs on the right (a link, a window, a state line). It
- * lives here rather than in index.tsx so a section that owns its own file
- * (open-for-verification.tsx, bounties.tsx) heads itself the same way,
- * without importing the page back.
- *
- * The 80px is what separates one section from the next, and every heading on
- * the dashboard takes it whole; a section drawn without its heading keeps the
- * 80px as a spacer of its own (happening-now.tsx's Opening), so no caller
- * overrides this one.
+ * The dashboard's section heading: its title, and on the right whatever sets
+ * or leads on from the section (a range, a link). The room above it is the
+ * one gap between sections.
  */
 
 export const SectionHead = styled.div`
   display: flex;
-  align-items: flex-end;
+  align-items: center;
   justify-content: space-between;
   flex-wrap: wrap;
   gap: 16px;
-  margin: 80px 0 20px;
+  margin: 52px 0 16px;
 `
 
 export const SectionTitle = styled.h2`
@@ -29,8 +22,8 @@ export const SectionTitle = styled.h2`
   margin: 0;
   color: var(--color-text);
   font-family: var(--font-display);
-  font-size: 30px;
-  line-height: 34px;
+  font-size: 24px;
+  line-height: 30px;
   font-weight: 500;
   letter-spacing: -0.03em;
 `

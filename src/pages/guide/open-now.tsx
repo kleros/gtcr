@@ -1,5 +1,5 @@
 import React, { useMemo, useRef } from 'react'
-import styled, { css, keyframes } from 'styled-components'
+import styled from 'styled-components'
 import { useQuery, type QueryFunctionContext } from '@tanstack/react-query'
 import useNow from 'hooks/use-now'
 import {
@@ -22,8 +22,8 @@ import type { DashboardData } from 'pages/dashboard/types'
 import { useInView } from './hooks'
 
 /*
- * The one live figure in the guide: how many requests are open for
- * verification right now, the dashboard's own count. It reads the
+ * The one live figure in the guide: how many requests can be challenged
+ * right now, the dashboard's own count, and the way to them. It reads the
  * dashboard's query (same key, so a visit to either page fills the other)
  * and only once the strip scrolls into view. The count is Standard requests
  * nobody has challenged whose challenge period is still running,
@@ -47,12 +47,6 @@ const SCOPE = new Intl.ListFormat('en', {
   MAINNET_CHAIN_IDS.map((chainId) => chainInfo(chainId)?.name ?? `${chainId}`),
 )
 
-const pulse = keyframes`
-  0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--status-window) 55%, transparent); }
-  70% { box-shadow: 0 0 0 7px transparent; }
-  100% { box-shadow: 0 0 0 0 transparent; }
-`
-
 const Strip = styled(Surface)`
   display: grid;
   grid-template-columns: minmax(3.2ch, auto) minmax(0, 1fr) auto;
@@ -60,27 +54,6 @@ const Strip = styled(Surface)`
   gap: 12px 28px;
   max-width: 900px;
   padding: 20px 24px;
-  overflow: hidden;
-
-  /* A soft pool of the window colour behind the figure. */
-  &::before {
-    content: '';
-    position: absolute;
-    top: -60%;
-    bottom: -60%;
-    left: -80px;
-    width: 300px;
-    background: radial-gradient(
-      closest-side,
-      color-mix(in srgb, var(--status-window) 16%, transparent),
-      transparent
-    );
-    pointer-events: none;
-  }
-
-  > * {
-    position: relative;
-  }
 
   @media (max-width: 720px) {
     grid-template-columns: minmax(2.4ch, auto) minmax(0, 1fr);
@@ -102,8 +75,6 @@ const Count = styled.span`
   font-weight: 500;
   letter-spacing: -0.035em;
   font-variant-numeric: tabular-nums;
-  text-shadow: 0 0 28px
-    color-mix(in srgb, var(--status-window) 38%, transparent);
 
   @media (max-width: 720px) {
     font-size: 40px;
@@ -121,18 +92,6 @@ const Head = styled.span`
   display: inline-flex;
   align-items: center;
   gap: 10px;
-`
-
-const LiveDot = styled(StatusDot)<{ $live: boolean }>`
-  ${({ $live }) =>
-    $live &&
-    css`
-      animation: ${pulse} 2.4s ease-out infinite;
-    `}
-
-  @media (prefers-reduced-motion: reduce) {
-    animation: none;
-  }
 `
 
 export const OpenNow = () => {
@@ -185,20 +144,20 @@ export const OpenNow = () => {
       </Count>
       <Words>
         <Head>
-          <LiveDot $tone="window" $live={!!figure} aria-hidden />
+          <StatusDot $tone="window" aria-hidden />
           <Label $tone="text" id="open-now-label">
-            Open for verification now
+            Open to challenge now
           </Label>
         </Head>
         <Small $muted>
           {unavailable
-            ? 'The count did not load; the dashboard lists them.'
+            ? 'The count did not load; the review page lists them.'
             : 'Requests nobody has challenged, still in their challenge period.'}
         </Small>
         <Small $faint>Standard · {SCOPE}</Small>
       </Words>
-      <ButtonLink to="/" $variant="secondary" $size="sm">
-        Open the dashboard
+      <ButtonLink to="/review" $variant="secondary" $size="sm">
+        Review them
       </ButtonLink>
     </Strip>
   )
