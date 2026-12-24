@@ -252,6 +252,14 @@ const Sum = styled.div`
   }
 
   @media (max-width: 560px) {
+    /* Holds the link that covers the row (SumLink), its label's tip above it. */
+    position: relative;
+
+    > :first-child {
+      position: relative;
+      z-index: 1;
+    }
+
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto;
     align-items: center;
