@@ -233,19 +233,37 @@ const BadgeLine = styled.span`
     color: var(--color-muted);
   }
 
-  /* On a phone the medal alone stands by the figure, its level on it; its
-     name and the next level are said to a screen reader. */
+  /* On a phone the medal stands by the figure, and what it is called and
+     what the next level asks for is one line under the outcomes. */
   @media (max-width: 560px) {
-    grid-template-columns: auto;
-    align-self: start;
-    margin: 0;
-    padding: 0;
-    border: 0;
+    display: contents;
+
+    > :first-child {
+      grid-column: 2;
+      grid-row: 1;
+    }
 
     > span:last-child {
+      grid-column: 1 / -1;
+      margin-top: 8px;
+    }
+
+    b {
+      display: inline;
+      font-size: 12px;
+      line-height: 17px;
+    }
+
+    b::after {
+      content: ' · ';
+      font-weight: 400;
+    }
+
+    [data-none] > & > span:last-child {
       position: absolute;
       width: 1px;
       height: 1px;
+      margin: 0;
       overflow: hidden;
       clip-path: inset(50%);
       white-space: nowrap;

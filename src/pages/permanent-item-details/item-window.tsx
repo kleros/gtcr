@@ -241,7 +241,7 @@ export const StakeWindowPanel = ({
     // its half (the ruling stands), or the appeal period is over (the
     // ruling is final and waits to be enforced).
     const state = deciding
-      ? 'Jurors deciding'
+      ? 'The case is open'
       : now < appealEnd
         ? 'Ruling stands'
         : 'Ruling final'

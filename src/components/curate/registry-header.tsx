@@ -372,7 +372,8 @@ const QuietButton = styled.button`
   ${quietLink}
 `
 
-/* A phone leaves the date out; the policy opens under it. */
+/* When the policy last changed: beside its link, or on a phone, where that
+   would push "How it works" to a line of its own, with the facts. */
 const Updated = styled.span`
   @media (max-width: 560px) {
     display: none;
@@ -384,7 +385,6 @@ const ParamsToggle = styled.button`
   ${quietToggle}
 `
 
-/* On a phone they are in Parameters, with the rest. */
 const Facts = styled.dl`
   display: flex;
   flex-wrap: wrap;
@@ -415,7 +415,26 @@ const Facts = styled.dl`
   }
 
   @media (max-width: 560px) {
-    display: none;
+    font-size: 13px;
+    line-height: 18px;
+  }
+`
+
+/* "Policy updated 5 months ago": the date's own dot joins it to a link. */
+const PhoneFact = styled.div`
+  @media (min-width: 561px) {
+    && {
+      display: none;
+    }
+  }
+
+  dd > span {
+    color: inherit;
+    font-weight: inherit;
+
+    &::before {
+      content: none;
+    }
   }
 `
 
@@ -513,15 +532,6 @@ const ParamsGrid = styled.dl`
     dd + dd {
       grid-column: 1 / -1;
       text-align: left;
-    }
-  }
-`
-
-/* The facts a phone's header leaves out, in with the parameters. */
-const PhoneFact = styled.div`
-  @media (min-width: 561px) {
-    && {
-      display: none;
     }
   }
 `
@@ -824,6 +834,14 @@ export const RegistryHeader = ({
         />
         {facts.length > 0 && (
           <Facts>
+            {policyURI && onOpenPolicy && policyStored && (
+              <PhoneFact>
+                <dt>Policy</dt>
+                <dd>
+                  <PolicyUpdatedBadge registryAddress={address} kind={kind} />
+                </dd>
+              </PhoneFact>
+            )}
             {facts.map((fact) => (
               <div key={fact.label} title={fact.title}>
                 <dt>{fact.label}</dt>
@@ -847,19 +865,6 @@ export const RegistryHeader = ({
                   {parameter.hint && <dd>{parameter.hint}</dd>}
                 </div>
               ))}
-              {facts
-                .filter((fact) =>
-                  parameters.every(({ label }) => label !== fact.label),
-                )
-                .map((fact) => (
-                  <PhoneFact key={fact.label}>
-                    <dt>
-                      <Label $tone="faint">{fact.label}</Label>
-                    </dt>
-                    <dd>{fact.value}</dd>
-                    {fact.title && <dd>{fact.title}</dd>}
-                  </PhoneFact>
-                ))}
             </ParamsGrid>
           </ParamsPanel>
         </div>

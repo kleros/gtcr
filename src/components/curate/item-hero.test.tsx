@@ -88,13 +88,13 @@ describe('the entry hero', () => {
         status={{
           tone: 'contested',
           label: 'Challenged',
-          detail: 'jurors deciding',
+          detail: 'in court',
         }}
         now={NOW}
         clock={false}
       />,
     )
-    expect(screen.getByText('· jurors deciding')).toBeVisible()
+    expect(screen.getByText('· in court')).toBeVisible()
   })
 })
 

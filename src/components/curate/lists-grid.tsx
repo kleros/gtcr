@@ -109,6 +109,10 @@ const NameLine = styled.span`
     > a + * {
       vertical-align: -3px;
     }
+
+    > a + * + * {
+      margin-left: 6px;
+    }
   }
 `
 

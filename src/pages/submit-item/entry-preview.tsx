@@ -98,6 +98,12 @@ export const EntryPreview = ({
     }),
   )
 
+  const waitingFor = columns
+    .filter(({ type }) => type !== ItemTypes.IMAGE && type !== ItemTypes.FILE)
+    .slice(0, 3)
+    .map(({ label }) => label)
+    .join(' · ')
+
   return (
     <Row
       $thumb={!!logo}
@@ -118,7 +124,7 @@ export const EntryPreview = ({
       ) : (
         <Waiting>
           <b>Your {itemName}</b>
-          As it will read in the list
+          {waitingFor || 'Shows here as you fill the form'}
         </Waiting>
       )}
     </Row>

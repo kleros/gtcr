@@ -981,7 +981,6 @@ const ItemDetails = ({ itemID, search }: ItemDetailsProps) => {
               <ClockSkeleton />
             )}
           </HeroSide>
-          <HeroAction ref={setActionSlot} />
           <HeroPolicy>
             <HeroPolicyButton fileURI={policyURI}>
               <PolicySince
@@ -991,6 +990,7 @@ const ItemDetails = ({ itemID, search }: ItemDetailsProps) => {
               />
             </HeroPolicyButton>
           </HeroPolicy>
+          <HeroAction ref={setActionSlot} />
           {picture && pictureSide === 'aside' && (
             <HeroPicture>
               <ImagePlate image={picture} layout="rail" />

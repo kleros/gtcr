@@ -25,7 +25,7 @@ describe('checkSubject', () => {
       ),
     ).toEqual({
       address: ADDRESS,
-      network: 'Base Mainnet',
+      network: 'Base',
       chainId: 8453,
       readable: true,
     })

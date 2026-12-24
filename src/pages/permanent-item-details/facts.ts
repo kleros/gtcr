@@ -375,7 +375,7 @@ export const stakeCaseState = (
   const rulingLabel = appealable ? 'Current ruling' : 'Ruling'
 
   if (statusCode === STATUS_CODE.DISPUTED)
-    return { heading: 'Jurors are deciding', awaitingCourt: true }
+    return { heading: 'The case is open', awaitingCourt: true }
   if (statusCode === STATUS_CODE.WAITING_ARBITRATOR) {
     // Before the period is over, the loser's half passed with nothing
     // funded: the ruling stands. After it, the ruling is final and waits to

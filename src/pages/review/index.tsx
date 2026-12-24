@@ -44,7 +44,7 @@ import {
   useOpenEntries,
 } from './data'
 import { Detail, DetailSkeleton } from './detail'
-import { Queue } from './queue'
+import { QUEUE_PAGE, Queue } from './queue'
 import { useShortcuts, type Shortcut } from './shortcuts'
 import {
   bountiesByChain,
@@ -269,6 +269,8 @@ const Review = () => {
 
   const { marks, mark } = useChecked()
   const [hideChecked, setHideChecked] = useState(false)
+  // Kept here, so the way back from an entry finds the queue as long as it was.
+  const [shown, setShown] = useState(QUEUE_PAGE)
   const isChecked = useCallback(
     (row: ReviewRow) => row.entry.id in marks,
     [marks],
@@ -597,6 +599,8 @@ const Review = () => {
                   checkedCount={checkedCount}
                   hideChecked={hideChecked}
                   onHideChecked={setHideChecked}
+                  shown={shown}
+                  onShowMore={() => setShown((count) => count + QUEUE_PAGE)}
                   onOpen={onOpen}
                   onStep={step}
                   empty={

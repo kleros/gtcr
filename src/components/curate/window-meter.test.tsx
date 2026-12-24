@@ -21,10 +21,10 @@ const meter = (props: Partial<React.ComponentProps<typeof WindowMeter>> = {}) =>
   )
 
 describe('WindowMeter', () => {
-  it('leads with the time left and fills with the time passed', () => {
+  it('leads with the time left and empties toward the close', () => {
     const { container } = meter()
     // 84 hours in all, 21 of them gone.
-    expect(container.querySelector('.passed')).toHaveStyle({ width: '25%' })
+    expect(container.querySelector('.left')).toHaveStyle({ width: '75%' })
     expect(screen.getByRole('group')).toHaveAccessibleName(
       /^Challenge period: 2d 15h left to challenge; opened .*closes /,
     )
@@ -33,7 +33,7 @@ describe('WindowMeter', () => {
 
   it('says a window is over, with no time left beside it', () => {
     const { container } = meter({ now: CLOSES + 1, passedLabel: 'Closed' })
-    expect(container.querySelector('.passed')).toHaveStyle({ width: '100%' })
+    expect(container.querySelector('.left')).toBeNull()
     expect(screen.queryByText('left to challenge')).toBeNull()
     expect(screen.getAllByText('Closed').length).toBeGreaterThan(0)
   })

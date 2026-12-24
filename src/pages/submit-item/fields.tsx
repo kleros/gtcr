@@ -13,6 +13,7 @@ import {
   parseRichAddress,
   references,
   richAddressFromLink,
+  shortNetworkName,
 } from 'utils/rich-address'
 import NetworkLogo from 'components/network-logo'
 import { Button } from 'components/curate/primitives'
@@ -761,9 +762,9 @@ const RichAddressField = ({
               key={networkIdOf(reference)}
               value={networkIdOf(reference)}
               icon={<NetworkLogo network={networkIdOf(reference)} size={18} />}
-              keywords={`${reference.aka ?? ''} ${reference.id}`}
+              keywords={`${reference.name} ${reference.aka ?? ''} ${reference.id}`}
             >
-              {reference.name}
+              {shortNetworkName(reference.name)}
             </Select.Option>
           ))}
         </Select>

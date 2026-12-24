@@ -236,7 +236,7 @@ const Countdown = styled.span`
 
   i[data-part='left'] {
     background: var(--tone);
-    transform-origin: left center;
+    transform-origin: right center;
     animation: ${unfurl} 900ms var(--ease-out) 120ms both;
   }
 
@@ -363,13 +363,13 @@ const StepRow = ({
         {step.state === 'now' && step.end !== undefined && (
           <>
             <Countdown aria-hidden>
-              <i data-part="left" style={{ left: 0, width: pct(left) }} />
+              <i data-part="used" style={{ left: 0, width: pct(1 - left) }} />
               <i
-                data-part="used"
-                style={{ left: pct(left), width: pct(1 - left) }}
+                data-part="left"
+                style={{ left: pct(1 - left), width: pct(left) }}
               />
               <b />
-              {left > 0 && <em style={{ left: pct(left) }} />}
+              {left > 0 && <em style={{ left: pct(1 - left) }} />}
             </Countdown>
             <Detail $muted title={formatAbsolute(step.end)}>
               {step.estimated

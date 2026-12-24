@@ -472,6 +472,11 @@ const BrowsePage = () => {
     }
   })
 
+  // Neither Kleros Verified nor Community: why those two add up to less.
+  const listsOfLists = views.every(({ count }) => count !== undefined)
+    ? found.all.length - found.verified.length - found.community.length
+    : 0
+
   const scopedVerification = VERIFICATION_CHAIN_IDS.filter((chainId) =>
     scopeChainIds(chains).includes(chainId),
   )
@@ -574,6 +579,10 @@ const BrowsePage = () => {
             Every list, with <VerifiedBadge size={15} decorative />
             <VisuallyHidden>a seal</VisuallyHidden> on the {VERIFIED_LABEL}{' '}
             ones.
+            {listsOfLists > 0 &&
+              ` ${formatInt(listsOfLists)} ${
+                listsOfLists === 1 ? 'is a list' : 'are lists'
+              } of other lists, counted only here.`}
           </>
         )}
       </Note>

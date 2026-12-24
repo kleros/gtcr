@@ -1,6 +1,6 @@
 import { displayableValue } from './display-value'
 import { READ_ENDPOINTS, type ContractFacts } from './contract-facts'
-import { parseRichAddress, references } from './rich-address'
+import { parseRichAddress, references, shortNetworkName } from './rich-address'
 
 /*
  * What an entry says that a machine can check. It works from the columns'
@@ -18,7 +18,7 @@ export interface CheckedField {
 /** The address an entry is about, on the chain it names. */
 export interface CheckSubject {
   address: string
-  /** "Ethereum Mainnet" */
+  /** "Ethereum" */
   network: string
   /** Absent on a network that is not an EVM chain. */
   chainId?: number
@@ -37,10 +37,12 @@ const typeOf = (field: CheckedField) =>
   typeof field.type === 'string' ? field.type.toLowerCase() : ''
 
 const evmNetwork = (chainId: number) =>
-  references.find(
-    (reference) =>
-      reference.namespaceId === 'eip155' && reference.id === String(chainId),
-  )?.name ?? `chain ${chainId}`
+  shortNetworkName(
+    references.find(
+      (reference) =>
+        reference.namespaceId === 'eip155' && reference.id === String(chainId),
+    )?.name ?? `chain ${chainId}`,
+  )
 
 /**
  * The first address among the entry's fields: a rich address names its own
@@ -62,7 +64,7 @@ export const checkSubject = (
         reference.namespaceId === 'eip155' ? Number(reference.id) : undefined
       return {
         address,
-        network: reference.name,
+        network: shortNetworkName(reference.name),
         chainId,
         readable: chainId !== undefined && !!READ_ENDPOINTS[chainId],
       }

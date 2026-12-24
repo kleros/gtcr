@@ -111,9 +111,7 @@ const ItemActionButton = ({
     )
 
   if (statusCode === STATUS_CODE.CHALLENGED)
-    return (
-      <Status tone="contested" label="Challenged" detail="jurors deciding" />
-    )
+    return <Status tone="contested" label="Challenged" detail="in court" />
   if (statusCode === STATUS_CODE.WAITING_ARBITRATOR)
     return (
       <Status

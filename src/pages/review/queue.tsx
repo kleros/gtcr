@@ -9,6 +9,7 @@ import {
   RowTag,
 } from 'components/curate/entry-line'
 import {
+  Button,
   SearchField,
   SegmentedControl,
   SkeletonBlock,
@@ -203,6 +204,21 @@ const Empty = styled.div`
   line-height: 20px;
 `
 
+/** Rows a phone draws at first, and adds at a time. */
+export const QUEUE_PAGE = 30
+
+const More = styled.div`
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 14px;
+  border-top: 1px solid var(--glass-border);
+  color: var(--color-muted);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+`
+
 const SkeletonRow = styled.li`
   display: grid;
   grid-template-columns: 36px minmax(0, 1fr) 48px;
@@ -328,6 +344,8 @@ export const Queue = ({
   checkedCount,
   hideChecked,
   onHideChecked,
+  shown,
+  onShowMore,
   onOpen,
   onStep,
   empty,
@@ -356,6 +374,9 @@ export const Queue = ({
   checkedCount: number
   hideChecked: boolean
   onHideChecked: (hide: boolean) => void
+  /** How many rows a phone draws, and the way to draw more. */
+  shown: number
+  onShowMore: () => void
   onOpen: (key: string) => void
   /** Up or down one row, from the arrow keys. */
   onStep: (by: 1 | -1) => void
@@ -392,6 +413,8 @@ export const Queue = ({
     )
   }
   const reachable = rows.some((row) => row.key === current)
+  const drawn = wide ? rows : rows.slice(0, shown)
+  const more = Math.min(QUEUE_PAGE, rows.length - drawn.length)
 
   return (
     <Pane
@@ -458,7 +481,7 @@ export const Queue = ({
             }
             onKeyDown={step}
           >
-            {rows.map((row, index) => (
+            {drawn.map((row, index) => (
               <li key={row.key}>
                 <Row
                   row={row}
@@ -486,6 +509,16 @@ export const Queue = ({
               </li>
             ))}
           </Rows>
+        )}
+        {!loading && more > 0 && (
+          <More>
+            <span>
+              {drawn.length} of {rows.length} shown
+            </span>
+            <Button type="button" $variant="secondary" onClick={onShowMore}>
+              Show {more} more
+            </Button>
+          </More>
         )}
       </Scroller>
     </Pane>

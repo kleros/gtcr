@@ -17,12 +17,12 @@ import { Button, SkeletonBlock, Surface, VisuallyHidden } from './primitives'
  * reading order: the entry's name, one line of status and facts, every
  * field it has (its picture beside them), then what a machine can check
  * about it. On the right everything there is to do about it: the page's one
- * clock, the action with its amount, and the policy the entry is judged by.
+ * clock, the policy the entry is judged by, and the action with its amount.
  * They share no rows, so neither column opens a hole in the other.
  *
  * At 1000px and below both columns dissolve (display: contents) and one
- * order sets the sequence: name, clock, picture, fields, checks, action,
- * policy. The fixed bottom bar carries the action there until the hero's
+ * order sets the sequence: name, clock, policy, picture, fields, checks,
+ * action. The fixed bottom bar carries the action there until the hero's
  * own copy of it scrolls into view.
  */
 
@@ -227,13 +227,13 @@ export const HeroAction = styled.div`
 
   @media (max-width: 1000px) {
     order: 5;
-    margin: 0 32px 16px;
+    margin: 0 32px 28px;
     padding-top: 24px;
     border-top: 1px solid var(--glass-border);
   }
 
   @media (max-width: 720px) {
-    margin: 0 18px 12px;
+    margin: 0 18px 20px;
     padding-top: 20px;
   }
 `
@@ -246,12 +246,12 @@ export const HeroPolicy = styled.div`
   }
 
   @media (max-width: 1000px) {
-    order: 6;
+    order: 2;
     margin: 0 32px 28px;
   }
 
   @media (max-width: 720px) {
-    margin: 0 18px 20px;
+    margin: 0 18px 24px;
   }
 `
 
@@ -300,7 +300,7 @@ export const ClockSkeleton = () => (
 )
 
 /**
- * The policy the entry is judged by, under the action it decides. A policy
+ * The policy the entry is judged by, read before the action it decides. A policy
  * this app cannot show opens where it is, marked as unverified.
  */
 export const HeroPolicyButton = ({

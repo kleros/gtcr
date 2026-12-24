@@ -95,8 +95,29 @@ const Bar = styled.div<{ $hidden: boolean }>`
   }
 `
 
+const StatusLine = styled.div`
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 16px;
+  min-width: 0;
+`
+
+/* What a won challenge pays: the button beside it says what one takes. */
+const Earn = styled.span`
+  flex: 0 0 auto;
+  color: var(--color-text);
+  font-size: var(--fs-small);
+  line-height: var(--lh-small);
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+`
+
+/* The status ring is drawn 2px past its line: room for it inside the clip. */
 const StatusSlot = styled.div`
   min-width: 0;
+  margin-left: -2px;
+  padding-left: 2px;
   overflow: hidden;
   text-overflow: ellipsis;
 `
@@ -212,10 +233,13 @@ const useBarPlacement = (
 
 export const StickyActionBar = ({
   status,
+  earn,
   action,
   evidence = false,
 }: {
   status: React.ReactNode
+  /** The bounty with its unit, while a challenge is open. */
+  earn?: string
   action: React.ReactNode
   /**
    * The action is "Add evidence", which the evidence composer repeats: the
@@ -238,7 +262,10 @@ export const StickyActionBar = ({
         // React 18 passes unknown attributes through as strings.
         {...(aside ? { inert: '' } : {})}
       >
-        <StatusSlot>{status}</StatusSlot>
+        <StatusLine>
+          <StatusSlot>{status}</StatusSlot>
+          {earn && <Earn>Earn {earn}</Earn>}
+        </StatusLine>
         {action}
       </Bar>
       <Spacer aria-hidden />

@@ -31,7 +31,7 @@ export const stakeActionLabel = ({
     case STATUS_CODE.CROWDFUNDING_WINNER:
       return 'Fund an appeal'
     case STATUS_CODE.DISPUTED:
-      return 'Jurors deciding'
+      return 'In court'
     // The loser did not fund in time, or the appeal period is over: the
     // ruling no longer changes, it waits to be enforced.
     case STATUS_CODE.WAITING_ARBITRATOR:

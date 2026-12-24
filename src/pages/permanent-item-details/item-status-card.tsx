@@ -876,7 +876,12 @@ const ItemStatusCard = ({
 
       {view && (
         <StickyActionBar
-          status={<EntryStatus status={view} now={now} />}
+          status={<EntryStatus status={view} now={now} short />}
+          earn={
+            challengeable && stakeWei > 0n
+              ? tokenText(item.stake, tokenDecimals, tokenSymbol)
+              : undefined
+          }
           action={barAction}
           evidence={statusCode === STATUS_CODE.DISPUTED}
         />

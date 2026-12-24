@@ -82,7 +82,7 @@ beforeEach(() => {
 describe('EntryChecksSection', () => {
   it('says the contract is there and answers as the entry claims', async () => {
     checks()
-    expect(await screen.findByText('Found on Ethereum Mainnet')).toBeVisible()
+    expect(await screen.findByText('Found on Ethereum')).toBeVisible()
     expect(
       screen.getByText(/Name, symbol and decimals match the contract/),
     ).toBeVisible()
@@ -106,9 +106,7 @@ describe('EntryChecksSection', () => {
     vi.mocked(readContractFacts).mockResolvedValue({ isContract: false })
     checks()
     expect(
-      await screen.findByText(
-        'No contract at this address on Ethereum Mainnet',
-      ),
+      await screen.findByText('No contract at this address on Ethereum'),
     ).toBeVisible()
     expect(screen.queryByText('Token')).toBeNull()
   })
@@ -119,7 +117,7 @@ describe('EntryChecksSection', () => {
     checks()
     const contract = await row('Contract')
     await waitFor(() =>
-      expect(contract).toHaveTextContent('Ethereum Mainnet did not answer.'),
+      expect(contract).toHaveTextContent('Ethereum did not answer.'),
     )
     expect(contract).not.toHaveTextContent('Found')
     await user.click(

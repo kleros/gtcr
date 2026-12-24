@@ -326,11 +326,21 @@ const SumLink = styled(Link)`
     border-radius: 6px;
   }
 
-  /* A phone's three sums end on one edge; "Review open entries" is just over
-     them, so the arrow is not missed. */
+  /* A phone's three sums end on one edge, so the arrow leads its sum there,
+     and the whole row opens the queue. */
   @media (max-width: 560px) {
+    flex-direction: row-reverse;
+
     > svg {
-      display: none;
+      width: 15px;
+      height: 15px;
+      color: var(--color-primary);
+    }
+
+    &::after {
+      content: '';
+      position: absolute;
+      inset: 0;
     }
   }
 `

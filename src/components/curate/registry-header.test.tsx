@@ -1,5 +1,5 @@
 import React from 'react'
-import { screen, within } from '@testing-library/react'
+import { screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
 import { renderWithProviders } from 'test/render'
@@ -95,15 +95,9 @@ describe('RegistryHeader: facts and parameters', () => {
     expect(toggle).toHaveAttribute('aria-controls', 'registry-parameters')
   })
 
-  // A phone's header leaves the facts out; the same facts are then among
-  // the parameters, each of them once.
-  it('has each fact among the parameters too, none of them twice', () => {
-    const { container } = header({ facts, parameters })
-    const list = container.querySelector<HTMLElement>(
-      '#registry-parameters dl',
-    )!
-    expect(within(list).getAllByText('Challenge period')).toHaveLength(1)
-    expect(within(list).getAllByText('Challengers won')).toHaveLength(1)
-    expect(within(list).getByText('185 of 258')).toBeInTheDocument()
+  it('says each fact beside the parameters, at every width', () => {
+    header({ facts, parameters })
+    expect(screen.getByText('Challengers won')).toBeInTheDocument()
+    expect(screen.getByText('185 of 258')).toBeInTheDocument()
   })
 })

@@ -224,7 +224,7 @@ export const WindowPanel = ({
     // The period over: final. Earlier, the loser's half over with nothing
     // funded: the ruling stands.
     const state = challenged
-      ? 'Jurors deciding'
+      ? 'The case is open'
       : statusCode === STATUS_CODE.WAITING_ARBITRATOR
         ? 'Ruling final'
         : 'Ruling stands'

@@ -96,6 +96,10 @@ import {
 } from 'components/curate/item-standard-format'
 import SeerExtraDetails from 'components/custom-registries/seer/seer-item-details'
 import { isSeerRegistry } from 'components/custom-registries/seer/is-seer-registry'
+import {
+  ChallengeReason,
+  challengeReason,
+} from 'components/curate/challenge-reason'
 import { DisputeCasePanel } from 'components/curate/dispute-case-panel'
 import {
   DisputeRecordPanel,
@@ -791,7 +795,6 @@ const ItemDetails = ({ itemID, search }: ItemDetailsProps) => {
               <ClockSkeleton />
             )}
           </HeroSide>
-          <HeroAction ref={setActionSlot} />
           <HeroPolicy>
             <HeroPolicyButton fileURI={metaEvidence?.fileURI}>
               <PolicyUpdatedBadge
@@ -800,6 +803,10 @@ const ItemDetails = ({ itemID, search }: ItemDetailsProps) => {
               />
             </HeroPolicyButton>
           </HeroPolicy>
+          <HeroAction ref={setActionSlot} />
+          {facts?.inCourt && request && (
+            <ChallengeReason reason={challengeReason(request)} />
+          )}
           {picture && pictureSide === 'aside' && (
             <HeroPicture>
               <ImagePlate image={picture} layout="rail" />

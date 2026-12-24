@@ -58,9 +58,11 @@ const Track = styled.div<{ $tone: Tone }>`
   border-radius: var(--radius-pill);
   background: color-mix(in srgb, var(--color-text) 10%, transparent);
 
-  .passed {
+  /* What is left, up to the closing time at the right end: the bar empties
+     toward it, as the status ring does. */
+  .left {
     position: absolute;
-    inset: 0 auto 0 0;
+    inset: 0 0 0 auto;
     min-width: 6px;
     border-radius: inherit;
     background: var(--tone);
@@ -253,10 +255,14 @@ export const WindowMeter = ({
         {!passed && <Verb>{verb}</Verb>}
       </Reading>
       <Track $tone={tone} aria-hidden>
-        <span
-          className="passed"
-          style={{ width: `${windowProgress(start, end, now) * 100}%` }}
-        />
+        {now < end && (
+          <span
+            className="left"
+            style={{
+              width: `${(1 - windowProgress(start, end, now)) * 100}%`,
+            }}
+          />
+        )}
         {marker && (
           <span
             className="deadline"

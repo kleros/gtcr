@@ -194,7 +194,7 @@ export const standardEntryStatus = (
         code,
         tone: 'contested',
         label: 'Challenged',
-        detail: 'jurors deciding',
+        detail: 'in court',
       }
     case STANDARD_STATUS.CROWDFUNDING:
       return appealOpen(code, timestamp.toNumber(), round)
@@ -279,7 +279,7 @@ export const stakeEntryStatus = (
         code,
         tone: 'contested',
         label: 'Disputed',
-        detail: 'jurors deciding',
+        detail: 'in court',
       }
     case STAKE_STATUS.CROWDFUNDING:
       return appealOpen(code, ts, round)
@@ -442,6 +442,7 @@ export const EntryStatus = ({
   now,
   clock = true,
   stacked,
+  short = stacked === 'end',
 }: {
   status: EntryStatusView
   now: number
@@ -449,11 +450,11 @@ export const EntryStatus = ({
   clock?: boolean
   /** The detail under the label, both at that side: a phone's row, a card. */
   stacked?: 'start' | 'end'
+  /** "3d 8h left", where the label or the place already says for what. */
+  short?: boolean
 }) => {
   const detail =
-    clock || !status.deadline
-      ? statusDetail(status, now, stacked === 'end')
-      : undefined
+    clock || !status.deadline ? statusDetail(status, now, short) : undefined
   const deadline = status.deadline ?? 0
   const passed = deadline <= now
   const deadlineText = status.deadline

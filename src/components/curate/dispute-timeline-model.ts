@@ -295,7 +295,7 @@ export const currentPeriod = (dispute: CourtDispute): CurrentPeriod => {
         ready ? undefined : periodStart + length(COURT_PERIOD.EVIDENCE),
         round > 1,
       ),
-      title: 'Jurors are deciding',
+      title: 'Evidence is open',
       measure: 'Evidence period',
       verb: 'before jurors can vote',
       closeLabel: 'Can end from',

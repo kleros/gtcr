@@ -235,13 +235,6 @@ const Actions = styled.div`
   gap: 10px;
   margin-top: 14px;
 
-  /* A phone has room for the two that start here; the menu has the third. */
-  @media (max-width: 480px) {
-    > [data-launch] {
-      display: none;
-    }
-  }
-
   @media (max-width: 359px) {
     flex-wrap: nowrap;
 
@@ -447,6 +440,14 @@ const CuratorRow = styled(Link)`
     font-size: 13px;
     font-weight: 500;
   }
+`
+
+/* The curator's place, over the chart's range. */
+const Rank = styled.span`
+  margin-right: 8px;
+  color: var(--color-faint);
+  font-family: var(--font-figure);
+  font-variant-numeric: tabular-nums;
 `
 
 /* A curator's bounties won, all time. */
@@ -978,22 +979,15 @@ const Dashboard = () => {
           </Lede>
           <HeroSearch placeholder="Search tokens, addresses, domains, lists" />
           <Actions style={{ ['--i' as string]: 3 }}>
+            <ButtonLink to={browseHref()} $variant="primary">
+              Browse lists
+            </ButtonLink>
             {openNow !== 0 && (
-              <ButtonLink to={reviewHref} $variant="primary">
+              <ButtonLink to={reviewHref} $variant="secondary">
                 Review open entries
               </ButtonLink>
             )}
-            <ButtonLink
-              to={browseHref()}
-              $variant={openNow === 0 ? 'primary' : 'secondary'}
-            >
-              Browse lists
-            </ButtonLink>
-            <ButtonLink
-              data-launch=""
-              to={`/launch/${launchChain}`}
-              $variant="secondary"
-            >
+            <ButtonLink to={`/launch/${launchChain}`} $variant="secondary">
               Launch a list
             </ButtonLink>
           </Actions>
@@ -1117,7 +1111,11 @@ const Dashboard = () => {
                 <CuratorRow key={row.address} to={`/address/${row.address}`}>
                   <AddressPicture address={row.address} />
                   <span style={{ minWidth: 0 }}>
-                    <strong>{truncateMiddle(row.address)}</strong>
+                    <strong>
+                      <VisuallyHidden>Number </VisuallyHidden>
+                      <Rank>{index + 1}</Rank>
+                      {truncateMiddle(row.address)}
+                    </strong>
                     {/* Their activity against the top curator's, as
                           the one bar: requests, then challenges. */}
                     <CuratorBar>

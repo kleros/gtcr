@@ -695,7 +695,12 @@ const ItemStatusCard = ({
         )}
 
       <StickyActionBar
-        status={<EntryStatus status={view} now={now} />}
+        status={<EntryStatus status={view} now={now} short />}
+        earn={
+          bounty === undefined
+            ? undefined
+            : formatAmount(BigNumber.from(bounty), nativeCurrency)
+        }
         action={barAction}
         evidence={statusCode === STATUS_CODE.CHALLENGED}
       />

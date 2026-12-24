@@ -294,7 +294,7 @@ export const LEGEND: { group: string; items: LegendItem[] }[] = [
       {
         tone: 'contested',
         label: 'Challenged',
-        detail: 'jurors deciding',
+        detail: 'in court',
         meaning: 'A dispute is open in Kleros Court.',
         codes: [STANDARD_STATUS.CHALLENGED],
       },
@@ -366,7 +366,7 @@ export const LEGEND: { group: string; items: LegendItem[] }[] = [
       {
         tone: 'contested',
         label: 'Disputed',
-        detail: 'jurors deciding',
+        detail: 'in court',
         meaning: 'A challenge is in court.',
         codes: [STAKE_STATUS.DISPUTED],
       },

@@ -132,37 +132,30 @@ export const RowTag = styled.span`
 
 const LIST_BREAK = '(max-width: 520px)'
 
-const ListPart = styled.span<{ $always: boolean }>`
-  /* On a phone the address and its network take the line; the picture and the
-     filter above already tell the list. */
+/* On a phone the list's name takes the address's place: the name and the
+   network already tell two rows apart, and nothing else says the list. */
+const WidePart = styled.span`
   @media ${LIST_BREAK} {
-    ${({ $always }) => ($always ? '' : 'display: none;')}
+    display: none;
   }
 `
 
 export const EntryWords = ({
   entry,
   list,
-  listAlways = false,
   tag,
 }: {
   entry?: EntryLine
   /** The list's name, after the address; leave it out where it is obvious. */
   list?: string
-  /** On a phone too: nothing else there tells the list. */
-  listAlways?: boolean
   tag?: React.ReactNode
 }) => {
   const name = entry?.name
   const address = entry?.address
   const at = address ?? name
   // No field of the entry could be read: its list names the row instead.
-  const parts = [
-    at?.network && (
-      <NetworkName key="network" network={at.networkId} name={at.network} />
-    ),
-    address && <code key="address">{address.text}</code>,
-  ].filter(Boolean)
+  const listed = !!name && !!list
+  const AddressPart = listed ? WidePart : 'span'
   return (
     <Words title={entry?.fields?.join('\n')}>
       <Name>
@@ -172,17 +165,20 @@ export const EntryWords = ({
         {tag}
       </Name>
       <Under>
-        {parts.map((part, index) => (
-          <React.Fragment key={index}>
-            {index > 0 && ' · '}
-            {part}
-          </React.Fragment>
-        ))}
-        {name && list && (
-          <ListPart $always={listAlways || parts.length === 0}>
-            {parts.length > 0 && ' · '}
+        {at?.network && (
+          <NetworkName network={at.networkId} name={at.network} />
+        )}
+        {address && (
+          <AddressPart>
+            {at?.network && ' · '}
+            <code>{address.text}</code>
+          </AddressPart>
+        )}
+        {listed && (
+          <>
+            {at?.network ? ' · ' : address && <WidePart> · </WidePart>}
             {list}
-          </ListPart>
+          </>
         )}
         {!name && 'This entry’s fields did not load'}
       </Under>

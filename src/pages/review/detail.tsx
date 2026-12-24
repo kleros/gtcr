@@ -287,7 +287,6 @@ const Heading = styled.h3`
 const Plates = styled.div`
   display: grid;
   gap: 14px;
-  margin-top: 12px;
 `
 
 const Reason = styled.div`
@@ -677,7 +676,17 @@ export const Detail = ({
           ) : (
             <EntryFields fields={rows} />
           )}
-          {plates.length > 0 && (
+        </Part>
+
+        {/* Before the pictures: a screenshot takes the rest of the screen,
+            and what a machine found should be seen without scrolling. */}
+        <Part aria-label="Checks">
+          <Heading>Checks</Heading>
+          <Checks row={row} />
+        </Part>
+
+        {plates.length > 0 && (
+          <Part aria-label="Pictures submitted">
             <Plates>
               {plates.map((image, at) => (
                 <ImagePlate
@@ -687,13 +696,8 @@ export const Detail = ({
                 />
               ))}
             </Plates>
-          )}
-        </Part>
-
-        <Part aria-label="Checks">
-          <Heading>Checks</Heading>
-          <Checks row={row} />
-        </Part>
+          </Part>
+        )}
       </Body>
 
       <Answers>

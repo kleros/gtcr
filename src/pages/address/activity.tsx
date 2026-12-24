@@ -557,7 +557,6 @@ const ActivityPhoneRows = ({
                       : { ...line, name: { text: entryId(activity) } }
                   }
                   list={activity.registryTitle}
-                  listAlways
                 />
               )}
               <Side>
