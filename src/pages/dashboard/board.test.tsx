@@ -125,7 +125,7 @@ describe('the queue', () => {
     const [first, second] = rows(queue())
     expect(first).toHaveAttribute('href', OPEN[0].href)
     expect(first).toHaveTextContent(
-      'Entry 10x00…0001 · Gnosis · Address TagsBounty 30 xDAI10m left',
+      'Entry 1Gnosis · 0x00…0001 · Address TagsBounty 30 xDAI10m left',
     )
     expect(second).toHaveTextContent('1d 1h left')
     // The two columns' heads are for the eye: each row says them itself.

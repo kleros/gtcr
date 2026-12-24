@@ -2,7 +2,7 @@ import React, { useMemo, useState } from 'react'
 import styled from 'styled-components'
 import { Link } from 'react-router-dom'
 import {
-  ChainChip,
+  ChainLabel,
   SegmentedControl,
   SkeletonBlock,
   Small,
@@ -154,7 +154,7 @@ export const ListsTable = ({
                     <ListCell registry={registry} />
                   </td>
                   <td data-wide="">
-                    <ChainChip chainId={registry.chainId} size="sm" />
+                    <ChainLabel chainId={registry.chainId} />
                   </td>
                   {since && (
                     <td data-wide="">

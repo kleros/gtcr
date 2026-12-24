@@ -1,13 +1,7 @@
 import React from 'react'
 import styled from 'styled-components'
 import { Link } from 'react-router-dom'
-import {
-  Label,
-  SkeletonBlock,
-  StatusDot,
-  Surface,
-  VisuallyHidden,
-} from 'components/curate/primitives'
+import { SkeletonBlock, VisuallyHidden } from 'components/curate/primitives'
 import { AnimatedNumber } from 'components/curate/motion/animated-number'
 import { CurateIcon } from 'components/curate/icons'
 import Tooltip from 'components/ui/Tooltip'
@@ -22,11 +16,12 @@ import { coinKey, priceSource, type UsdPrice } from './prices'
 import { chainInfo, type BountyCoin, type scopedChallengeRecord } from './view'
 
 /*
- * The page's figures, in one row under the title: how much the lists hold,
- * what can be challenged now, what is in court, and the money. Each has one
- * line under it that says what the figure means for the reader (how rarely
- * an entry is disputed, how often challengers win), so nothing needs a
- * section of its own to be understood.
+ * The page's figures, in the two places that ask for them: the money beside
+ * the title (HeroFigures: what has passed through Curate, what challengers
+ * have won, what they can win now), and what the lists hold over the chart
+ * (HoldFigures). Each has one line under it that says what it means for the
+ * reader, how rarely an entry is disputed or how often challengers win, so
+ * nothing needs a section of its own to be understood.
  *
  * A figure is drawn only when it is whole. A chain that did not answer, a
  * read that stopped at its limit or a coin with no price leaves its figure
@@ -135,113 +130,54 @@ export const openMoney = (
   }
 }
 
-/* ---------- The strip ---------- */
+/* ---------- One figure ---------- */
 
-const Strip = styled(Surface)`
-  display: grid;
-  grid-template-columns: repeat(6, minmax(0, 1fr));
-  margin-top: 36px;
-  overflow: hidden;
-
-  @media (max-width: 1080px) {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
-
-  @media (max-width: 560px) {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    margin-top: 28px;
-  }
-`
-
-/* Hairlines between cells at any number of columns: each cell draws its left
-   and top edge one pixel outside itself, and the strip clips the outer ones. */
-const Cell = styled.div`
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  min-width: 0;
-  padding: 16px 18px 15px;
-  box-shadow:
-    -1px 0 0 0 var(--glass-border),
-    0 -1px 0 0 var(--glass-border);
-  transition: background var(--motion);
-
-  &[data-link]:hover {
-    background: var(--color-raised);
-  }
-
-  @media (max-width: 560px) {
-    padding: 13px 14px 12px;
-  }
-`
-
-/* The whole cell is the figure's link; its help icon stays above it. */
-const Cover = styled(Link)`
-  position: absolute;
-  inset: 0;
-
-  &:focus-visible {
-    outline: 2px solid var(--color-primary);
-    outline-offset: -2px;
-  }
-`
-
-const Head = styled.span`
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  min-height: 24px;
+/*
+ * A figure's label. When there is more to say than fits under the figure, the
+ * label carries it as a tip, and a dotted line under the word says so.
+ */
+const Term = styled.span`
+  color: var(--color-muted);
+  font-size: 13px;
+  line-height: 18px;
   white-space: nowrap;
 
-  > .ui-tooltip-trigger {
-    position: relative;
-    z-index: 1;
+  &[tabindex] {
+    border-radius: 3px;
+    text-decoration: underline dotted;
+    text-decoration-color: var(--color-faint);
+    text-decoration-thickness: 1px;
+    text-underline-offset: 4px;
+    cursor: help;
   }
 
-  /* The longest label takes a second line before it takes its neighbour's
-     place. */
-  @media (max-width: 380px) {
-    white-space: normal;
-  }
-`
-
-const Help = styled.span`
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 24px;
-  height: 24px;
-  margin: 0 -6px;
-  border-radius: 6px;
-  color: var(--color-faint);
-
-  &:hover {
+  &[tabindex]:hover {
     color: var(--color-text);
   }
 
   &:focus-visible {
     outline: 2px solid var(--color-primary);
-    outline-offset: -2px;
+    outline-offset: 3px;
   }
 `
 
+const FigureLabel = ({ label, help }: { label: string; help?: string }) =>
+  help ? (
+    <Tooltip quiet title={help}>
+      <Term tabIndex={0} role="img" aria-label={`${label}: ${help}`}>
+        {label}
+      </Term>
+    </Tooltip>
+  ) : (
+    <Term>{label}</Term>
+  )
+
 const Value = styled.span`
-  min-height: 34px;
   color: var(--color-text);
   font-family: var(--font-figure);
-  font-size: 28px;
-  line-height: 34px;
   font-weight: 500;
-  letter-spacing: -0.03em;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
-
-  @media (max-width: 560px) {
-    font-size: 24px;
-    line-height: 30px;
-    min-height: 30px;
-  }
 `
 
 const Under = styled.span`
@@ -251,71 +187,469 @@ const Under = styled.span`
   line-height: 18px;
 `
 
-interface CellProps {
-  label: string
-  /** What the figure counts, behind the label's help icon. */
-  help?: string
-  /** The figure is of now, not of all time. */
-  live?: boolean
-  /** Undefined while it loads; null when it is not known. */
-  value: React.ReactNode | undefined
-  under?: React.ReactNode
-  to?: string
-  /** Where the link leads, for a screen reader. */
-  toLabel?: string
-}
+/* A duration stays on one line. */
+const Together = styled.span`
+  white-space: nowrap;
+`
 
-const FigureCell = ({
-  label,
-  help,
-  live,
-  value,
-  under,
-  to,
-  toLabel,
-}: CellProps) => (
-  <Cell data-link={to ? '' : undefined}>
-    {to && (
-      <Cover to={to}>
-        <VisuallyHidden>{toLabel}</VisuallyHidden>
-      </Cover>
-    )}
-    <Head>
-      {live && <StatusDot $tone="window" aria-hidden />}
-      <Label $tone="faint">{label}</Label>
-      {help && (
-        <Tooltip quiet title={help}>
-          <Help tabIndex={0} role="img" aria-label={`${label}: ${help}`}>
-            <CurateIcon name="help" size={13} />
-          </Help>
-        </Tooltip>
-      )}
-    </Head>
-    {value === undefined ? (
-      <>
-        <SkeletonBlock $height="26px" $width="96px" style={{ marginTop: 4 }} />
-        <SkeletonBlock $height="12px" $width="72%" style={{ marginTop: 7 }} />
-      </>
-    ) : (
-      <>
-        <Value>{value ?? '—'}</Value>
-        <Under>{under}</Under>
-      </>
-    )}
-  </Cell>
-)
+/** Undefined while it loads; null when it is not known. */
+type Drawn = React.ReactNode | undefined
 
 const plural = (count: number, one: string, many: string) =>
   `${formatInt(count)} ${count === 1 ? one : many}`
 
-export const Figures = ({
+const Dollars = ({ value }: { value: number }) => (
+  <AnimatedNumber value={value} format={(at) => compactUsd.format(at)} />
+)
+
+/* ---------- Beside the title ---------- */
+
+/*
+ * Three sums under each other, a hairline between them, in the column on the
+ * right of the title. Where the title takes the width they stand in one row,
+ * the hairlines upright between them; on a phone each is a line of its own,
+ * its words on the left and the sum on the right.
+ */
+const Money = styled.section`
+  display: grid;
+  align-content: center;
+
+  @media (max-width: 1000px) {
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(0, 1fr);
+    gap: 0 20px;
+  }
+
+  @media (max-width: 560px) {
+    grid-auto-flow: row;
+    border-top: 1px solid var(--color-border);
+    border-bottom: 1px solid var(--color-border);
+  }
+`
+
+const Sum = styled.div`
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  min-width: 0;
+  padding: 16px 0;
+
+  &:first-child {
+    padding-top: 0;
+  }
+
+  &:last-child {
+    padding-bottom: 0;
+  }
+
+  & + & {
+    border-top: 1px solid var(--color-border);
+  }
+
+  @media (max-width: 1000px) {
+    padding: 0;
+
+    & + & {
+      padding-left: 20px;
+      border-top: 0;
+      border-left: 1px solid var(--color-border);
+    }
+  }
+
+  @media (max-width: 560px) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 0 16px;
+
+    &,
+    &:first-child,
+    &:last-child {
+      padding: 11px 0;
+    }
+
+    & + & {
+      padding-left: 0;
+      border-top: 1px solid var(--color-border);
+      border-left: 0;
+    }
+
+    > :nth-child(2) {
+      grid-row: 1 / 3;
+      grid-column: 2;
+    }
+  }
+`
+
+const SumValue = styled(Value)`
+  min-height: 48px;
+  font-size: 44px;
+  line-height: 48px;
+  letter-spacing: -0.045em;
+
+  /* Coins, when one of them has no price, are words more than a figure. */
+  &[data-coins] {
+    font-size: 22px;
+    letter-spacing: -0.02em;
+  }
+
+  @media (max-width: 560px) {
+    min-height: 32px;
+    font-size: 26px;
+    line-height: 32px;
+    letter-spacing: -0.035em;
+
+    &[data-coins] {
+      font-size: 17px;
+    }
+  }
+`
+
+/* The sum that can be won leads to the queue. */
+const SumLink = styled(Link)`
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  color: inherit;
+  text-decoration: none;
+
+  > svg {
+    color: var(--color-faint);
+    transition:
+      color var(--motion),
+      transform var(--motion);
+  }
+
+  &:hover > svg {
+    color: var(--color-primary);
+    transform: translateX(3px);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--color-primary);
+    outline-offset: 4px;
+    border-radius: 6px;
+  }
+
+  @media (max-width: 560px) {
+    gap: 6px;
+
+    > svg {
+      width: 14px;
+      height: 14px;
+    }
+  }
+`
+
+const SumFigure = ({
+  label,
+  help,
+  value,
+  under,
+  coins,
+  to,
+  toLabel,
+}: {
+  label: string
+  help?: string
+  value: Drawn
+  under?: React.ReactNode
+  /** The value is coins, not dollars. */
+  coins?: boolean
+  to?: string
+  /** Where the link leads, for a screen reader. */
+  toLabel?: string
+}) => {
+  const drawn = (
+    <SumValue data-coins={coins ? '' : undefined}>{value ?? '—'}</SumValue>
+  )
+  return (
+    <Sum>
+      <FigureLabel label={label} help={help} />
+      {value === undefined ? (
+        <SkeletonBlock
+          $height="34px"
+          $width="132px"
+          style={{ margin: '7px 0', maxWidth: '100%' }}
+        />
+      ) : to ? (
+        <SumLink to={to}>
+          {drawn}
+          <CurateIcon name="arrow" size={18} />
+          <VisuallyHidden>, {toLabel}</VisuallyHidden>
+        </SumLink>
+      ) : (
+        drawn
+      )}
+      <Under>{under}</Under>
+    </Sum>
+  )
+}
+
+export const HeroFigures = ({
   figures,
-  unknown,
   record,
   prices,
   pricesSettled,
   transit,
   transitFailed,
+  reviewHref,
+}: {
+  /** Undefined while the load runs. */
+  figures?: HappeningFigures
+  record?: ChallengeRecord
+  prices?: Record<string, UsdPrice>
+  /** False while the first price read is held for. */
+  pricesSettled: boolean
+  /** What has passed through Curate, in dollars, and the requests it covers. */
+  transit?: { usd: number; requests: number }
+  transitFailed: boolean
+  reviewHref: string
+}) => {
+  const missing =
+    record && record.missing.length > 0
+      ? nameList.format(record.missing.map(chainName))
+      : undefined
+  const dollars =
+    record && pricesSettled ? bountyTotal(record.coins, prices) : undefined
+  const known = !!figures?.windowsKnown
+  const money =
+    figures && known && pricesSettled
+      ? openMoney(figures.inWindowDeposits, prices)
+      : undefined
+  // Nothing to win, or not known whether there is: the sum is left out.
+  const nothing = !!figures && (!known || (pricesSettled && !money))
+  return (
+    <Money aria-label="The money on Kleros Curate">
+      <SumFigure
+        label="Passed through Curate"
+        help={
+          transit
+            ? 'Every deposit, challenge and appeal so far, at today’s prices.'
+            : undefined
+        }
+        value={
+          transitFailed ? null : transit && <Dollars value={transit.usd} />
+        }
+        under={
+          transitFailed
+            ? 'Did not load'
+            : transit && `in ${plural(transit.requests, 'request', 'requests')}`
+        }
+      />
+      <SumFigure
+        label="Bounties won"
+        help={
+          record && dollars !== undefined
+            ? `${paidIn(record.coins)} At today’s prices.${missing ? ` ${missing} did not load.` : ''}`
+            : undefined
+        }
+        value={
+          !record || !pricesSettled ? undefined : dollars !== undefined ? (
+            <>
+              <Dollars value={dollars} />
+              {record.capped || missing ? '+' : ''}
+            </>
+          ) : missing ? null : (
+            formatInt(record.won)
+          )
+        }
+        under={
+          missing
+            ? `${missing} did not load`
+            : record &&
+              `by ${plural(record.winners, 'challenger', 'challengers')}`
+        }
+      />
+      {!nothing && (
+        <SumFigure
+          label="Up for grabs now"
+          help={
+            money
+              ? `The deposits behind the entries open to challenge: ${money.tip}.`
+              : undefined
+          }
+          value={
+            money && (
+              <>
+                {money.text}
+                {figures?.unchallengedCapped ? '+' : ''}
+              </>
+            )
+          }
+          coins={money && !money.text.startsWith('$')}
+          under="for spotting wrong entries"
+          to={reviewHref}
+          toLabel="review the entries open to challenge"
+        />
+      )}
+    </Money>
+  )
+}
+
+/* ---------- Over the chart ---------- */
+
+/*
+ * The entries are the page's largest figure; what else the lists hold stands
+ * beside it at the same foot, each a link where there is something to open.
+ */
+const Holds = styled.section`
+  display: flex;
+  align-items: flex-end;
+  flex-wrap: wrap;
+  gap: 20px 44px;
+
+  @media (max-width: 1240px) {
+    gap: 20px 28px;
+  }
+
+  /* No room for all four on one line: the entries take the first. */
+  @media (max-width: 800px), (min-width: 901px) and (max-width: 1170px) {
+    > [data-lead] {
+      flex: 1 0 100%;
+      margin: 0;
+    }
+  }
+
+  @media (max-width: 560px) {
+    display: grid;
+    grid-template-columns: minmax(0, 9fr) minmax(0, 11fr) minmax(0, 10fr);
+    align-items: start;
+    gap: 18px 12px;
+  }
+`
+
+const Hold = styled.div`
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  min-width: 0;
+
+  &[data-lead] {
+    margin-right: 12px;
+  }
+
+  /* The link covers the figure and a little air round it. */
+  &[data-link]::before {
+    content: '';
+    position: absolute;
+    inset: -8px -12px;
+    border-radius: 10px;
+    transition: background var(--motion);
+  }
+
+  &[data-link]:hover::before {
+    background: var(--color-raised);
+  }
+
+  > * {
+    position: relative;
+  }
+
+  @media (max-width: 560px) {
+    &[data-lead] {
+      grid-column: 1 / -1;
+      margin: 0;
+    }
+
+    &:not([data-lead]) ${Term}, &:not([data-lead]) ${Under} {
+      font-size: 12px;
+      line-height: 16px;
+      white-space: normal;
+    }
+  }
+`
+
+const Cover = styled(Link)`
+  position: absolute !important;
+  inset: -8px -12px;
+  z-index: 1;
+  border-radius: 10px;
+
+  &:focus-visible {
+    outline: 2px solid var(--color-primary);
+    outline-offset: -2px;
+  }
+`
+
+const HoldValue = styled(Value)`
+  min-height: 32px;
+  font-size: 24px;
+  line-height: 32px;
+  letter-spacing: -0.03em;
+
+  [data-lead] > & {
+    min-height: 72px;
+    margin-bottom: 4px;
+    font-size: 72px;
+    line-height: 72px;
+    letter-spacing: -0.055em;
+  }
+
+  @media (max-width: 1240px) {
+    [data-lead] > & {
+      min-height: 64px;
+      font-size: 64px;
+      line-height: 64px;
+    }
+  }
+
+  @media (max-width: 560px) {
+    [data-lead] > & {
+      min-height: 54px;
+      font-size: 54px;
+      line-height: 54px;
+    }
+  }
+`
+
+const HoldFigure = ({
+  label,
+  help,
+  value,
+  under,
+  lead,
+  to,
+  toLabel,
+}: {
+  label: string
+  help?: string
+  value: Drawn
+  under?: React.ReactNode
+  /** The page's largest figure. */
+  lead?: boolean
+  to?: string
+  /** Where the link leads, for a screen reader. */
+  toLabel?: string
+}) => (
+  <Hold data-lead={lead ? '' : undefined} data-link={to ? '' : undefined}>
+    {to && (
+      <Cover to={to}>
+        <VisuallyHidden>{toLabel}</VisuallyHidden>
+      </Cover>
+    )}
+    <FigureLabel label={label} help={help} />
+    {value === undefined ? (
+      <SkeletonBlock
+        $height={lead ? '52px' : '22px'}
+        $width={lead ? '220px' : '64px'}
+        style={{ margin: lead ? '8px 0' : '5px 0' }}
+      />
+    ) : (
+      <HoldValue>{value ?? '—'}</HoldValue>
+    )}
+    <Under>{under}</Under>
+  </Hold>
+)
+
+export const HoldFigures = ({
+  figures,
+  unknown,
+  record,
+  closesIn,
   verifiedHref,
   reviewHref,
 }: {
@@ -330,17 +664,13 @@ export const Figures = ({
   /** A chain's lists did not load: what is counted from them is not known. */
   unknown: boolean
   record?: ChallengeRecord
-  prices?: Record<string, UsdPrice>
-  /** False while the first price read is held for. */
-  pricesSettled: boolean
-  /** What has passed through Curate, in dollars, and the requests it covers. */
-  transit?: { usd: number; requests: number }
-  transitFailed: boolean
+  /** The time left on the open request that closes first: "3h 54m". */
+  closesIn?: string
   /** Browse, on the Kleros Verified lists. */
   verifiedHref: string
   reviewHref: string
 }) => {
-  const count = (value: number | undefined, plus = '') =>
+  const count = (value: number | undefined, plus = ''): Drawn =>
     !figures ? undefined : unknown || value === undefined ? null : (
       <>
         <AnimatedNumber value={value} />
@@ -362,26 +692,15 @@ export const Figures = ({
       ? sharePercent(entries - Math.min(entries, record.challenged), entries)
       : undefined
 
-  const openPlus = figures?.unchallengedCapped ? '+' : ''
   const known = !!figures?.windowsKnown
-  const openCount = known ? figures?.inWindow : figures?.unchallenged
-  const money =
-    figures && known && pricesSettled
-      ? openMoney(figures.inWindowDeposits, prices)
-      : undefined
-
+  const open = known ? figures?.inWindow : figures?.unchallenged
   const rulingsPlus = record?.capped ? '+' : ''
-  const missing =
-    record && record.missing.length > 0
-      ? nameList.format(record.missing.map(chainName))
-      : undefined
-  const dollars =
-    record && pricesSettled ? bountyTotal(record.coins, prices) : undefined
   const enough = !!record && record.listedRulings >= READING_SAMPLE
 
   return (
-    <Strip as="section" $padding="none" aria-label="Kleros Curate in figures">
-      <FigureCell
+    <Holds aria-label="What the lists hold">
+      <HoldFigure
+        lead
         label="Entries"
         help={
           never !== undefined && entries && record
@@ -389,11 +708,9 @@ export const Figures = ({
             : undefined
         }
         value={count(figures?.entries)}
-        under={
-          never !== undefined ? `${never}% never disputed` : 'On every list'
-        }
+        under={never !== undefined ? `${never}% never disputed` : undefined}
       />
-      <FigureCell
+      <HoldFigure
         label="Lists"
         value={count(figures?.registries)}
         under={
@@ -404,28 +721,26 @@ export const Figures = ({
         to={verifiedHref}
         toLabel="Browse the Kleros Verified lists"
       />
-      <FigureCell
+      <HoldFigure
         label={known || !figures ? 'Open to challenge' : 'Unchallenged'}
-        help={
-          money
-            ? `The deposits behind these requests go to whoever challenges them and wins: ${money.tip}.`
-            : undefined
-        }
-        live
-        value={count(openCount, openPlus)}
+        value={count(open, figures?.unchallengedCapped ? '+' : '')}
         under={
-          money
-            ? `${money.text}${openPlus} up for grabs`
-            : known && openCount === 0
-              ? 'None right now'
-              : known
-                ? 'In their challenge period'
-                : 'Challenge periods not read'
+          !figures
+            ? undefined
+            : !known
+              ? 'Challenge periods not read'
+              : open === 0
+                ? 'None right now'
+                : closesIn && (
+                    <>
+                      Next closes in <Together>{closesIn}</Together>
+                    </>
+                  )
         }
         to={reviewHref}
         toLabel="Review the entries open to challenge"
       />
-      <FigureCell
+      <HoldFigure
         label="In court"
         help={
           enough && record
@@ -436,62 +751,11 @@ export const Figures = ({
         under={
           enough && record
             ? `Challengers win ${sharePercent(record.listedWon, record.listedRulings)}%`
-            : record && !missing
+            : record && record.missing.length === 0
               ? `${plural(record.listedRulings, 'ruling', 'rulings')} so far`
               : undefined
         }
       />
-      <FigureCell
-        label="Bounties won"
-        help={
-          record && dollars !== undefined
-            ? `${paidIn(record.coins)} At today’s prices.${missing ? ` ${missing} did not load.` : ''}`
-            : undefined
-        }
-        value={
-          !record || !pricesSettled ? undefined : dollars === undefined ? (
-            missing ? null : (
-              formatInt(record.won)
-            )
-          ) : (
-            <>
-              <AnimatedNumber
-                value={dollars}
-                format={(value) => compactUsd.format(value)}
-              />
-              {rulingsPlus || (missing ? '+' : '')}
-            </>
-          )
-        }
-        under={
-          record && !missing
-            ? `By ${plural(record.winners, 'challenger', 'challengers')}`
-            : missing
-              ? `${missing} did not load`
-              : undefined
-        }
-      />
-      <FigureCell
-        label="Paid in, all time"
-        help={
-          transit
-            ? 'Every deposit, challenge and appeal that has passed through Curate, at today’s prices.'
-            : undefined
-        }
-        value={
-          transitFailed ? null : transit === undefined ? undefined : (
-            <AnimatedNumber
-              value={transit.usd}
-              format={(value) => compactUsd.format(value)}
-            />
-          )
-        }
-        under={
-          transit
-            ? `Over ${plural(transit.requests, 'request', 'requests')}`
-            : 'Did not load'
-        }
-      />
-    </Strip>
+    </Holds>
   )
 }

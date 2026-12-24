@@ -2,7 +2,12 @@ import React from 'react'
 import { screen } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
 import { renderWithProviders } from 'test/render'
-import { LoadStatePill, loadState, type LoadState } from './live-pill'
+import {
+  LoadStateLine,
+  isTrouble,
+  loadState,
+  type LoadState,
+} from './load-state'
 
 const base = {
   loaded: true,
@@ -36,27 +41,34 @@ describe('loadState', () => {
   it('says partial when some chain did not answer', () => {
     expect(loadState({ ...base, partial: true })).toBe('partial')
   })
+
+  it('is trouble only when figures are missing', () => {
+    expect(
+      (['connecting', 'live', 'aged', 'partial', 'down'] as const).filter(
+        isTrouble,
+      ),
+    ).toEqual(['partial', 'down'])
+  })
 })
 
-const pill = () => screen.getByRole('status').parentElement as HTMLElement
+const line = () => screen.getByRole('status').parentElement as HTMLElement
 
-describe('LoadStatePill', () => {
+describe('LoadStateLine', () => {
   it('reads "Connecting", never "Live", while the first load runs', () => {
-    renderWithProviders(<LoadStatePill state="connecting" />)
+    renderWithProviders(<LoadStateLine state="connecting" />)
     expect(screen.getByRole('status')).toHaveTextContent(
       'Connecting to the indexers',
     )
-    expect(pill()).not.toHaveTextContent(/live/i)
-    // The dot pulses only for a live load (the pill's data-state).
-    expect(pill()).toHaveAttribute('data-state', 'connecting')
+    expect(line()).not.toHaveTextContent(/live/i)
+    expect(line()).toHaveAttribute('data-state', 'connecting')
   })
 
   it('says the indexers are not answering when nothing loaded', () => {
-    renderWithProviders(<LoadStatePill state="down" />)
+    renderWithProviders(<LoadStateLine state="down" />)
     expect(screen.getByRole('status')).toHaveTextContent(
-      'Indexers not answering',
+      'The indexers are not answering',
     )
-    expect(pill()).not.toHaveTextContent(/live/i)
+    expect(line()).not.toHaveTextContent(/live/i)
   })
 
   it.each<[LoadState, boolean, string]>([
@@ -67,24 +79,24 @@ describe('LoadStatePill', () => {
     'a %s load (refreshing: %s) reads "%s" with its age after the state',
     (state, refreshing, word) => {
       renderWithProviders(
-        <LoadStatePill
+        <LoadStateLine
           state={state}
           refreshing={refreshing}
-          updated="Updated 2 min ago"
+          updated="updated 2 min ago"
         />,
       )
       expect(screen.getByRole('status')).toHaveTextContent(word)
       // The age is outside the live region, so it is not read out each minute.
-      expect(screen.getByRole('status')).not.toHaveTextContent('Updated')
-      expect(pill()).toHaveTextContent('Updated 2 min ago')
-      expect(pill()).toHaveAttribute('data-state', state)
+      expect(screen.getByRole('status')).not.toHaveTextContent('updated')
+      expect(line()).toHaveTextContent('updated 2 min ago')
+      expect(line()).toHaveAttribute('data-state', state)
     },
   )
 
   it('names the chains a partial load is missing', () => {
-    renderWithProviders(<LoadStatePill state="partial" partialNames="Gnosis" />)
+    renderWithProviders(<LoadStateLine state="partial" partialNames="Gnosis" />)
     expect(screen.getByRole('status')).toHaveTextContent(
-      'PartialSome Gnosis data did not load; figures may be incomplete',
+      'Some Gnosis data did not load, so figures may be incomplete',
     )
   })
 })

@@ -32,7 +32,7 @@ import {
 } from 'components/curate/verified-badge'
 import { Pagination } from 'components/ui'
 import { formatInt } from 'pages/dashboard/board-rows'
-import { LoadStatePill, loadState } from 'pages/dashboard/live-pill'
+import { LoadStateLine, loadState } from 'pages/dashboard/load-state'
 import { isLiveLoad } from 'pages/dashboard/query'
 import type { RegistryKind } from 'pages/dashboard/types'
 import { TESTNET_CHAIN_IDS } from 'pages/dashboard/view'
@@ -450,7 +450,7 @@ const BrowsePage = () => {
     <Page>
       <Head>
         <Title>Lists</Title>
-        <LoadStatePill
+        <LoadStateLine
           state={loadState({
             loaded: generatedAt !== undefined,
             failed: loadFailed,
@@ -464,7 +464,7 @@ const BrowsePage = () => {
             generatedAt !== undefined &&
             !unanswered &&
             standingUnknown.length === 0
-              ? `Updated ${formatAgo(Math.floor(generatedAt / 1000), now)}`
+              ? `updated ${formatAgo(Math.floor(generatedAt / 1000), now)}`
               : undefined
           }
         />

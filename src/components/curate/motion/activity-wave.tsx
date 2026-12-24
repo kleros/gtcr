@@ -3,7 +3,7 @@ import styled, { keyframes } from 'styled-components'
 
 /*
  * Activity wave: one series above the baseline (requests, an area with a
- * live head at the newest day) and one mirrored below it (challenges,
+ * ring at the newest day) and one mirrored below it (challenges,
  * as bars), each half on its own labelled scale so the smaller series stays
  * readable. A scanner reveal sweeps left to right on load; hover scrubs days.
  * When the newest day is still running (`partialLast`), its stretch of the
@@ -13,11 +13,6 @@ import styled, { keyframes } from 'styled-components'
 const scan = keyframes`
   from { clip-path: inset(0 100% 0 0); }
   to { clip-path: inset(0 0 0 0); }
-`
-
-const pulse = keyframes`
-  0% { r: 5; opacity: 0.9; }
-  100% { r: 18; opacity: 0; }
 `
 
 const Wrap = styled.div`
@@ -34,13 +29,8 @@ const Svg = styled.svg`
     animation: ${scan} 1800ms cubic-bezier(0.16, 1, 0.3, 1) both;
   }
 
-  .halo {
-    animation: ${pulse} 2.2s ease-out infinite;
-  }
-
   @media (prefers-reduced-motion: reduce) {
-    .reveal,
-    .halo {
+    .reveal {
       animation: none;
     }
   }
@@ -291,6 +281,18 @@ export const ActivityWave = ({
         />
         <text
           x={width}
+          y={yUp(upMax / 2) - 6}
+          textAnchor="end"
+          fill="var(--color-faint)"
+          fontSize="11"
+          stroke="var(--color-surface)"
+          strokeWidth="3"
+          paintOrder="stroke"
+        >
+          {upMax / 2}
+        </text>
+        <text
+          x={width}
           y={height - 4}
           textAnchor="end"
           fill="var(--color-faint)"
@@ -344,15 +346,6 @@ export const ActivityWave = ({
 
         {head && (
           <g>
-            <circle
-              className="halo"
-              cx={head[0]}
-              cy={head[1]}
-              r="5"
-              fill="none"
-              stroke={upColor}
-              strokeWidth="1.5"
-            />
             <circle
               cx={head[0]}
               cy={head[1]}

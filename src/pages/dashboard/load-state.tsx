@@ -1,18 +1,17 @@
 import React from 'react'
-import styled, { keyframes } from 'styled-components'
+import styled from 'styled-components'
+import { StatusDot } from 'components/curate/primitives'
 
 /*
- * The pill over the dashboard's title: what the figures under it are. It
- * says "Live", with its pulsing dot, only about a load it has, recent and
- * read without error. Before the first load there is nothing to call live:
- * a first visit (no saved load) used to read "Live · Connecting to the
- * indexers" for the seconds the load took, and for good when it failed.
- * Now it says it is connecting, on a still dot, and a read that failed
- * with nothing to show says the indexers are not answering, as Browse's
- * pill does (FreshnessPill in pages/browse).
+ * How current the page's figures are, as one quiet line. It says "Live" only
+ * about a load it has, recent and read without error. Before the first load
+ * there is nothing to call live, so it says it is connecting; a read that
+ * failed with nothing to show says the indexers are not answering; and when
+ * some chain did not answer, it names the chain, because the figures beside
+ * it are then short.
  */
 
-/** What the pill says about the figures. */
+/** What the line says about the figures. */
 export type LoadState =
   /** No load yet: the first read is running. */
   | 'connecting'
@@ -49,117 +48,77 @@ export const loadState = ({
   return live && !failed ? 'live' : 'aged'
 }
 
-const pulse = keyframes`
-  0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--status-registered) 55%, transparent); }
-  70% { box-shadow: 0 0 0 8px transparent; }
-  100% { box-shadow: 0 0 0 0 transparent; }
-`
+/** The figures are short or missing: said above them, not under them. */
+export const isTrouble = (state: LoadState) =>
+  state === 'down' || state === 'partial'
 
-const Pill = styled.span`
-  display: inline-flex;
+const TONE = {
+  connecting: 'neutral',
+  down: 'off',
+  partial: 'contested',
+  live: 'registered',
+  aged: 'neutral',
+} as const
+
+const Line = styled.p`
+  display: flex;
   align-items: center;
-  gap: 10px;
-  min-height: 32px;
-  padding: 5px 14px 5px 12px;
-  border: 1px solid var(--glass-border);
-  /* A pill on one line, a rounded box where a long message takes two. */
-  border-radius: 16px;
-  background: var(--color-raised);
-  color: var(--color-muted);
-  font-size: 13px;
-  line-height: 20px;
-  font-weight: 500;
+  margin: 0;
+  color: var(--color-faint);
+  font-size: 12px;
+  line-height: 18px;
 
-  b {
-    color: var(--color-primary);
-    font-weight: 500;
+  > :first-child {
+    width: 6px;
+    height: 6px;
+    margin-right: 7px;
   }
 
-  i {
-    flex: 0 0 auto;
-    width: 7px;
-    height: 7px;
-    border-radius: var(--radius-pill);
-    background: var(--status-neutral);
-  }
-
-  /* Only a live load pulses. */
-  &[data-state='live'] i {
-    background: var(--status-registered);
-    animation: ${pulse} 2.4s infinite;
-
-    @media (prefers-reduced-motion: reduce) {
-      animation: none;
-    }
-  }
-
-  /* Some indexer did not answer: the figures are partial, not live. */
-  &[data-state='partial'] {
-    b {
-      color: var(--color-warning);
-    }
-
-    i {
-      background: var(--status-contested);
-    }
-  }
-
-  /* Nothing loaded: the indexers did not answer at all. */
-  &[data-state='down'] i {
-    background: var(--status-off);
-  }
-
-  /* An older load (the tab was in the background): shown, not called live. */
-  &[data-state='aged'] {
-    b {
-      color: var(--color-muted);
-    }
-
-    i {
-      background: var(--color-muted);
-    }
+  /* A page with figures missing says so in a voice that is heard. */
+  &[data-trouble] {
+    color: var(--color-text);
+    font-size: 14px;
+    line-height: 20px;
   }
 `
 
-/* The pill's state word and what went wrong, spaced as the pill spaces them. */
-const PillState = styled.span`
-  display: inline-flex;
-  align-items: center;
-  gap: 10px;
-`
-
-export const LoadStatePill = ({
+export const LoadStateLine = ({
   state,
   refreshing,
   partialNames,
   updated,
-  style,
+  className,
 }: {
   state: LoadState
   /** A newer load is on its way (said instead of "Not live"). */
   refreshing?: boolean
   /** The chains whose data did not load, named, when `state` is partial. */
   partialNames?: string
-  /** "Updated 3 min ago", after the state, when the load's age is worth saying. */
+  /** "updated 3 min ago", after the state, when the load's age is worth saying. */
   updated?: string
-  style?: React.CSSProperties
+  className?: string
 }) => (
-  <Pill style={style} data-state={state}>
-    <i aria-hidden />
+  <Line
+    className={className}
+    data-state={state}
+    data-trouble={isTrouble(state) ? '' : undefined}
+  >
     {/* Only the state is announced: the age after it changes every minute,
         and a live region would read it out each time. */}
-    <PillState role="status">
-      {state === 'live' && <b>Live</b>}
-      {state === 'partial' && <b>Partial</b>}
-      {state === 'aged' && <b>{refreshing ? 'Refreshing' : 'Not live'}</b>}
-      {state === 'connecting'
-        ? 'Connecting to the indexers'
-        : state === 'down'
-          ? 'Indexers not answering'
-          : state === 'partial'
-            ? `Some ${partialNames} data did not load; figures may be incomplete`
-            : null}
-    </PillState>
-    {updated}
-  </Pill>
+    <StatusDot $tone={TONE[state]} aria-hidden />
+    <span role="status">
+      {state === 'live'
+        ? 'Live'
+        : state === 'aged'
+          ? refreshing
+            ? 'Refreshing'
+            : 'Not live'
+          : state === 'connecting'
+            ? 'Connecting to the indexers'
+            : state === 'down'
+              ? 'The indexers are not answering'
+              : `Some ${partialNames} data did not load, so figures may be incomplete`}
+    </span>
+    {updated && <span>&nbsp;· {updated}</span>}
+  </Line>
 )
