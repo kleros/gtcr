@@ -38,6 +38,10 @@
 :root[data-theme='dark'] {
   color-scheme: dark;
   --stage: #04070e;
+  --sky-1: rgba(27, 68, 255, 0.42);
+  --sky-2: rgba(10, 124, 255, 0.3);
+  --sky-3: rgba(62, 48, 255, 0.3);
+  --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 .3 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
   --color-bg: #080c15;
   --color-surface: #0c111c;
   --color-raised: rgba(255, 255, 255, 0.05);
@@ -131,6 +135,10 @@
 :root[data-theme='kleros'] {
   color-scheme: dark;
   --stage: #0d0121;
+  --sky-1: rgba(126, 27, 212, 0.5);
+  --sky-2: rgba(77, 40, 220, 0.4);
+  --sky-3: rgba(39, 130, 254, 0.2);
+  --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 .3 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
   --color-bg: #10022a;
   --color-surface: #1a073d;
   --color-raised: rgba(255, 255, 255, 0.05);
@@ -174,6 +182,13 @@
   --viz-4: #d9558f;
 }
 
+:root[data-theme='light'] {
+  --sky-1: rgba(110, 150, 255, 0.15);
+  --sky-2: rgba(120, 200, 255, 0.15);
+  --sky-3: rgba(160, 150, 255, 0.12);
+  --grain: none;
+}
+
 :root {
   --status-registered: var(--color-success);
   --status-window: var(--color-primary);
@@ -190,7 +205,8 @@
 }
 
 html {
-  background: var(--stage);
+  min-height: 100%;
+  background-color: var(--stage);
   scroll-behavior: smooth;
   /* Anchor jumps and focus scrolling stop below the sticky bar. */
   scroll-padding-top: 80px;
@@ -201,7 +217,39 @@ body {
   position: relative;
   margin: 0;
   min-height: 100vh;
-  background: var(--stage);
+  background-color: var(--stage);
+  /* The app's still light at the top of the page: the same as in the app's
+     own index.html, which says what it is for. */
+  background-image:
+    var(--grain),
+    radial-gradient(
+      max(58vw, 300px) 620px at 10% -70px,
+      var(--sky-1),
+      color-mix(in srgb, var(--sky-1) 72%, transparent) 24%,
+      color-mix(in srgb, var(--sky-1) 42%, transparent) 46%,
+      color-mix(in srgb, var(--sky-1) 17%, transparent) 68%,
+      color-mix(in srgb, var(--sky-1) 4%, transparent) 86%,
+      transparent
+    ),
+    radial-gradient(
+      max(46vw, 240px) 420px at 52% -90px,
+      var(--sky-2),
+      color-mix(in srgb, var(--sky-2) 72%, transparent) 24%,
+      color-mix(in srgb, var(--sky-2) 42%, transparent) 46%,
+      color-mix(in srgb, var(--sky-2) 17%, transparent) 68%,
+      color-mix(in srgb, var(--sky-2) 4%, transparent) 86%,
+      transparent
+    ),
+    radial-gradient(
+      max(50vw, 260px) 640px at 100% -70px,
+      var(--sky-3),
+      color-mix(in srgb, var(--sky-3) 72%, transparent) 24%,
+      color-mix(in srgb, var(--sky-3) 42%, transparent) 46%,
+      color-mix(in srgb, var(--sky-3) 17%, transparent) 68%,
+      color-mix(in srgb, var(--sky-3) 4%, transparent) 86%,
+      transparent
+    );
+  background-repeat: repeat, no-repeat, no-repeat, no-repeat;
   color: var(--color-text);
   font-family: var(--font-sans);
   font-size: 14px;
@@ -633,37 +681,9 @@ main,
   margin: 0;
   color: var(--color-faint);
   font-family: var(--font-sans);
-  font-size: 11px;
-  line-height: 16px;
-  font-weight: 500;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-}
-
-.eyebrow {
-  display: inline-flex;
-  align-items: center;
-  gap: 10px;
-  height: 32px;
-  padding: 0 14px 0 12px;
-  border: 1px solid var(--glass-border);
-  border-radius: var(--radius-pill);
-  background: var(--glass);
-  color: var(--color-muted);
   font-size: 13px;
+  line-height: 18px;
   font-weight: 500;
-}
-
-.eyebrow b {
-  color: var(--color-text);
-  font-weight: 500;
-}
-
-.eyebrow-dot {
-  width: 7px;
-  height: 7px;
-  border-radius: var(--radius-pill);
-  background: var(--color-primary);
 }
 
 /*
@@ -728,22 +748,10 @@ main,
   display: flex;
   flex-direction: column;
   gap: 2px;
-  padding-left: 18px;
   color: var(--color-muted);
   font-size: 16px;
   line-height: 24px;
   text-wrap: pretty;
-}
-
-.incentives li::before {
-  content: '';
-  position: absolute;
-  left: 0;
-  top: 4px;
-  bottom: 4px;
-  width: 2px;
-  border-radius: 2px;
-  background: var(--color-primary);
 }
 
 .incentives b {
@@ -1050,20 +1058,14 @@ main,
 
 /* The pill (as components/curate/verified-badge.tsx): a chip with the seal
    at its left edge. */
-.verified-pill {
+.verified-name {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
-  height: 24px;
-  padding: 0 10px 0 4px;
-  border: 1px solid var(--color-border-strong);
-  border-radius: var(--radius-pill);
-  background: var(--color-surface);
+  gap: 7px;
   color: var(--color-text);
-  font-size: 11px;
-  line-height: 16px;
+  font-size: 14px;
+  line-height: 20px;
   font-weight: 500;
-  letter-spacing: 0.02em;
   white-space: nowrap;
 }
 
@@ -1532,27 +1534,23 @@ main,
 .state-pair {
   display: inline-flex;
   flex-wrap: wrap;
-  gap: 6px;
+  gap: 2px 18px;
 }
 
 .state {
   display: inline-flex;
   align-items: center;
-  gap: 7px;
-  height: 24px;
+  gap: 8px;
   margin-top: 4px;
-  padding: 0 10px 0 8px;
-  border: 1px solid color-mix(in srgb, var(--tone) 28%, transparent);
-  border-radius: var(--radius-pill);
-  background: color-mix(in srgb, var(--tone) 12%, transparent);
   color: var(--color-text);
-  font-size: 12px;
+  font-size: 13px;
+  line-height: 20px;
   font-weight: 500;
 }
 
 .state i {
-  width: 6px;
-  height: 6px;
+  width: 8px;
+  height: 8px;
   border-radius: var(--radius-pill);
   background: var(--tone);
 }
@@ -1809,7 +1807,7 @@ main,
     gap: 10px 16px;
   }
 
-  .vlists-head .verified-pill {
+  .vlists-head .verified-name {
     justify-self: start;
   }
 
@@ -1865,10 +1863,6 @@ main,
 
   .hero-copy {
     gap: 20px;
-  }
-
-  .eyebrow span:last-child {
-    display: none;
   }
 
   .actions {

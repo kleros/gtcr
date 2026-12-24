@@ -213,11 +213,6 @@
     <main id="main">
       <section class="hero" aria-labelledby="hero-title">
         <div class="hero-copy">
-          <p class="eyebrow" data-reveal style="--i: 0">
-            <span class="eyebrow-dot" aria-hidden="true"></span>
-            <b>Submit. Challenge. Settle.</b>
-            <span>Kleros Curate</span>
-          </p>
           <!-- The dashboard's title: the first line runs once through
                examples of what can be verified and rests on "anything"
                (landing.js, as the app's RotatingWord). Screen readers get
@@ -371,7 +366,7 @@
         <div class="section-head" data-reveal>
           <h2 id="roles-title" class="section-title">Who it’s for</h2>
           <p class="section-lede">
-            Three roles, one rule: the list’s policy decides.
+            Every list has a policy, and the policy decides.
           </p>
         </div>
         <ul class="role-list" data-reveal>
@@ -395,9 +390,7 @@
               <span data-count data-fig="openForVerification">—</span
               ><small data-fig="openUnit">open to challenge</small>
             </p>
-            <a class="btn btn--quiet btn--sm" href="/review"
-              >See what’s open</a
-            >
+            <a class="btn btn--quiet btn--sm" href="/review">See what’s open</a>
           </li>
           <li class="role">
             <p class="role-title">
@@ -427,7 +420,7 @@
           hidden
         >
           <div class="vlists-head">
-            <h3 id="vlists-title" class="verified-pill">
+            <h3 id="vlists-title" class="verified-name">
               <svg
                 class="seal"
                 data-seal
@@ -597,13 +590,11 @@
           <svg class="flow-wires" data-flow-wires aria-hidden="true"></svg>
           <ol class="flow-grid">
             <li class="node" data-node="submit">
-              <span class="label">01</span>
               <h3 class="node-title">Submit</h3>
               <p class="node-text">Add an entry with a deposit you get back.</p>
               <span class="state state--window"><i></i>Submitted</span>
             </li>
             <li class="node" data-node="window">
-              <span class="label">02</span>
               <h3 class="node-title">Challenge period</h3>
               <p class="node-text">
                 While it runs, anyone can check the entry against the rules.
@@ -612,25 +603,22 @@
               <span class="state state--window"><i></i>Open to challenge</span>
             </li>
             <li class="node node--outcome" data-node="accepted">
-              <span class="label">No challenge</span>
               <h3 class="node-title">Listed</h3>
               <p class="node-text">
-                An entry that follows the rules is listed, and its deposit comes
-                back.
+                If nobody challenges it, the entry is listed and its deposit
+                comes back.
               </p>
               <span class="state state--registered"><i></i>Registered</span>
             </li>
             <li class="node" data-node="court">
-              <span class="label">03 · Challenged</span>
               <h3 class="node-title">Kleros Court</h3>
               <p class="node-text">
-                The challenger adds a deposit; jurors rule on the list’s rules.
-                Rulings can be appealed.
+                If somebody does, they add a deposit and jurors decide by the
+                list’s rules. Rulings can be appealed.
               </p>
               <span class="state state--contested"><i></i>Jurors deciding</span>
             </li>
             <li class="node node--outcome" data-node="ruling">
-              <span class="label">04</span>
               <h3 class="node-title">Ruling</h3>
               <p class="node-text">
                 Winners get their deposit back plus the other side’s, less the

@@ -47,21 +47,22 @@ import {
   STAKE_EDGE_CASES,
   STAKE_ROLES,
   SUBMIT_STEPS,
-  sectionNumber,
+  sectionLabel,
 } from './content'
 import {
   Aside,
   CompareTable,
   Costs,
   DefinitionGrid,
-  Eyebrow,
   External,
   FileRow,
   FileRows,
   GuideSection,
+  Lead,
   OutcomeTable,
   Prose,
   RolePair,
+  SectionTitle,
   SeeLinks,
   SourceGrid,
   StatusLegend,
@@ -123,29 +124,6 @@ const Hero = styled.header`
   }
 `
 
-const GuidePill = styled.span`
-  display: inline-flex;
-  align-items: center;
-  gap: 10px;
-  height: 32px;
-  padding: 0 14px 0 12px;
-  border: 1px solid var(--glass-border);
-  border-radius: var(--radius-pill);
-  background: var(--color-raised);
-  color: var(--color-muted);
-  font-size: 13px;
-  font-weight: 500;
-
-  b {
-    color: var(--color-primary);
-    font-weight: 500;
-  }
-
-  svg {
-    color: var(--color-primary);
-  }
-`
-
 /* Two sentences, the earning one in the accent on its own lines. */
 const Title = styled.h1`
   margin: 0;
@@ -182,8 +160,8 @@ const Lede = styled.p`
    and a jump to the section with the prompt and the files. */
 const AgentCallout = styled.div`
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
-  gap: 12px 16px;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 12px 24px;
   align-items: center;
   width: 100%;
   max-width: 760px;
@@ -191,32 +169,17 @@ const AgentCallout = styled.div`
   padding: 16px 18px;
   border: 1px solid var(--glass-border);
   border-radius: var(--radius);
-  background: var(--color-raised);
+  background: var(--color-surface);
   box-shadow: inset 0 1px 0 var(--glass-highlight);
 
   @media (max-width: 600px) {
-    grid-template-columns: auto minmax(0, 1fr);
-    align-items: start;
+    grid-template-columns: 1fr;
     padding: 14px 16px;
 
     > a {
-      grid-column: 2;
       justify-self: start;
     }
   }
-`
-
-const AgentMark = styled.span`
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 40px;
-  height: 40px;
-  border-radius: var(--radius-pill);
-  background: var(--color-primary-soft);
-  box-shadow: inset 0 0 0 1px
-    color-mix(in srgb, var(--color-primary) 30%, transparent);
-  color: var(--color-primary);
 `
 
 const AgentText = styled.div`
@@ -266,18 +229,6 @@ const PanelTop = styled.div`
   align-items: flex-start;
   justify-content: space-between;
   gap: 16px;
-`
-
-const PanelHeading = styled.h2`
-  margin: 12px 0 0;
-  max-width: 30ch;
-  color: var(--color-text);
-  font-family: var(--font-display);
-  font-size: clamp(20px, 0.6vw + 16px, 24px);
-  line-height: 1.2;
-  font-weight: 500;
-  letter-spacing: -0.02em;
-  text-wrap: balance;
 `
 
 const Facts = styled.dl`
@@ -343,7 +294,7 @@ const PromptCard = styled.div`
   padding: 16px 18px;
   border: 1px solid var(--glass-border);
   border-radius: var(--radius);
-  background: var(--color-raised);
+  background: var(--color-surface);
   box-shadow: inset 0 1px 0 var(--glass-highlight);
 
   code {
@@ -450,11 +401,7 @@ const Guide = () => {
   }
 
   const toc = (variant: 'rail' | 'strip') => (
-    <TableOfContents
-      sections={SECTIONS}
-      numberOf={sectionNumber}
-      variant={variant}
-    />
+    <TableOfContents sections={SECTIONS} variant={variant} />
   )
 
   return (
@@ -468,26 +415,17 @@ const Guide = () => {
 
         <Doc>
           <Hero>
-            <GuidePill style={{ ['--i' as string]: 0 }}>
-              <CurateIcon name="policy" size={14} />
-              <b>Guide</b>
-              {SECTIONS.length} sections · follows the public Kleros docs
-            </GuidePill>
             <Title style={{ ['--i' as string]: 1 }}>
               Submit in good faith, get your deposit back.{' '}
               <em>Spot a mistake, earn the bounty.</em>
             </Title>
             <Lede style={{ ['--i' as string]: 2 }}>
               How Kleros Curate works: each step, what it costs, what comes back
-              and what you can earn.
+              and what you can earn, as the public Kleros docs have it.
             </Lede>
             <AgentCallout style={{ ['--i' as string]: 3 }}>
-              <AgentMark aria-hidden>
-                <CurateIcon name="spark" size={20} />
-              </AgentMark>
               <AgentText>
-                <Label $tone="primary">For AI agents</Label>
-                <strong>Give your agent the Kleros Curate skill</strong>
+                <strong>Give your AI agent the Kleros Curate skill</strong>
                 <Small $muted>{SKILL_SUMMARY}</Small>
               </AgentText>
               <ButtonAnchor
@@ -514,10 +452,10 @@ const Guide = () => {
           >
             <PanelTop>
               <div>
-                <Eyebrow id="lifecycle" />
-                <PanelHeading id="lifecycle-title">
-                  A court only if someone objects.
-                </PanelHeading>
+                <SectionTitle id="lifecycle-title">
+                  {sectionLabel('lifecycle')}
+                </SectionTitle>
+                <Lead>A court only if someone objects.</Lead>
               </div>
               {!reduced && (
                 <Replay
@@ -588,7 +526,7 @@ const Guide = () => {
             </Facts>
           </LifecyclePanel>
 
-          <GuideSection id="agents" heading="Same rules for agents">
+          <GuideSection id="agents" lead="Same rules for agents">
             <Prose>Give your agent the skill and context below.</Prose>
             <PromptCard>
               <div>
@@ -637,13 +575,13 @@ const Guide = () => {
             </FileRows>
           </GuideSection>
 
-          <GuideSection id="statuses" heading="One dot, one label">
+          <GuideSection id="statuses" lead="One dot, one label">
             <StatusLegend groups={LEGEND} />
           </GuideSection>
 
           <GuideSection
             id="submitting"
-            heading="Follow the policy, get your deposit back"
+            lead="Follow the policy, get your deposit back"
           >
             <Steps steps={SUBMIT_STEPS} />
             <Costs
@@ -656,10 +594,7 @@ const Guide = () => {
             </Aside>
           </GuideSection>
 
-          <GuideSection
-            id="challenging"
-            heading="Spot a mistake, earn the bounty"
-          >
+          <GuideSection id="challenging" lead="Spot a mistake, earn the bounty">
             <Prose>
               In a Standard list anyone can challenge a request while its
               challenge period runs. If jurors agree, you get your deposit back
@@ -671,7 +606,7 @@ const Guide = () => {
             <Steps steps={CHALLENGE_STEPS} />
           </GuideSection>
 
-          <GuideSection id="disputes" heading="Jurors rule, anyone can appeal">
+          <GuideSection id="disputes" lead="Jurors rule, anyone can appeal">
             <Prose>
               A challenge opens a dispute in the Kleros court the list names.
               Its governor can change the court. In a Standard list the change
@@ -686,7 +621,7 @@ const Guide = () => {
             </Prose>
           </GuideSection>
 
-          <GuideSection id="rewards" heading="Being right pays">
+          <GuideSection id="rewards" lead="Being right pays">
             <Prose>
               There is no reward pool: every bounty is the other side’s deposit.
             </Prose>
@@ -703,7 +638,7 @@ const Guide = () => {
 
           <GuideSection
             id="stake-curate"
-            heading="A standing bounty on every entry"
+            lead="A standing bounty on every entry"
           >
             <RolePair roles={STAKE_ROLES} />
             <StakePanel
@@ -743,7 +678,7 @@ const Guide = () => {
             </Prose>
           </GuideSection>
 
-          <GuideSection id="launching" heading="Policy, schema, parameters">
+          <GuideSection id="launching" lead="Policy, schema, parameters">
             <Prose>
               Anyone can deploy a list on Standard Curate or on Stake Curate.
             </Prose>
@@ -774,11 +709,11 @@ const Guide = () => {
             </Actions>
           </GuideSection>
 
-          <GuideSection id="glossary" heading="Words used here">
+          <GuideSection id="glossary" lead="Words used here">
             <DefinitionGrid items={GLOSSARY} />
           </GuideSection>
 
-          <GuideSection id="sources" heading="Straight from the Kleros docs">
+          <GuideSection id="sources" lead="Straight from the Kleros docs">
             <Prose>
               Mechanisms, not numbers: the app reads live values before every
               action.

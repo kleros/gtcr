@@ -118,10 +118,7 @@ const Marker = styled.span`
 `
 
 const Entry = styled.a<{ $active?: boolean }>`
-  display: grid;
-  grid-template-columns: 22px minmax(0, 1fr);
-  gap: 8px;
-  align-items: baseline;
+  display: block;
   padding: 7px 0 7px 18px;
   color: ${({ $active }) =>
     $active ? 'var(--color-text)' : 'var(--color-muted)'};
@@ -132,14 +129,6 @@ const Entry = styled.a<{ $active?: boolean }>`
   transition:
     color var(--motion),
     transform var(--motion);
-
-  span:first-child {
-    color: ${({ $active }) =>
-      $active ? 'var(--color-primary)' : 'var(--color-faint)'};
-    font-size: 11px;
-    font-variant-numeric: tabular-nums;
-    transition: color var(--motion);
-  }
 
   &:hover {
     color: var(--color-text);
@@ -193,13 +182,6 @@ const Pill = styled.a<{ $active?: boolean }>`
   white-space: nowrap;
   text-decoration: none;
   transition: color var(--motion);
-
-  span {
-    color: ${({ $active }) =>
-      $active ? 'var(--color-primary)' : 'var(--color-faint)'};
-    font-size: 11px;
-    font-variant-numeric: tabular-nums;
-  }
 `
 
 const PillMarker = styled.span`
@@ -257,11 +239,9 @@ const useActiveBox = (
 
 export const TableOfContents = ({
   sections,
-  numberOf,
   variant,
 }: {
   sections: GuideSectionLink[]
-  numberOf: (id: string) => string
   /** A rail beside the text (desktop) or a strip above it (phones). */
   variant: 'rail' | 'strip'
 }) => {
@@ -310,8 +290,7 @@ export const TableOfContents = ({
                 aria-current={section.id === active ? 'location' : undefined}
                 onClick={(event) => jump(event, section.id)}
               >
-                <span aria-hidden>{numberOf(section.id)}</span>
-                <span>{section.label}</span>
+                {section.label}
               </Entry>
             </li>
           ))}
@@ -340,7 +319,6 @@ export const TableOfContents = ({
               aria-current={section.id === active ? 'location' : undefined}
               onClick={(event) => jump(event, section.id)}
             >
-              <span aria-hidden>{numberOf(section.id)}</span>
               {section.label}
             </Pill>
           </li>

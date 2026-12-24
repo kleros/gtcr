@@ -9,7 +9,7 @@ test.describe('guide', () => {
   test('offers the agent skill before any scrolling', async ({ page }) => {
     await page.goto('/guide')
     await expect(
-      page.getByText('Give your agent the Kleros Curate skill'),
+      page.getByText('Give your AI agent the Kleros Curate skill'),
     ).toBeInViewport()
 
     await page.getByRole('link', { name: 'Get the skill' }).click()
@@ -17,7 +17,7 @@ test.describe('guide', () => {
     const section = page.locator('#agents')
     await expect(section).toBeFocused()
     await expect(
-      section.getByRole('heading', { level: 2, name: 'Same rules for agents' }),
+      section.getByRole('heading', { level: 2, name: 'Agents and skills' }),
     ).toBeInViewport()
   })
 
