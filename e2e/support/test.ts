@@ -24,12 +24,13 @@ const expectedConsole = (text: string, url: string) =>
   /^Failed to load resource: (net::ERR_INTERNET_DISCONNECTED|the server responded with a status of 404)/.test(
     text,
   ) ||
-  // A public RPC refusing a wide log scan (drpc's free plan answers 400);
-  // the app scans in chunks instead. A 400 from an indexer still fails.
-  (text.startsWith(
-    'Failed to load resource: the server responded with a status of 400',
+  // A public RPC refusing a wide log scan (drpc's free plan answers 400,
+  // publicnode 403); the app scans in chunks instead. The same answer from
+  // any other host still fails.
+  (/^Failed to load resource: the server responded with a status of 40[03]/.test(
+    text,
   ) &&
-    !url.includes('.e2e.test/'))
+    /^https:\/\/[\w.-]+\.(drpc\.org|publicnode\.com)(\/|$)/.test(url))
 
 interface PageFixtures {
   traffic: Traffic

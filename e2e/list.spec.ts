@@ -33,97 +33,86 @@ test.describe('Standard list', () => {
     )
   })
 
-  test('the status menu filters the entries and keeps it in the address', async ({
+  test('a tab filters the entries and keeps it in the address', async ({
     page,
   }) => {
-    const status = page.getByRole('combobox', { name: /^Status:/ })
-    await status.click()
-    const registered = page.getByRole('option', { name: /^Registered/ })
-    await expect(registered).toBeVisible()
-    await registered.click()
-    await expect(status).toHaveAccessibleName('Status: Registered')
+    const tab = page
+      .getByRole('navigation', { name: 'Status' })
+      .getByRole('link', { name: /^Registered [\d,]+$/ })
+    await tab.click()
+    await expect(tab).toHaveAttribute('aria-current', 'true')
     await expect(page).toHaveURL(/registered=true/)
-    // A table on desktop, cards on a phone: either way the first entry.
+    // A table on desktop, rows on a phone: either way the first entry.
     await expect(
       entries(page)
         .getByRole('link', { name: /^Open tag: / })
         .first(),
     ).toBeVisible()
     await expect(entries(page)).toContainText('Registered')
-    await expect(entries(page)).not.toContainText('Submitted ·')
+    await expect(entries(page)).not.toContainText('Submitted')
   })
 
-  test('the toolbar holds every control whole, Export CSV after the filters', async ({
-    page,
-    isMobile,
-  }) => {
+  test('the toolbar holds every control whole', async ({ page, isMobile }) => {
     const toolbar = page.getByRole('region', { name: 'Filters' })
-    const status = toolbar.getByRole('combobox', { name: /^Status:/ })
     // Address Tags' entries are rich addresses: it has the Network menu.
     const network = toolbar.getByRole('combobox', { name: /^Network:/ })
     await expect(network).toBeVisible()
-    const exportButton = toolbar.getByRole('button', { name: 'Export CSV' })
-    const sensitive = toolbar
-      .locator('label')
-      .filter({ hasText: 'Hide sensitive content' })
     const controls = [
-      toolbar.locator('[data-toolbar="search"]'),
-      status,
+      toolbar.getByRole('searchbox'),
       network,
-      exportButton,
-      sensitive,
-      toolbar.getByRole('radiogroup', { name: 'Sort' }),
-      toolbar.getByRole('radiogroup', { name: 'Layout' }),
+      ...(isMobile
+        ? [
+            toolbar.getByRole('combobox', { name: /^Order:/ }),
+            toolbar.getByRole('button', { name: 'Display' }),
+          ]
+        : [
+            toolbar.getByRole('button', { name: 'Export CSV' }),
+            toolbar.getByRole('switch', { name: 'Hide sensitive content' }),
+            toolbar.getByRole('radiogroup', { name: 'Order' }),
+            toolbar.getByRole('radiogroup', { name: 'Layout' }),
+          ]),
     ]
-    const holdsWhole = async () => {
-      const bar = (await toolbar.boundingBox())!
-      const boxes = await Promise.all(
-        controls.map(async (control) => (await control.boundingBox())!),
-      )
-      // None past the toolbar's edges, none over another.
-      for (const [i, a] of boxes.entries()) {
-        expect(a.x).toBeGreaterThanOrEqual(bar.x - 0.5)
-        expect(a.x + a.width).toBeLessThanOrEqual(bar.x + bar.width + 0.5)
-        for (const b of boxes.slice(i + 1))
-          expect(
-            a.x + a.width <= b.x + 0.5 ||
-              b.x + b.width <= a.x + 0.5 ||
-              a.y + a.height <= b.y + 0.5 ||
-              b.y + b.height <= a.y + 0.5,
-          ).toBe(true)
-      }
-      // No menu's value cut short.
-      for (const menu of [status, network])
+    const bar = (await toolbar.boundingBox())!
+    const boxes = await Promise.all(
+      controls.map(async (control) => (await control.boundingBox())!),
+    )
+    // None past the toolbar's edges, none over another.
+    for (const [i, a] of boxes.entries()) {
+      expect(a.x).toBeGreaterThanOrEqual(bar.x - 0.5)
+      expect(a.x + a.width).toBeLessThanOrEqual(bar.x + bar.width + 0.5)
+      for (const b of boxes.slice(i + 1))
         expect(
-          await menu.evaluate((el) => {
-            const value = el.querySelector<HTMLElement>('[data-part="value"]')
-            return value ? value.scrollWidth - value.clientWidth : 0
-          }),
-        ).toBeLessThanOrEqual(0)
-      // Wide, the export follows the filters on their line; on a phone it
-      // ends the switch's line.
-      const [exported, before] = [boxes[3], boxes[isMobile ? 4 : 2]]
-      expect(exported.x).toBeGreaterThan(before.x + before.width)
-      expect(
-        Math.abs(
-          exported.y + exported.height / 2 - (before.y + before.height / 2),
-        ),
-      ).toBeLessThan(4)
+          a.x + a.width <= b.x + 0.5 ||
+            b.x + b.width <= a.x + 0.5 ||
+            a.y + a.height <= b.y + 0.5 ||
+            b.y + b.height <= a.y + 0.5,
+        ).toBe(true)
     }
-    await holdsWhole()
-    await status.click()
-    await page.getByRole('option', { name: /^Registered/ }).click()
-    await expect(status).toHaveAccessibleName('Status: Registered')
-    await holdsWhole()
   })
 
-  test('sort and layout change the view', async ({ page }) => {
-    await page
-      .getByRole('radiogroup', { name: 'Sort' })
-      .getByRole('radio', { name: 'Oldest' })
-      .click()
+  test('the search says how many it found, and clears', async ({ page }) => {
+    const toolbar = page.getByRole('region', { name: 'Filters' })
+    await toolbar.getByRole('searchbox').fill('uniswap')
+    await expect(page).toHaveURL(/q=uniswap/)
+    await expect(toolbar.getByRole('status').first()).toHaveText(
+      /^\d[\d,]*\+?( of [\d,]+)? found$/,
+    )
+    await toolbar.getByRole('button', { name: 'Clear the search' }).click()
+    await expect(page).not.toHaveURL(/q=/)
+  })
+
+  test('order and layout change the view', async ({ page, isMobile }) => {
+    if (isMobile) {
+      await page.getByRole('combobox', { name: /^Order:/ }).click()
+      await page.getByRole('option', { name: 'Oldest' }).click()
+    } else
+      await page
+        .getByRole('radiogroup', { name: 'Order' })
+        .getByRole('radio', { name: 'Oldest' })
+        .click()
     await expect(page).toHaveURL(/oldestFirst=true/)
 
+    if (isMobile) await page.getByRole('button', { name: 'Display' }).click()
     await page
       .getByRole('radiogroup', { name: 'Layout' })
       .getByRole('radio', { name: 'Cards' })
@@ -132,8 +121,9 @@ test.describe('Standard list', () => {
     await expect(entries(page).getByRole('link').first()).toBeVisible()
   })
 
-  test('the sensitive-content switch flips', async ({ page }) => {
-    const toggle = page.getByRole('switch', { name: 'Hide sensitive content' })
+  test('the sensitive-content switch flips', async ({ page, isMobile }) => {
+    if (isMobile) await page.getByRole('button', { name: 'Display' }).click()
+    const toggle = page.getByRole('switch', { name: /^Hide sensitive content/ })
     await expect(toggle).not.toBeChecked()
     await toggle.click()
     await expect(toggle).toBeChecked()
@@ -162,17 +152,16 @@ test.describe('Standard list', () => {
     const open = entries(page)
       .getByRole('link', { name: /^Open tag: / })
       .first()
-    const name = (await open.getAttribute('aria-label'))?.replace(
-      'Open tag: ',
-      '',
-    )
+    const label = (await open.getAttribute('aria-label')) ?? ''
     await open.click()
     await expect(page).toHaveURL(new RegExp(`${GNOSIS_LIST}/0x[0-9a-f]{64}$`))
-    if (name)
-      await expect(page.getByRole('heading', { level: 1 })).toHaveText(name)
+    // The row names a tag "Project · Tag"; the page's title is the tag.
+    const title = page.getByRole('heading', { level: 1 })
+    await expect(title).toHaveText(/\S/)
+    expect(label).toContain((await title.textContent())?.trim())
     await page
       .getByRole('navigation', { name: 'Breadcrumb' })
-      .getByRole('link', { name: 'Address Tags' })
+      .getByRole('link', { name: /^Address Tags/ })
       .click()
     await expect(page).toHaveURL(new RegExp(`${GNOSIS_LIST}$`))
   })
@@ -192,6 +181,10 @@ test.describe('Stake list', () => {
     const header = page.getByRole('region', { name: 'Telegram Chads' })
     await expect(header).toContainText('Locked, not spent')
     await expect(header).toContainText(/Stake/)
-    await expect(header).toContainText(/Listed/i)
+    await expect(
+      page
+        .getByRole('navigation', { name: 'Status' })
+        .getByRole('link', { name: /^Listed \d+$/ }),
+    ).toBeVisible()
   })
 })

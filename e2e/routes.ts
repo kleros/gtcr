@@ -18,6 +18,7 @@ export const CURATOR = '/address/0x236cca83e44d5330fc32ec97627b03ad71e696c1'
 export const ROUTES: { name: string; path: string }[] = [
   { name: 'dashboard', path: '/' },
   { name: 'browse', path: '/browse' },
+  { name: 'review', path: '/review' },
   { name: 'Standard list (Gnosis)', path: GNOSIS_LIST },
   { name: 'Standard list (Ethereum)', path: ETHEREUM_LIST },
   { name: 'list of lists', path: LIST_OF_LISTS },

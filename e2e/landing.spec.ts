@@ -46,6 +46,10 @@ test('under reduced motion the word stays', async ({ page }) => {
   await page.goto('/landing/')
   const word = page.locator('[data-rotating-word]')
   await expect(word).toHaveText('tokens,')
+  // The page's own reads first: a clock moved while one is under way makes the
+  // page think its node is slow and ask the backup.
+  await expect(page.locator('[data-money]')).toContainText(/\$\d/)
+  await page.waitForLoadState('networkidle')
   // Past the word's 1.6 s turn on the page's own clock (support/test.ts
   // installs it), which fires any turn due instead of waiting one out.
   await page.clock.runFor(2500)

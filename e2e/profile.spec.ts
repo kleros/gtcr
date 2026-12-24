@@ -9,7 +9,9 @@ test('a governor’s profile lists the lists it governs', async ({ page }) => {
   await expect(
     page.getByText('Governor', { exact: true }).first(),
   ).toBeVisible()
-  await expect(page.getByText(/^Governed lists/).first()).toBeVisible()
+  await expect(
+    page.getByRole('heading', { name: 'Governed lists' }),
+  ).toBeVisible()
   const governed = page.getByRole('link', { name: /Address Tags/ }).first()
   await expect(governed).toBeVisible()
 })
@@ -35,7 +37,7 @@ test('an active curator’s profile has their activity, searchable', async ({
   await search.fill('zzzz-no-such-entry')
   await expect(page).toHaveURL(/q=zzzz-no-such-entry/)
   // The field's own clear button, and the empty state's.
-  const clear = page.getByRole('button', { name: 'Clear search' })
+  const clear = page.getByRole('button', { name: 'Clear the search' })
   await expect(clear).toHaveCount(2)
   await clear.last().click()
   await expect(page).not.toHaveURL(/q=/)
