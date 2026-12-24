@@ -300,6 +300,7 @@ const ItemStatusCard = ({
             return hash
           }),
         publicClient,
+        { action: 'execute', kind: 'standard', registry: tcrAddress },
       )
     } catch (err) {
       console.error('Error executing request:', err)

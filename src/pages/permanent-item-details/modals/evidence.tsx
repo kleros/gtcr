@@ -8,6 +8,7 @@ import InlineEvidenceComposer, {
   type EvidencePhase,
 } from 'components/inline-evidence-composer'
 import { sendPhaseLabel } from 'components/curate/what-happens-next'
+import { track, type TransactionPurpose } from 'utils/analytics'
 import { uploadEvidence } from 'utils/upload-evidence'
 import { wrapWithToast, errorToast } from 'utils/wrap-with-toast'
 import { parseWagmiError } from 'utils/parse-wagmi-error'
@@ -61,6 +62,11 @@ const EvidenceModal = ({
     evidenceAttachment,
   }: EvidenceFormValues) => {
     if (!account || !walletClient || !publicClient || !tcrAddress) return
+    const purpose: TransactionPurpose = {
+      action: 'evidence',
+      kind: 'stake',
+      registry: tcrAddress,
+    }
     setPhase('uploading')
     try {
       const ipfsEvidencePath = await uploadEvidence({
@@ -70,6 +76,7 @@ const EvidenceModal = ({
         uploadFile,
       })
 
+      track('upload_done', purpose)
       setPhase('wallet')
       const { request } = await simulateContract(wagmiConfig, {
         address: tcrAddress,
@@ -86,6 +93,7 @@ const EvidenceModal = ({
             return hash
           }),
         publicClient,
+        purpose,
       )
 
       if (result.status)

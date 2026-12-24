@@ -10,6 +10,7 @@ import {
 } from 'pages/dashboard/view'
 import { readRegistryMetadata } from 'utils/registry-metadata'
 import { landingMoney, readTransit, type LandingMoney } from './money'
+import { startAnalytics, trackPage } from 'utils/analytics'
 import { ipfsImageUrl } from 'utils/ipfs-parse'
 import { loadCheckedImage, toGatewayUrl } from 'utils/image-guard'
 import {
@@ -297,6 +298,10 @@ declare global {
     CURATE_LANDING_CHECKED_MEDIA?: (uri?: unknown) => Promise<string | null>
   }
 }
+
+// Counted as the app's pages are.
+startAnalytics()
+trackPage()
 
 window.CURATE_LANDING_CHECKED_MEDIA = checkedMediaUrl
 window.CURATE_LANDING_LIVE = Promise.race([

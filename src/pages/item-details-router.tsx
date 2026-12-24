@@ -5,6 +5,7 @@ import { useQueryClient } from '@tanstack/react-query'
 import { STALE_TIME } from 'consts'
 import useTcrNetwork from 'hooks/use-tcr-network'
 import useCheckStandardCurate from 'hooks/use-check-standard-curate'
+import useTrackView from 'hooks/use-track-view'
 import useUrlChainId from 'hooks/use-url-chain-id'
 import { useAttachmentPlace } from 'hooks/use-attachment'
 import { policyKindOf, usePolicyHistory } from 'hooks/use-policy-history'
@@ -87,6 +88,11 @@ const ItemDetailsRouter = () => {
     chainId ?? undefined,
     policyKind === 'standard' ? policyKind : undefined,
     'latest',
+  )
+  useTrackView(
+    'entry_viewed',
+    { kind: isPermanentCurate ? 'stake' : 'standard', registry: tcrAddress },
+    !!policyKind,
   )
 
   // Prefetch detail data in parallel with the existence check.

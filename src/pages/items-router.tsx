@@ -9,6 +9,7 @@ import ClassicRetired from 'pages/classic-retired'
 import AttachmentDisplay from 'components/attachment-display'
 import useTcrNetwork from 'hooks/use-tcr-network'
 import useCheckStandardCurate from 'hooks/use-check-standard-curate'
+import useTrackView from 'hooks/use-track-view'
 import useUrlChainId from 'hooks/use-url-chain-id'
 import { useAttachmentPlace } from 'hooks/use-attachment'
 import { policyKindOf, usePolicyHistory } from 'hooks/use-policy-history'
@@ -115,6 +116,11 @@ const ItemsRouter = () => {
     chainId ?? undefined,
     policyKind === 'standard' ? policyKind : undefined,
     'latest',
+  )
+  useTrackView(
+    'list_viewed',
+    { kind: isPermanentCurate ? 'stake' : 'standard', registry: tcrAddress },
+    !!policyKind,
   )
 
   // Prefetch items data in parallel with the existence check.

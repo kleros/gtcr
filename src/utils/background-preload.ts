@@ -9,6 +9,8 @@
 
 let inFlight = 0
 let navigatedAt = 0
+/** The optional files loading now, by the name their file starts with. */
+const optional = new Set<string>()
 
 /** How long after a route change a failed load counts as that navigation's. */
 const NAVIGATION_WINDOW_MS = 10_000
@@ -24,6 +26,34 @@ export const loadInBackground = <T>(load: () => Promise<T>): Promise<T> => {
   return load().finally(() => {
     inFlight -= 1
   })
+}
+
+/**
+ * Code no page needs (the analytics service's, which some browsers block):
+ * its failure never reloads the tab, however recent the last navigation.
+ * `file` is its module's name, which its built file starts with.
+ */
+export const loadOptional = <T>(
+  file: string,
+  load: () => Promise<T>,
+): Promise<T> => {
+  optional.add(file)
+  return load().finally(() => {
+    optional.delete(file)
+  })
+}
+
+/**
+ * Whether a failed load was optional code's. The browser's error names the
+ * file, except in Safari: there, whatever fails while optional code loads is
+ * taken for it, and a page that fails in that moment gets the error page.
+ */
+export const wasOptional = (error: unknown): boolean => {
+  const words = String(error)
+  const namesAFile = /\.(?:js|css)\b/.test(words)
+  return [...optional].some(
+    (file) => !namesAFile || words.includes(`/${file}-`),
+  )
 }
 
 /** Loads a page's code ahead of a likely click, quietly. */

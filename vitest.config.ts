@@ -8,7 +8,8 @@ import tsconfigPaths from 'vite-tsconfig-paths'
  * Unit and component tests (`yarn test`). The browser tests are separate:
  * e2e/ (`yarn test:e2e`, Playwright).
  *
- * - `*.test.ts` run in Node: the app's logic, which imports no React.
+ * - `*.test.ts` run in Node: the app's logic, which imports no React, and
+ *   the edge functions (netlify/).
  * - `*.test.tsx` run in jsdom with Testing Library (src/test/setup-dom.ts).
  *
  * The tests never read a developer's .env: `envDir` points at a folder with
@@ -62,7 +63,7 @@ export default defineConfig({
         test: {
           name: 'unit',
           environment: 'node',
-          include: ['src/**/*.test.ts'],
+          include: ['src/**/*.test.ts', 'netlify/**/*.test.ts'],
         },
       },
       {

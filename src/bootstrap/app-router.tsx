@@ -15,12 +15,14 @@ import {
 import ErrorPage from 'pages/error-page'
 import Loading from 'components/loading'
 import usePathValidation from 'hooks/use-path-validation'
+import { trackPage } from 'utils/analytics'
 import { noteNavigation, preloadInBackground } from 'utils/background-preload'
 
 const Dashboard = lazy(() => import('pages/dashboard'))
 const Browse = lazy(() => import('pages/browse'))
 const AddressPage = lazy(() => import('pages/address'))
 const Guide = lazy(() => import('pages/guide'))
+const Privacy = lazy(() => import('pages/privacy'))
 const LaunchList = lazy(() => import('pages/launch-list'))
 const ItemsRouter = lazy(() => import('pages/items-router'))
 const ItemDetailsRouter = lazy(() => import('pages/item-details-router'))
@@ -54,6 +56,11 @@ const AppRouter = () => {
   useEffect(() => {
     noteNavigation()
   }, [pathname])
+
+  // An old link is counted once, as the page it is sent on to.
+  useEffect(() => {
+    if (resolved) trackPage()
+  }, [pathname, resolved])
 
   // A link opens its page at the top: without this the new page kept the
   // old page's scroll offset (an entry opened from row 30 of a list showed
@@ -128,6 +135,7 @@ const AppRouter = () => {
         <Route path="/browse" element={<Browse />} />
         <Route path="/launch/:chainId" element={<LaunchList />} />
         <Route path="/guide" element={<Guide />} />
+        <Route path="/privacy" element={<Privacy />} />
         <Route path="/address/:address" element={<AddressPage />} />
         {/* Curate Pro (pages/curate-pro) is hidden until its offer is
             ready: /pro shows the not-found page and nothing links it. */}

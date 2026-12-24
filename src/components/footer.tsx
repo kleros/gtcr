@@ -212,6 +212,7 @@ const Footer: React.FC = () => (
           {/* The footer is the one way into the guide, which also holds the
               skill for agent builders: the label names both. */}
           <FooterLink to="/guide">Guide & Skills</FooterLink>
+          <FooterLink to="/privacy">Privacy</FooterLink>
         </FooterNav>
         <Social aria-label="Kleros Curate community">
           {SOCIAL_NAV.map((item) => (

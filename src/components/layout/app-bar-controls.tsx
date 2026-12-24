@@ -1,5 +1,6 @@
 import styled from 'styled-components'
 import { Link } from 'react-router-dom'
+import { PRIVATE_CLASS } from 'utils/analytics-privacy'
 import {
   ctaButton,
   ctaButtonLit,
@@ -122,7 +123,7 @@ export const BarConnectButton = styled.button`
  * account menu: balance, notifications, disconnect) and the short address
  * (it opens the profile). Phones keep the avatar only.
  */
-export const BarAccountPill = styled.div`
+export const BarAccountPill = styled.div.attrs({ className: PRIVATE_CLASS })`
   display: inline-flex;
   align-items: center;
   gap: 2px;

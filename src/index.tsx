@@ -1,7 +1,11 @@
 import React from 'react'
 import { createRoot } from 'react-dom/client'
 import App from './bootstrap/app'
-import { onlyBackgroundLoadsPending } from './utils/background-preload'
+import { startAnalytics } from './utils/analytics'
+import {
+  onlyBackgroundLoadsPending,
+  wasOptional,
+} from './utils/background-preload'
 
 /*
  * After a new release, a tab still running the previous one asks for page
@@ -11,9 +15,10 @@ import { onlyBackgroundLoadsPending } from './utils/background-preload'
  */
 const RELOADED_AT_KEY = 'curate:reloaded-for-release'
 window.addEventListener('vite:preloadError', (event) => {
-  // Code loaded ahead of a likely click failed while nothing else was
-  // loading: keep the page in view (utils/background-preload.ts).
-  if (onlyBackgroundLoadsPending()) return
+  // Code no page needs failed, or code loaded ahead of a likely click did
+  // while nothing else was loading: keep the page in view
+  // (utils/background-preload.ts).
+  if (wasOptional(event.payload) || onlyBackgroundLoadsPending()) return
   try {
     const last = Number(sessionStorage.getItem(RELOADED_AT_KEY)) || 0
     if (Date.now() - last < 60_000) return
@@ -24,6 +29,8 @@ window.addEventListener('vite:preloadError', (event) => {
   event.preventDefault()
   window.location.reload()
 })
+
+startAnalytics()
 
 const container = document.querySelector('#root')
 if (!container) throw new Error('Root element #root not found')

@@ -12,6 +12,7 @@ import { useAccount, usePublicClient, useWalletClient, useChainId } from 'wagmi'
 import { simulateContract } from '@wagmi/core'
 import _GTCRFactory from 'assets/abis/LightGTCRFactory.json'
 import { Roles, useAtlasProvider } from '@kleros/kleros-app'
+import { track, type TransactionPurpose } from 'utils/analytics'
 import { JSON_UPLOAD_ROLE } from 'utils/atlas-roles'
 import { ZERO_ADDRESS, getArticleFor } from 'utils/string'
 import {
@@ -78,6 +79,9 @@ import type { StepProps, TcrState } from '.'
  * (its connected list is the zero address). In five years none of the 125
  * badges lists ever took a badge, and no page shows one since the redesign.
  */
+
+/** What the deployment's transaction is, for analytics. */
+const DEPLOYMENT: TransactionPurpose = { action: 'deploy', kind: 'standard' }
 
 /**
  * A typed amount in wei. The form can hold a number (5e-7) or text with
@@ -445,6 +449,7 @@ const Deploy = ({
         clearingMetaEvidencePath,
       ])
       // Uploaded: from here on a failure belongs to the transaction.
+      track('upload_done', DEPLOYMENT)
       stage = 'wallet'
       setPhase('wallet')
 
@@ -501,6 +506,7 @@ const Deploy = ({
             return hash
           }),
         publicClient,
+        DEPLOYMENT,
         {
           // The page has its own pending step (Check again, Deploy again).
           waitForLate: false,

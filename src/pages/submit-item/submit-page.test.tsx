@@ -3,6 +3,7 @@ import { fireEvent, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
 import { renderWithProviders } from 'test/render'
+import { track } from 'utils/analytics'
 import {
   SubmitPage,
   type SubmitPageProps,
@@ -20,12 +21,14 @@ import { draftKey, saveDraft } from './draft'
 vi.mock('@reown/appkit/react', () => ({
   useAppKitState: () => ({ open: false }),
 }))
+vi.mock('utils/analytics', () => ({ track: vi.fn() }))
 vi.mock('@kleros/kleros-app', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@kleros/kleros-app')>()),
   useAtlasProvider: () => ({ roleRestrictions: undefined }),
 }))
 
 const LIST = '/tcr/100/0x66260c69d03837016d88c9877e61e08ef74c59f2'
+const LIST_ADDRESS = LIST.slice(-42)
 const OTHER_CHAIN = '/tcr/1/0x66260c69d03837016d88c9877e61e08ef74c59f2'
 
 const COLUMNS = [
@@ -236,5 +239,33 @@ describe('Submit page: the draft', () => {
     expect(field('Name')).toHaveValue('Kleros')
     fireEvent.blur(field('Name'))
     expect(restoredNote()).not.toBeInTheDocument()
+  })
+})
+
+describe('Submit page: what is counted', () => {
+  it('counts the form as ready once, when it first passes its checks', async () => {
+    const user = userEvent.setup()
+    open({
+      // No field identifies the entry, so none is looked up (duplicates).
+      columns: COLUMNS.map((column) => ({ ...column, isIdentifier: false })),
+      duplicateCheck: { kind: 'stake', tcrAddress: LIST_ADDRESS },
+    })
+    await user.type(field('Name'), 'Kleros')
+    await user.type(field('Website'), 'not a link')
+    await user.tab()
+    await waitFor(() => expect(field('Website')).toBeInvalid())
+    expect(track).not.toHaveBeenCalled()
+
+    await user.clear(field('Website'))
+    await user.type(field('Website'), 'https://kleros.io')
+    await user.tab()
+    await waitFor(() => expect(track).toHaveBeenCalled())
+    await user.type(field('Name'), ' DAO')
+    await user.tab()
+
+    // What kind of list and which: nothing of what was typed.
+    expect(vi.mocked(track).mock.calls).toEqual([
+      ['submit_ready', { kind: 'stake', registry: LIST_ADDRESS }],
+    ])
   })
 })

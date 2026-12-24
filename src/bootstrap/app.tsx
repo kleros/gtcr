@@ -13,6 +13,7 @@ import { StakeProvider } from 'contexts/stake-context'
 import { ThemeProvider, ThemeContext } from 'contexts/theme-context'
 import SmartContractWalletWarning from 'components/smart-contract-wallet-warning'
 import AppBar from 'components/layout/app-bar'
+import CountWalletConnections from 'components/count-wallet-connections'
 import RefreshAfterTransactions from 'components/refresh-after-transactions'
 import WalletNetworkFollowsPage from 'components/wallet-network-follows-page'
 import Stage from 'components/layout/stage'
@@ -157,6 +158,7 @@ const App = () => {
                     <WalletModalTheme />
                     <RefreshAfterTransactions />
                     <WalletNetworkFollowsPage />
+                    <CountWalletConnections />
                   </WalletProvider>
                 </ErrorBoundary>
               </BrowserRouter>

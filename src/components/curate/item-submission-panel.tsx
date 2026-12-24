@@ -2,6 +2,7 @@ import React from 'react'
 import styled, { css } from 'styled-components'
 import useUrlChainId from 'hooks/use-url-chain-id'
 import { useAttachment } from 'hooks/use-attachment'
+import { PRIVATE_CLASS } from 'utils/analytics-privacy'
 import { storedFileUrl } from 'utils/ipfs-parse'
 import UnverifiedLink from 'components/unverified-link'
 import { CurateIcon } from './icons'
@@ -366,6 +367,8 @@ export const ItemSubmissionPanel = ({
                       type="button"
                       $variant="ghost"
                       $size="sm"
+                      // Its name says which entry this is.
+                      className={PRIVATE_CLASS}
                       aria-label={`${tcrTitle || 'Linked list'} listing policy`}
                       onClick={() => openAttachment(policyUrl, true)}
                     >

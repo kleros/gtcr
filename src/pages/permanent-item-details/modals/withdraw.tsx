@@ -111,6 +111,7 @@ const WithdrawModal: React.FC<WithdrawModalProps> = ({
             return hash
           }),
         publicClient,
+        { action: 'withdraw', kind: 'stake', registry: registry.id },
       )
 
       if (result.status) onCancel()

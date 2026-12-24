@@ -6,6 +6,7 @@ import { useAtlasProvider } from '@kleros/kleros-app'
 import _gtcr from 'assets/abis/LightGeneralizedTCR.json'
 import { StandardTCRViewContext } from 'contexts/standard-tcr-view-context'
 import EvidenceForm, { type EvidenceFormValues } from 'components/evidence-form'
+import { track, type TransactionPurpose } from 'utils/analytics'
 import { uploadEvidence } from 'utils/upload-evidence'
 import useNativeCurrency from 'hooks/native-currency'
 import useUrlChainId from 'hooks/use-url-chain-id'
@@ -115,17 +116,24 @@ const RemoveModal = ({
         !removalDeposit
       )
         return
+      const purpose: TransactionPurpose = {
+        action: 'remove',
+        kind: 'standard',
+        registry: tcrAddress,
+      }
       const uploads = !!(metadata && requireRemovalEvidence)
       setPhase(uploads ? 'uploading' : 'wallet')
       try {
         let ipfsEvidencePath = ''
-        if (uploads)
+        if (uploads) {
           ipfsEvidencePath = await uploadEvidence({
             title: title || 'Removal Justification',
             description: description ?? '',
             attachment: evidenceAttachment as File | undefined,
             uploadFile,
           })
+          track('upload_done', purpose)
+        }
 
         const { request } = await simulateContract(wagmiConfig, {
           address: tcrAddress as Address,
@@ -144,6 +152,7 @@ const RemoveModal = ({
               return hash
             }),
           publicClient,
+          purpose,
         )
 
         if (result.status) onCancel()

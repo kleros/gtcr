@@ -299,6 +299,7 @@ const CrowdfundModal = ({
             return hash
           }),
         publicClient,
+        { action: 'appeal', kind: 'standard', registry: tcrAddress },
       )
 
       if (result.status) onCancel()

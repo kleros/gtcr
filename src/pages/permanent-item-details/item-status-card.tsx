@@ -471,6 +471,7 @@ const ItemStatusCard = ({
             return hash
           }),
         publicClient,
+        { action: 'execute', kind: 'stake', registry: registry.id },
       )
     } catch (err) {
       console.error('Error executing withdrawal:', err)

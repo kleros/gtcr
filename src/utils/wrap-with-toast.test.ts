@@ -23,14 +23,20 @@ const mocks = vi.hoisted(() => {
       isActive: vi.fn(() => true),
     },
   )
-  return { toast, emitTxConfirmed: vi.fn() }
+  return { toast, emitTxConfirmed: vi.fn(), track: vi.fn() }
 })
 vi.mock('react-toastify', () => ({ toast: mocks.toast }))
+vi.mock('./analytics', () => ({ track: mocks.track }))
 vi.mock('./tx-events', () => ({ emitTxConfirmed: mocks.emitTxConfirmed }))
 
 // Imported after the mocks above are in place.
-const { isUserRejection, replacementOf, waitForOutcome, wrapWithToast } =
-  await import('./wrap-with-toast')
+const {
+  isUserRejection,
+  replacementOf,
+  signInWithToast,
+  waitForOutcome,
+  wrapWithToast,
+} = await import('./wrap-with-toast')
 type Client = import('./wrap-with-toast').TransactionReceiptClient
 type Wait = Parameters<Client['waitForTransactionReceipt']>[0]
 
@@ -38,6 +44,11 @@ const SENT = `0x${'a'.repeat(64)}` as Hash
 const OTHER = `0x${'b'.repeat(64)}` as Hash
 const ACCOUNT = '0x1111111111111111111111111111111111111111'
 const LIST = '0x2222222222222222222222222222222222222222'
+const PURPOSE = {
+  action: 'submit',
+  kind: 'standard',
+  registry: LIST,
+} as const
 
 const receipt = (
   hash: Hash,
@@ -116,6 +127,7 @@ beforeEach(() => {
   mocks.toast.info.mockClear()
   mocks.toast.isActive.mockReturnValue(true)
   mocks.emitTxConfirmed.mockClear()
+  mocks.track.mockClear()
   vi.spyOn(console, 'warn').mockImplementation(() => {})
   vi.spyOn(console, 'error').mockImplementation(() => {})
 })
@@ -127,7 +139,7 @@ afterEach(() => {
 describe('wrapWithToast', () => {
   it('confirms after one block and then a second', async () => {
     const client = fakeClient(mined(SENT), mined(SENT))
-    const result = await wrapWithToast(sent, client)
+    const result = await wrapWithToast(sent, client, PURPOSE)
 
     expect(result).toMatchObject({ status: true })
     expect(result.result?.transactionHash).toBe(SENT)
@@ -144,7 +156,7 @@ describe('wrapWithToast', () => {
 
   it('reports a revert at once, without waiting for a second block', async () => {
     const client = fakeClient(mined(SENT, 'reverted'))
-    const result = await wrapWithToast(sent, client)
+    const result = await wrapWithToast(sent, client, PURPOSE)
 
     expect(result.status).toBe(false)
     expect(result.result?.status).toBe('reverted')
@@ -160,6 +172,7 @@ describe('wrapWithToast', () => {
     const result = await wrapWithToast(
       () => Promise.reject(new UserRejectedRequestError(new Error('no'))),
       client,
+      PURPOSE,
     )
 
     expect(result).toEqual({ status: false })
@@ -175,6 +188,7 @@ describe('wrapWithToast', () => {
     const result = await wrapWithToast(
       () => Promise.reject(new Error('The wallet is locked.')),
       fakeClient(),
+      PURPOSE,
     )
 
     expect(result).toEqual({ status: false })
@@ -184,7 +198,7 @@ describe('wrapWithToast', () => {
 
   it('reports a cancel from the wallet, never as confirmed', async () => {
     const client = fakeClient(replacedBy('cancelled'))
-    const result = await wrapWithToast(sent, client)
+    const result = await wrapWithToast(sent, client, PURPOSE)
 
     expect(result).toEqual({ status: false, replaced: true })
     expect(client.waits).toHaveLength(1)
@@ -197,7 +211,7 @@ describe('wrapWithToast', () => {
   // read "Transaction confirmed.".
   it('reports a different transaction sent in its place as replaced', async () => {
     const client = fakeClient(replacedBy('replaced'))
-    const result = await wrapWithToast(sent, client)
+    const result = await wrapWithToast(sent, client, PURPOSE)
 
     expect(result).toEqual({ status: false, replaced: true })
     expect(textOf(lastUpdate()?.render)).toContain('replaced this transaction')
@@ -206,7 +220,7 @@ describe('wrapWithToast', () => {
 
   it('follows a speed-up under its new hash', async () => {
     const client = fakeClient(replacedBy('repriced'), mined(OTHER))
-    const result = await wrapWithToast(sent, client)
+    const result = await wrapWithToast(sent, client, PURPOSE)
 
     expect(result.status).toBe(true)
     expect(client.waits[1]).toMatchObject({ hash: OTHER, confirmations: 2 })
@@ -217,7 +231,7 @@ describe('wrapWithToast', () => {
     const client = fakeClient(() =>
       Promise.resolve(receipt(OTHER, 'success', { to: ACCOUNT })),
     )
-    const result = await wrapWithToast(sent, client)
+    const result = await wrapWithToast(sent, client, PURPOSE)
 
     expect(result).toEqual({ status: false, replaced: true })
   })
@@ -229,7 +243,7 @@ describe('wrapWithToast', () => {
     })
     const client = fakeClient(noReceipt, () => late)
     let settled = false
-    const outcome = wrapWithToast(sent, client).then((result) => {
+    const outcome = wrapWithToast(sent, client, PURPOSE).then((result) => {
       settled = true
       return result
     })
@@ -253,7 +267,11 @@ describe('wrapWithToast', () => {
   })
 
   it('reads a receipt that never comes as pending, not failed', async () => {
-    const result = await wrapWithToast(sent, fakeClient(noReceipt, noReceipt))
+    const result = await wrapWithToast(
+      sent,
+      fakeClient(noReceipt, noReceipt),
+      PURPOSE,
+    )
 
     expect(result).toEqual({ status: false, pending: true })
     // The warning stays: nothing claims the transaction failed.
@@ -264,6 +282,7 @@ describe('wrapWithToast', () => {
     const result = await wrapWithToast(
       sent,
       fakeClient(noReceipt, replacedBy('cancelled')),
+      PURPOSE,
     )
 
     expect(result).toEqual({ status: false, replaced: true })
@@ -271,7 +290,7 @@ describe('wrapWithToast', () => {
 
   it('follows a speed-up under its new hash when the second block is late', async () => {
     const client = fakeClient(replacedBy('repriced'), noReceipt, mined(OTHER))
-    const result = await wrapWithToast(sent, client)
+    const result = await wrapWithToast(sent, client, PURPOSE)
 
     expect(result.status).toBe(true)
     expect(client.waits[2]).toMatchObject({ hash: OTHER, confirmations: 1 })
@@ -279,7 +298,7 @@ describe('wrapWithToast', () => {
 
   it('still reports the outcome if the toast was closed meanwhile', async () => {
     mocks.toast.isActive.mockReturnValue(false)
-    await wrapWithToast(sent, fakeClient(mined(SENT), mined(SENT)))
+    await wrapWithToast(sent, fakeClient(mined(SENT), mined(SENT)), PURPOSE)
 
     expect(mocks.toast.update).not.toHaveBeenCalled()
     expect(mocks.toast).toHaveBeenCalledWith(
@@ -296,7 +315,9 @@ describe('wrapWithToast', () => {
       arrive = resolve
     })
     const client = fakeClient(noReceipt, () => late)
-    const result = await wrapWithToast(sent, client, { waitForLate: false })
+    const result = await wrapWithToast(sent, client, PURPOSE, {
+      waitForLate: false,
+    })
 
     expect(result).toEqual({ status: false, pending: true })
     // Still followed: the toast turns into the outcome when it comes.
@@ -312,10 +333,104 @@ describe('wrapWithToast', () => {
     await wrapWithToast(
       sent,
       fakeClient(replacedBy('repriced'), mined(OTHER)),
+      PURPOSE,
       { onHash: (hash) => seen.push(hash) },
     )
 
     expect(seen).toEqual([OTHER])
+  })
+})
+
+describe('what analytics counts', () => {
+  const counted = { ...PURPOSE, chain: 100 }
+  const names = () => mocks.track.mock.calls.map(([name]) => name)
+
+  it('is a transaction as it is sent, then as it is confirmed', async () => {
+    let mine!: (value: TransactionReceipt) => void
+    const first = new Promise<TransactionReceipt>((resolve) => {
+      mine = resolve
+    })
+    const client = fakeClient(() => first, mined(SENT))
+    const outcome = wrapWithToast(sent, client, PURPOSE)
+
+    await vi.waitFor(() => expect(client.waits).toHaveLength(1))
+    expect(mocks.track.mock.calls).toEqual([['transaction_initiated', counted]])
+
+    mine(receipt(SENT))
+    await outcome
+    expect(mocks.track.mock.calls).toEqual([
+      ['transaction_initiated', counted],
+      ['transaction_confirmed', counted],
+    ])
+  })
+
+  it('is a dispute too, for a challenge', async () => {
+    const challenge = { ...PURPOSE, action: 'challenge' } as const
+    await wrapWithToast(sent, fakeClient(mined(SENT), mined(SENT)), challenge)
+
+    expect(names()).toEqual([
+      'transaction_initiated',
+      'transaction_confirmed',
+      'dispute_created',
+    ])
+    expect(mocks.track).toHaveBeenLastCalledWith('dispute_created', {
+      ...challenge,
+      chain: 100,
+    })
+  })
+
+  it('is a late receipt, once', async () => {
+    const client = fakeClient(noReceipt, mined(SENT))
+    await wrapWithToast(sent, client, PURPOSE)
+
+    expect(names()).toEqual(['transaction_initiated', 'transaction_confirmed'])
+  })
+
+  it.each([
+    ['reverted', mined(SENT, 'reverted')],
+    ['cancelled', replacedBy('cancelled')],
+    ['replaced', replacedBy('replaced')],
+  ])('is no confirmation for one that was %s', async (_, step) => {
+    await wrapWithToast(sent, fakeClient(step), PURPOSE)
+
+    expect(names()).toEqual(['transaction_initiated'])
+  })
+
+  it('is nothing for one the wallet never sent', async () => {
+    await wrapWithToast(
+      () => Promise.reject(new UserRejectedRequestError(new Error('no'))),
+      fakeClient(),
+      PURPOSE,
+    )
+
+    expect(mocks.track).not.toHaveBeenCalled()
+  })
+
+  // The hash names the sender for good, on a public chain.
+  it('never holds a hash or an address other than the list’s', async () => {
+    await wrapWithToast(sent, fakeClient(mined(SENT), mined(SENT)), PURPOSE)
+
+    const told = JSON.stringify(mocks.track.mock.calls)
+    expect(told).not.toContain(SENT)
+    expect(told).not.toContain(ACCOUNT)
+  })
+
+  it('is a sign-in that worked, not one that was declined', async () => {
+    signInWithToast(() =>
+      Promise.reject(new UserRejectedRequestError(new Error('no'))),
+    )
+    await vi.waitFor(() =>
+      expect(mocks.toast.info).toHaveBeenCalledWith(
+        'Sign-in cancelled.',
+        expect.anything(),
+      ),
+    )
+    expect(mocks.track).not.toHaveBeenCalled()
+
+    signInWithToast(() => Promise.resolve(true))
+    await vi.waitFor(() =>
+      expect(mocks.track.mock.calls).toEqual([['atlas_signed_in']]),
+    )
   })
 })
 

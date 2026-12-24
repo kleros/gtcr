@@ -21,6 +21,10 @@
 
 The build reads only the `REACT_APP_` variables listed in `.env.example`. The app does not render without `REACT_APP_REOWN_PROJECT_ID`, and it shows no Standard list without the Envio indexer URLs. Without `REACT_APP_ALCHEMY_API_KEY` it uses public RPC endpoints. The optional `REACT_APP_SUBGRAPH_KLEROS_DISPLAY_*_ENDPOINT` variables point at the Kleros Display subgraphs (The Graph), as on Scout, for court details; without them those details read from the court contract only.
 
+## Analytics
+
+Curate counts how it is used with PostHog, without cookies, once `REACT_APP_POSTHOG_KEY` is set and only on the live domains. [docs/analytics.md](./docs/analytics.md) says how to turn it on, what is sent and how to count something new; [docs/analytics-cnil-record.md](./docs/analytics-cnil-record.md) is the legal record. The privacy notice is at `/privacy`.
+
 ## Before a Release
 
 Two snapshots ship with the app and are refreshed by hand:
@@ -32,7 +36,7 @@ Two snapshots ship with the app and are refreshed by hand:
 
 `.github/workflows/tests.yml` runs both suites on every pull request.
 
-- `yarn test`: unit tests for the app's logic (`src/**/*.test.ts`, in Node) and component tests (`src/**/*.test.tsx`, in jsdom with Testing Library), next to the code they cover. They read no `.env` and touch no network. `yarn test:watch` reruns them as you edit, `yarn test:coverage` writes `coverage/`.
+- `yarn test`: unit tests for the app's logic and the edge functions (`src/**/*.test.ts` and `netlify/**/*.test.ts`, in Node) and component tests (`src/**/*.test.tsx`, in jsdom with Testing Library), next to the code they cover. They read no `.env` and touch no network. `yarn test:watch` reruns them as you edit, `yarn test:coverage` writes `coverage/`.
 - `yarn test:e2e`: browser tests (`e2e/`, Playwright) against a production build at desktop and phone size. Run `yarn playwright install chromium` once. The build talks to placeholder services (`e2e/e2e.env`), and every request is answered from `e2e/recordings`, so the tests need no keys and never spend the indexers' shared request budget. Each test also fails on a page error, a console error, a request with no recording, or a request to an unknown host. `yarn test:e2e:report` opens the last report. Each run builds the app first (about a minute); keep `yarn test:e2e:serve` running in another terminal and runs reuse it.
 - `yarn test:e2e:record` re-records `e2e/recordings` against the real services named in your `.env`: run it when the app asks the services something new (the tests then fail with "requests with no recording"), and commit the result. It records the whole suite at once, because the browser clock is pinned to the time of the recording, and it keeps no secret: requests are filed under the variable that names their service, never under a URL. While recording, every list in an indexer's answer is cut to 25 rows.
 
@@ -52,10 +56,10 @@ The evidence display interface code of the Generalized TCR can be found at [http
 
 - `yarn build` - Type check, then create a production build in `build/`.
 - `yarn preview` - Serve the production build.
-- `yarn typecheck` - Type check only (the app, its tests and `e2e/`).
+- `yarn typecheck` - Type check only (the app, its tests, `e2e/` and `netlify/`).
 - `yarn lint` - Lint the sources.
 - `yarn format` - Lint, fix and prettify the sources.
 
 ## Netlify Deployment
 
-`netlify.toml` sets the build command, the Node version and the public variables. Set the other variables from `.env.example` in the site's environment variables on Netlify.
+`netlify.toml` sets the build command, the Node version and the public variables. Set the other variables from `.env.example` in the site's environment variables on Netlify. The edge functions in `netlify/edge-functions/` are deployed with the site.
