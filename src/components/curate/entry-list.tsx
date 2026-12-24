@@ -50,7 +50,7 @@ import {
 import type { V2Field } from './v2'
 import { V2FieldDisplay } from './v2'
 import { EntryStatus, statusDetail, type EntryStatusView } from './entry-status'
-import type { RegistryLayout } from './registry-shared-layout'
+import type { ListLayout } from 'hooks/use-stored-layout'
 import { VerifiedBadge } from './verified-badge'
 
 /*
@@ -1812,7 +1812,7 @@ export const EntryList = ({
   emptyTitle,
   emptyLine = 'Change the filters or search, or be the first to submit.',
 }: {
-  layout: RegistryLayout
+  layout: ListLayout
   entries: EntryRow[]
   columns: V2Field[]
   now: number

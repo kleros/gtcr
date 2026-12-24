@@ -10,7 +10,6 @@ import React, {
 } from 'react'
 import { createPortal } from 'react-dom'
 import styled, { keyframes } from 'styled-components'
-import { Link } from 'react-router-dom'
 import { useQueries, useQuery, useQueryClient } from '@tanstack/react-query'
 import {
   getPublicClient,
@@ -26,6 +25,7 @@ import {
 } from 'wagmi'
 import { erc20Abi, formatEther, isAddress, zeroAddress } from 'viem'
 import { Roles, useAtlasProvider } from '@kleros/kleros-app'
+import ChainLogo from 'components/chain-logo'
 import EnsureAuth from 'components/ensure-auth'
 import { UploadField } from 'components/curate/factory-shared-fields'
 import Select from 'components/ui/Select'
@@ -42,22 +42,18 @@ import { kitTransition } from 'components/ui/kit-styles'
 import {
   Button,
   ButtonAnchor,
-  ButtonLink,
-  ChainChip,
-  Chip,
   Data,
   IconButton,
   Label,
-  Row,
   SegmentedControl,
-  type SegmentOption,
   SkeletonBlock,
   Small,
   Stack,
-  StatusDot,
   Subheading,
+  Surface,
   TextInput,
-  truncateMiddle,
+  VisuallyHidden,
+  type SegmentOption,
 } from 'components/curate/primitives'
 import { getNativeCurrency } from 'config/chains'
 import {
@@ -97,8 +93,12 @@ import {
 } from 'utils/wrap-with-toast'
 import { normalizeAddress, shortAddress } from 'pages/dashboard/data'
 import { entryCount } from 'pages/dashboard/view'
-import { VerifiedBadge } from 'components/curate/verified-badge'
-import { KindTag } from 'components/curate/stake-tag'
+import {
+  Count,
+  ListCell,
+  ListsGrid,
+  useRowLink,
+} from 'components/curate/lists-grid'
 import {
   SUPPORTED_CHAIN_IDS,
   abiForKind,
@@ -132,8 +132,6 @@ import {
   type ReviewRow,
 } from './governance-review'
 import { readGovernorTarget } from './governor-target'
-import { ACTIVITY_LAYOUT_OPTIONS, formatInt, type ActivityLayout } from './view'
-import { Avatar as ListLogo } from 'pages/browse/avatar'
 
 /*
  * Governed lists: the registries whose governor is the profile address, and
@@ -3148,318 +3146,73 @@ const CourtDisplay = ({ registry }: { registry: GovernedRegistry }) => {
 
 /* ---------- Panel ---------- */
 
-const GovList = styled.ul`
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-`
-
-const GovRow = styled.li`
-  display: grid;
-  grid-template-columns: 40px minmax(0, 1.2fr) minmax(0, 1.4fr) auto;
-  align-items: center;
-  gap: 16px 20px;
-  min-height: 76px;
-  padding: 16px 16px 16px 14px;
-  border: 1px solid var(--glass-border);
-  border-radius: 14px;
-  background: var(--color-raised);
-  box-shadow: inset 0 1px 0 var(--glass-highlight);
-  transition:
-    border-color 180ms cubic-bezier(0.2, 0.8, 0.2, 1),
-    box-shadow 180ms cubic-bezier(0.2, 0.8, 0.2, 1);
-
-  &:hover {
-    border-color: var(--color-border-strong);
-    box-shadow:
-      inset 0 1px 0 var(--glass-highlight),
-      var(--shadow-card-hover);
-  }
-
-  @media (max-width: 980px) {
-    grid-template-columns: 40px minmax(0, 1fr);
-
-    > :nth-child(n + 3) {
-      grid-column: 1 / -1;
-    }
-  }
-`
-
-const GovName = styled.div`
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  min-width: 0;
-
-  small {
-    color: var(--color-faint);
-    font-family: var(--font-mono);
-    font-size: 12px;
-    line-height: 16px;
-  }
-`
-
-/** The list's name, then its Kleros Verified seal; the name gives way first. */
-const TitleLine = styled.span`
-  display: flex;
-  align-items: center;
-  gap: 7px;
-  min-width: 0;
-
-  > a {
-    flex: 0 1 auto;
-    min-width: 0;
-  }
-`
-
-const RegistryTitle = styled(Link)`
-  display: block;
-  overflow: hidden;
-  color: var(--color-text);
-  font-size: 15px;
-  line-height: 22px;
-  font-weight: 500;
-  text-decoration: none;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  transition: color var(--motion);
-
-  &:hover {
-    color: var(--color-primary);
-  }
-`
-
-/* Fixed columns for the figures, so Entries and Created line up down the
-   list whatever the width of each row's court: 52px holds the ENTRIES label
-   and six figures, 84px the longest date ("30 Sept 2023"), and the court
-   keeps the rest. */
-const Facts = styled.dl`
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 52px 84px;
-  gap: 4px 20px;
-  margin: 0;
-  min-width: 0;
-
-  div {
-    display: flex;
-    flex-direction: column;
-    gap: 4px;
-    min-width: 0;
-  }
-
-  dd {
-    margin: 0;
-    overflow: hidden;
-    color: var(--color-text);
-    font-size: var(--fs-small);
-    line-height: var(--lh-small);
-    font-variant-numeric: tabular-nums;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-
-  /* The court ("xDai Curation (Hidden Voting) · ID 19 · 3 jurors") wraps to
-     a second line where its column narrows, rather than losing its end. */
-  div:first-child dd {
-    display: -webkit-box;
-    -webkit-box-orient: vertical;
-    -webkit-line-clamp: 2;
-    white-space: normal;
-  }
-
-  @media (max-width: 560px) {
-    grid-template-columns: 52px minmax(0, 1fr);
-
-    div:first-child {
-      grid-column: 1 / -1;
-    }
-  }
-`
-
-const GovActions = styled.div`
+/* What these lists are, and the way in for whoever governs them. */
+const Intro = styled.div`
   display: flex;
   flex-wrap: wrap;
-  justify-content: flex-end;
-  gap: 8px;
-
-  @media (max-width: 980px) {
-    justify-content: flex-start;
-  }
-`
-
-/*
- * Cards (round 6: "the card view also for governed lists"): the Browse
- * card's shape, with the governor's controls at its foot. Three across at
- * 1440, so six lists make two full rows.
- */
-const GovGrid = styled.ul`
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr));
-  gap: 12px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-`
-
-const GovCard = styled.li`
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-  min-width: 0;
-  padding: 18px;
-  border: 1px solid var(--glass-border);
-  border-radius: var(--radius-lg);
-  background: var(--color-raised);
-  box-shadow: inset 0 1px 0 var(--glass-highlight);
-  transition:
-    border-color 180ms cubic-bezier(0.2, 0.8, 0.2, 1),
-    box-shadow 180ms cubic-bezier(0.2, 0.8, 0.2, 1);
-
-  &:hover {
-    border-color: var(--color-border-strong);
-    box-shadow:
-      inset 0 1px 0 var(--glass-highlight),
-      var(--shadow-card-hover);
-  }
-`
-
-const CardTop = styled.div`
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  min-width: 0;
-`
-
-/* The court under the name, on its own lines: a card has the room. */
-const CardCourt = styled.div`
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  min-width: 0;
-  color: var(--color-text);
-  font-size: var(--fs-small);
-  line-height: var(--lh-small);
-`
-
-/* Entries large on the left, the creation date on the right, as on Browse. */
-const CardStats = styled.dl`
-  display: flex;
-  align-items: flex-end;
-  justify-content: space-between;
-  gap: 12px;
-  margin: auto 0 0;
-  padding-top: 14px;
-  border-top: 1px solid var(--glass-border);
-
-  div {
-    display: flex;
-    flex-direction: column;
-    gap: 4px;
-    min-width: 0;
-  }
-
-  div + div {
-    align-items: flex-end;
-  }
-
-  dd {
-    margin: 0;
-    color: var(--color-text);
-    font-size: var(--fs-small);
-    line-height: var(--lh-small);
-    font-variant-numeric: tabular-nums;
-  }
-
-  dd[data-big] {
-    font-family: var(--font-figure);
-    font-size: 28px;
-    line-height: 30px;
-    font-weight: 500;
-    letter-spacing: -0.03em;
-  }
-`
-
-const CardActions = styled.div`
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-
-  > :first-child {
-    flex: 1 1 auto;
-  }
-`
-
-/* The intro line and the layout control (icons only, as on Activity). */
-const GovToolbar = styled.div`
-  display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px 24px;
-  margin: 0 0 16px;
+  gap: 10px 24px;
+  margin: 16px 0;
 
   > p {
+    flex: 1 1 320px;
+    max-width: 92ch;
     margin: 0;
-  }
-`
-
-const GovHead = styled.div`
-  display: flex;
-  align-items: flex-end;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 8px 24px;
-  margin: 72px 0 20px;
-
-  h2 {
-    display: flex;
-    align-items: baseline;
-    gap: 12px;
-    margin: 0;
-    color: var(--color-text);
-    font-family: var(--font-display);
-    font-size: 30px;
-    line-height: 34px;
-    font-weight: 500;
-    letter-spacing: -0.03em;
-  }
-
-  h2 small {
-    color: var(--color-faint);
-    font-family: var(--font-figure);
-    font-size: 16px;
-    line-height: 1;
-    letter-spacing: 0;
-    font-variant-numeric: tabular-nums;
-  }
-
-  p {
-    flex-basis: 100%;
-    margin: -4px 0 0;
     color: var(--color-muted);
     font-size: var(--fs-small);
     line-height: var(--lh-small);
+    text-wrap: pretty;
+  }
+`
+
+const Governed = styled(ListsGrid)`
+  th[data-col='court'],
+  td[data-col='court'] {
+    width: 34%;
   }
 
-  @media (max-width: 720px) {
-    margin-top: 48px;
+  td[data-col='chain'],
+  td[data-col='court'],
+  td[data-col='created'] {
+    color: var(--color-muted);
+    font-size: 13px;
+    line-height: 18px;
+  }
 
-    h2 {
-      font-size: 26px;
-      line-height: 30px;
+  td[data-col='chain'] > span {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    vertical-align: middle;
+    white-space: nowrap;
+  }
+
+  td[data-col='created'] {
+    white-space: nowrap;
+  }
+
+  td[data-col='update'] {
+    width: 1%;
+    text-align: right;
+    white-space: nowrap;
+  }
+
+  @media (max-width: 960px) {
+    [data-col='created'] {
+      display: none;
     }
   }
 `
 
-/* Under the profile's tabs, which name the section: the one line that says
-   what these lists are, then the rows. */
-const GovIntro = styled.p`
-  margin: 0 0 16px;
-  color: var(--color-muted);
-  font-size: var(--fs-small);
-  line-height: var(--lh-small);
+/* On a phone the list's own control, under its name. */
+const UnderName = styled.span`
+  display: none;
+
+  @media (max-width: 720px) {
+    display: block;
+    margin-top: 8px;
+  }
 `
 
 /** The creation date, a placeholder while it is read, or a dash. */
@@ -3481,25 +3234,12 @@ const CreatedValue = ({
 export const GovernancePanel = ({
   registries,
   profileAddress,
-  loading,
   isZero = false,
-  embedded = false,
-  layout = 'rows',
-  onLayout,
 }: {
   registries: GovernedRegistry[]
   profileAddress: string
-  loading?: boolean
-  /** Cards or rows: the profile's one layout, shared with its Activity. */
-  layout?: ActivityLayout
-  onLayout?: (layout: ActivityLayout) => void
   /** The zero address: its lists can no longer change parameters. */
   isZero?: boolean
-  /**
-   * Under the profile's tabs, which name the section and count its lists:
-   * no heading of its own, only the line that says what the lists are.
-   */
-  embedded?: boolean
 }) => {
   const { address: connectedAddress, isConnected } = useAccount()
   // What this page's saves wrote, by list (see Written). The rows and the
@@ -3507,7 +3247,10 @@ export const GovernancePanel = ({
   const [written, setWritten] = useState<Record<string, Written>>({})
   const shown = useMemo(
     () =>
-      registries.map((registry) => withWritten(registry, written[registry.id])),
+      registries
+        .map((registry) => withWritten(registry, written[registry.id]))
+        // The fullest first: the lists most people know the governor by.
+        .sort((a, b) => (entryCount(b) ?? -1) - (entryCount(a) ?? -1)),
     [registries, written],
   )
   // The open dialog follows the live list by id, so a background refresh
@@ -3543,6 +3286,8 @@ export const GovernancePanel = ({
     () => [...new Set(registries.map((registry) => registry.chainId))],
     [registries],
   )
+  // The same list often exists on two chains, under the same name.
+  const manyChains = governedChains.length > 1
   const contractOn = useQueries({
     queries: governedChains.map((chainId) => {
       const query = hasCodeQuery(chainId, profileAddress)
@@ -3578,93 +3323,48 @@ export const GovernancePanel = ({
           `${registry.chainId}:${registry.address.toLowerCase()}`,
         ) ?? (registry.createdAtExact ? registry.createdAt : undefined))
 
-  const intro =
-    isZero && registries.length > 0
-      ? 'Lists whose governor is the zero address: nobody can change their parameters any more.'
-      : anyContract
-        ? "Lists whose governor is this address, a Safe or another contract. Any connected wallet can prepare a change to their deposits, periods, court and policy; the Safe's owners sign it there."
-        : 'Lists whose governor is this address. Only the governor wallet can change their deposits, periods, court and policy.'
+  const intro = isZero
+    ? 'Lists whose governor is the zero address: nobody can change their parameters any more.'
+    : anyContract
+      ? "Lists whose governor is this address, a Safe or another contract. Any connected wallet can prepare a change to their deposits, periods, court and policy; the Safe's owners sign it there."
+      : 'Lists whose governor is this address. Only the governor wallet can change their deposits, periods, court and policy.'
 
-  const layoutControl =
-    onLayout && !loading && registries.length > 0 ? (
-      <SegmentedControl<ActivityLayout>
-        ariaLabel="Layout"
-        size="sm"
-        value={layout}
-        onChange={onLayout}
-        options={ACTIVITY_LAYOUT_OPTIONS}
-      />
-    ) : null
-
-  // What every layout shows of a list: who it is, and what its governor can
-  // do with it.
-  const identity = (registry: GovernedRegistry, editable: boolean) => {
-    const href = `/tcr/${registry.chainId}/${registry.address}`
-    return (
-      <GovName>
-        <TitleLine>
-          <RegistryTitle to={href}>{registry.title}</RegistryTitle>
-          {registry.trustStatus === 'verified' && <VerifiedBadge size={16} />}
-          <KindTag kind={registry.kind} />
-        </TitleLine>
-        <Row $gap={6} $wrap>
-          <ChainChip chainId={registry.chainId} size="sm" />
-          <small>{truncateMiddle(registry.address)}</small>
-          {editable && (
-            <Chip>
-              <StatusDot $tone="registered" aria-hidden /> You govern this list
-            </Chip>
-          )}
-        </Row>
-      </GovName>
+  const rowLink = useRowLink()
+  // The control is on a list only for a wallet that can use it. Nobody else
+  // is offered six buttons that do nothing: one line says who can.
+  const control = (registry: GovernedRegistry) => {
+    const mode = modeFor(registry)
+    if (isZero || !mode) return null
+    const button = (
+      <Button
+        type="button"
+        $variant={mode === 'export' ? 'secondary' : 'primary'}
+        $size="sm"
+        onClick={() => setSelected(registry)}
+      >
+        {/* The list page's button says the same, so the governor meets one
+            name in both places. */}
+        Update list parameters
+      </Button>
+    )
+    return mode === 'export' ? (
+      // A Safe's owners never connect as the Safe: they prepare the change
+      // here and sign it in the Safe.
+      <Tooltip title="The governor is a Safe: prepare a change here, then sign it in the Safe.">
+        {button}
+      </Tooltip>
+    ) : (
+      button
     )
   }
-  const controls = (registry: GovernedRegistry, mode?: WriteMode) => {
-    const href = `/tcr/${registry.chainId}/${registry.address}`
-    const editable = mode === 'send' || mode === 'propose'
-    return (
-      <>
-        {isZero ? (
-          // Nobody holds the zero address's key: there is no update to
-          // offer, only the list to open.
-          <Chip title="The governor is the zero address, so these parameters can no longer change">
-            <StatusDot $tone="neutral" aria-hidden />
-            Governance renounced
-          </Chip>
-        ) : editable ? (
-          // The list page's button says the same, so the governor meets
-          // one name in both places.
-          <Button
-            type="button"
-            $variant="primary"
-            $size="sm"
-            onClick={() => setSelected(registry)}
-          >
-            Update list parameters
-          </Button>
-        ) : mode === 'export' ? (
-          // A Safe's owners never connect as the Safe: they prepare the
-          // change here and sign it in the Safe.
-          <Tooltip title="The governor is a Safe: prepare a change here, then sign it in the Safe.">
-            <Button
-              type="button"
-              $variant="secondary"
-              $size="sm"
-              onClick={() => setSelected(registry)}
-            >
-              Update list parameters
-            </Button>
-          </Tooltip>
-        ) : isConnected ? (
-          <ReasonedButton
-            $variant="secondary"
-            $size="sm"
-            off
-            reason="Connect the governor wallet to update this list"
-          >
-            Only the governor can update
-          </ReasonedButton>
-        ) : (
+  const controls = shown.map(control)
+  const anyControl = controls.some(Boolean)
+
+  return (
+    <section aria-label="Governed lists">
+      <Intro>
+        <p>{intro}</p>
+        {!isConnected && !isZero && (
           <Button
             type="button"
             $variant="secondary"
@@ -3674,135 +3374,75 @@ export const GovernancePanel = ({
             Connect wallet to update
           </Button>
         )}
-        <ButtonLink to={href} $variant="ghost" $size="sm">
-          Open list
-        </ButtonLink>
-      </>
-    )
-  }
-
-  return (
-    <section aria-label="Governed lists">
-      {embedded ? (
-        <GovToolbar>
-          <GovIntro>{intro}</GovIntro>
-          {layoutControl}
-        </GovToolbar>
-      ) : (
-        <GovHead>
-          <h2>
-            Governed lists
-            {!loading && registries.length > 0 && (
-              <small>{formatInt(registries.length)}</small>
-            )}
-          </h2>
-          {layoutControl}
-          <p>{intro}</p>
-        </GovHead>
-      )}
-
-      {loading ? (
-        <GovList aria-busy="true">
-          <Small $muted role="status">
-            Scanning indexed lists for this governor…
-          </Small>
-          <SkeletonBlock $height="76px" style={{ borderRadius: 14 }} />
-        </GovList>
-      ) : layout === 'cards' ? (
-        <GovGrid key="cards">
-          {shown.map((registry) => {
-            const mode = modeFor(registry)
-            const editable = mode === 'send' || mode === 'propose'
-            return (
-              <GovCard key={registry.id}>
-                <CardTop>
-                  <ListLogo
-                    uri={registry.logoURI}
-                    seed={registry.address}
-                    size={40}
+      </Intro>
+      <Surface $padding="none" style={{ overflow: 'hidden' }}>
+        <Governed aria-label="Governed lists">
+          <thead>
+            <tr>
+              <th scope="col">List</th>
+              {manyChains && (
+                <th scope="col" data-wide data-col="chain">
+                  Chain
+                </th>
+              )}
+              <th scope="col" data-wide data-col="court">
+                Court
+              </th>
+              <th scope="col" className="num">
+                Entries
+              </th>
+              <th scope="col" data-wide data-col="created">
+                Created
+              </th>
+              {anyControl && (
+                <th scope="col" data-wide data-col="update">
+                  <VisuallyHidden>Update</VisuallyHidden>
+                </th>
+              )}
+            </tr>
+          </thead>
+          <tbody>
+            {shown.map((registry, index) => (
+              <tr key={registry.id} {...rowLink(registry)}>
+                <td>
+                  <ListCell registry={registry}>
+                    {controls[index] && (
+                      <UnderName>{controls[index]}</UnderName>
+                    )}
+                  </ListCell>
+                </td>
+                {manyChains && (
+                  <td data-wide data-col="chain">
+                    <span>
+                      <ChainLogo chainId={registry.chainId} size={16} />
+                      {chainName(registry.chainId)}
+                    </span>
+                  </td>
+                )}
+                <td data-wide data-col="court">
+                  <CourtDisplay registry={registry} />
+                </td>
+                {/* Every entry, open requests included: the list page's and
+                    Browse's Entries. */}
+                <td className="num">
+                  <Count value={entryCount(registry)} />
+                </td>
+                <td data-wide data-col="created">
+                  <CreatedValue
+                    time={createdAt(registry)}
+                    pending={creation.isPending}
                   />
-                  {identity(registry, editable)}
-                </CardTop>
-                <CardCourt>
-                  <Label $tone="faint">Court</Label>
-                  <span>
-                    <CourtDisplay registry={registry} />
-                  </span>
-                </CardCourt>
-                <CardStats>
-                  <div>
-                    <Label as="dt" $tone="faint">
-                      Entries
-                    </Label>
-                    {/* Every entry, open requests included: the list
-                        page's and Browse's Entries. */}
-                    <dd data-big>{formatInt(entryCount(registry))}</dd>
-                  </div>
-                  <div>
-                    <Label as="dt" $tone="faint">
-                      Created
-                    </Label>
-                    <dd>
-                      <CreatedValue
-                        time={createdAt(registry)}
-                        pending={creation.isPending}
-                      />
-                    </dd>
-                  </div>
-                </CardStats>
-                <CardActions>{controls(registry, mode)}</CardActions>
-              </GovCard>
-            )
-          })}
-        </GovGrid>
-      ) : (
-        <GovList key="rows">
-          {shown.map((registry) => {
-            const mode = modeFor(registry)
-            const editable = mode === 'send' || mode === 'propose'
-            return (
-              <GovRow key={registry.id}>
-                <ListLogo
-                  uri={registry.logoURI}
-                  seed={registry.address}
-                  size={40}
-                />
-                {identity(registry, editable)}
-                <Facts>
-                  <div>
-                    <Label as="dt" $tone="faint">
-                      Court
-                    </Label>
-                    <dd>
-                      <CourtDisplay registry={registry} />
-                    </dd>
-                  </div>
-                  <div>
-                    <Label as="dt" $tone="faint">
-                      Entries
-                    </Label>
-                    {/* Every entry, open requests included: the list
-                        page's and Browse's Entries. */}
-                    <dd>{formatInt(entryCount(registry))}</dd>
-                  </div>
-                  <div>
-                    <Label as="dt" $tone="faint">
-                      Created
-                    </Label>
-                    <dd>
-                      <CreatedValue
-                        time={createdAt(registry)}
-                        pending={creation.isPending}
-                      />
-                    </dd>
-                  </div>
-                </Facts>
-                <GovActions>{controls(registry, mode)}</GovActions>
-              </GovRow>
-            )
-          })}
-        </GovList>
-      )}
+                </td>
+                {anyControl && (
+                  <td data-wide data-col="update">
+                    {controls[index]}
+                  </td>
+                )}
+              </tr>
+            ))}
+          </tbody>
+        </Governed>
+      </Surface>
 
       {selected && (
         <GovernanceDialog

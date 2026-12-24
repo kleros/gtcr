@@ -827,14 +827,6 @@ export const RANGE_OPTIONS: { value: ChartRange; label: string }[] = [
   { value: '3y', label: '3Y' },
 ]
 
-/** What each range's chart counts, over its legend. */
-export const RANGE_LEGEND: Record<ChartRange, string> = {
-  '30d': 'Per day · last 30 days',
-  '6m': 'Per week · last 6 months',
-  '1y': 'Per week · last year',
-  '3y': 'Per month · last 3 years',
-}
-
 export const parseRange = (
   value: string | null,
   fallback: ChartRange,

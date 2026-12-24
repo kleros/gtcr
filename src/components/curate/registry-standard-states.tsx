@@ -2,7 +2,7 @@ import React from 'react'
 import styled from 'styled-components'
 import { useMediaQuery } from 'pages/guide/hooks'
 import { EmptyState, Grid, SkeletonBlock, Surface } from './primitives'
-import type { RegistryLayout } from './registry-shared-layout'
+import type { ListLayout } from 'hooks/use-stored-layout'
 
 /*
  * What stands in for a list's entries: a skeleton shaped like the layout it
@@ -66,11 +66,7 @@ const CardSkeleton = styled(SkeletonBlock)`
 
 const WIDTHS = ['72%', '86%', '64%', '58%', '70%']
 
-export const RegistryListSkeleton = ({
-  layout,
-}: {
-  layout: RegistryLayout
-}) => {
+export const RegistryListSkeleton = ({ layout }: { layout: ListLayout }) => {
   const phone = useMediaQuery('(max-width: 720px)')
   if (layout === 'cards')
     return (

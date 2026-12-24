@@ -171,7 +171,7 @@ vi.mock('utils/wrap-with-toast', async (importOriginal) => {
 })
 
 // eslint-disable-next-line import/first
-import { ListGovernanceDialog } from './governance'
+import { GovernancePanel, ListGovernanceDialog } from './governance'
 
 const KLEROS = '0x9C1dA9A04925bDfDedf0f6421bC7EEa8305F9002'
 const LIST = '0x1111111111111111111111111111111111111111'
@@ -285,6 +285,57 @@ const settle = () => new Promise((resolve) => setTimeout(resolve, 450))
 
 const showSection = (name: string) =>
   userEvent.click(screen.getByRole('radio', { name }))
+
+describe('the lists an address governs', () => {
+  const show = (...lists: object[]) =>
+    renderWithProviders(
+      <GovernancePanel
+        registries={lists as never}
+        profileAddress={ME.toLowerCase()}
+      />,
+    )
+  const small = { ...standardList(), itemCount: 4 }
+  const large = {
+    ...standardList(),
+    id: `standard-1-${OTHER_LIST}`,
+    address: OTHER_LIST,
+    chainId: 1,
+    itemCount: 16,
+  }
+  const headings = () =>
+    screen.getAllByRole('columnheader').map(({ textContent }) => textContent)
+
+  it('come fullest first, and say which chain where there are several', () => {
+    show(small, large)
+    expect(headings()).toEqual([
+      'List',
+      'Chain',
+      'Court',
+      'Entries',
+      'Created',
+      'Update',
+    ])
+    const [first, second] = screen.getAllByRole('row').slice(1)
+    expect(within(first).getAllByRole('cell')[1]).toHaveTextContent('Ethereum')
+    expect(within(first).getByText('16')).toBeVisible()
+    expect(within(second).getAllByRole('cell')[1]).toHaveTextContent('Gnosis')
+    expect(
+      within(first).getAllByRole('link', { name: 'Tokens' })[0],
+    ).toHaveAttribute('href', `/tcr/1/${OTHER_LIST}`)
+  })
+
+  it('offer the update only to the wallet that governs them', () => {
+    h.account = undefined
+    show(small)
+    expect(headings()).toEqual(['List', 'Court', 'Entries', 'Created'])
+    expect(
+      screen.queryByRole('button', { name: 'Update list parameters' }),
+    ).toBeNull()
+    expect(
+      screen.getByRole('button', { name: 'Connect wallet to update' }),
+    ).toBeVisible()
+  })
+})
 
 describe('a change is reviewed before anything leaves', () => {
   it('shows the deposit before and after, sends nothing on Back, and sends once from the review', async () => {

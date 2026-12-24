@@ -143,11 +143,14 @@ const ListPart = styled.span<{ $always: boolean }>`
 export const EntryWords = ({
   entry,
   list,
+  listAlways = false,
   tag,
 }: {
   entry?: EntryLine
   /** The list's name, after the address; leave it out where it is obvious. */
   list?: string
+  /** On a phone too: nothing else there tells the list. */
+  listAlways?: boolean
   tag?: React.ReactNode
 }) => {
   const name = entry?.name
@@ -174,7 +177,7 @@ export const EntryWords = ({
           </React.Fragment>
         ))}
         {name && list && (
-          <ListPart $always={parts.length === 0}>
+          <ListPart $always={listAlways || parts.length === 0}>
             {parts.length > 0 && ' · '}
             {list}
           </ListPart>

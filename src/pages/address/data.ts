@@ -15,11 +15,12 @@ import { subgraphUrl, subgraphUrlPermanent } from 'config/tcr-addresses'
 import { wagmiConfig } from 'config/wagmi'
 import { readStakeArbitrationParams } from 'utils/stake-arbitration-params'
 import {
-  nameEntry,
+  describeEntry,
   oneLine,
-  type EntryName,
+  type EntryLine,
   type EntryProp,
 } from 'utils/entry-name'
+import { likePattern } from 'utils/like-pattern'
 import {
   buildActivityHref,
   fetchDashboardData,
@@ -41,8 +42,6 @@ import {
 } from 'components/curate/registry-shared-verified'
 import { badgeLevel, type BadgeLevel } from './levels'
 
-export type { EntryName }
-
 const PROFILE_QUERY_TIMEOUT_MS = 10_000
 /** Rows per indexer page; both indexers serve up to 1,000. */
 const PAGE_ROWS = 1000
@@ -62,9 +61,14 @@ const PERMANENT_MAX_PAGES = 6
  */
 export const PROFILE_LIMIT = PAGE_ROWS * ENVIO_MAX_PAGES
 export const PERMANENT_PROFILE_LIMIT = PAGE_ROWS * PERMANENT_MAX_PAGES
-/** Most recent actions and disputes kept for the lists. */
-export const ACTIVITY_LIMIT = 120
-export const DISPUTE_LIMIT = 80
+/**
+ * Actions whose entries are named with the profile itself, so its first pages
+ * never fill in under the reader; the others are named as they are shown
+ * (readEntryLines).
+ */
+export const NAMED_AT_FIRST = 100
+/** Entries one search of an address's history finds at most, per chain. */
+export const SEARCH_LIMIT = 1000
 /**
  * Governor reads in flight at once. Every indexed list is read, in rounds of
  * this size, so "governs no list" is never said of a list nobody read.
@@ -128,10 +132,18 @@ const PERMANENT_PROFILE_QUERY = gql`
       id
       createdAt
       submitter
+      finishedAt
       item {
         itemID
+        status
         registry {
           id
+        }
+        challenges(first: 20, orderBy: createdAt, orderDirection: desc) {
+          challenger
+          disputeID
+          disputeOutcome
+          resolutionTime
         }
       }
     }
@@ -160,10 +172,9 @@ const PERMANENT_PROFILE_QUERY = gql`
 `
 
 /*
- * The entries behind the listed actions, read once the actions are known:
- * their identifying fields name each row. Asked for 120 entries at most per
- * chain (one query each), never inside the paged queries above, which would
- * carry every field of up to 30,000 requests.
+ * The entries behind the actions on show, by id: their fields name each row.
+ * Never inside the paged queries above, which would carry every field of up
+ * to 30,000 requests.
  */
 const ENTRY_NAMES_QUERY = gql`
   query EntryNames($ids: [String!]!, $chainId: Int!) {
@@ -195,6 +206,23 @@ const STAKE_ENTRY_NAMES_QUERY = gql`
   }
 `
 
+/*
+ * The address's requests whose entry matches a search, whatever page of its
+ * history they are on.
+ */
+const SEARCH_QUERY = gql`
+  query SearchOwnRequests($where: LRequest_bool_exp!, $limit: Int!) {
+    LRequest(
+      where: $where
+      limit: $limit
+      order_by: [{ submissionTime: desc }, { id: asc }]
+    ) {
+      id
+      chainId
+    }
+  }
+`
+
 export interface AddressBadge extends BadgeLevel {
   id: 'librarian' | 'sheriff' | 'maintainer'
   label: string
@@ -210,17 +238,8 @@ export interface AddressStats {
   submissions: number
   removals: number
   challenges: number
-  /** Challenges the court ruled for the challenger (Reject). */
-  successfulChallenges: number
-  /** Challenges the court ruled for the requester (Accept). */
-  challengesLost: number
-  /** Challenges resolved without a ruling (the court refused to arbitrate). */
-  challengesNoRuling: number
-  /** Challenges whose dispute is still open (voting or appeal). */
-  challengesInCourt: number
-  disputes: number
-  itemsChallenged: number
   governedLists: number
+  /** Requests it took part in, whichever side it was on. */
   activity: number
 }
 
@@ -254,24 +273,27 @@ export interface GovernedRegistry extends DashboardRegistry {
 }
 
 /**
- * An action together with the request state the indexers carry for it. The
- * profile derives the status dot from these fields, never from the action
- * kind alone, so the dot only claims what the data knows.
+ * An action together with the state the indexers carry for its request. How it
+ * ended is worked out from these fields (view.ts), so the page only claims
+ * what the data knows.
  */
-
-export interface ProfileActivity extends Omit<DashboardActivity, 'entry'> {
+export interface ProfileActivity extends Omit<DashboardActivity, 'outcome'> {
   /** Standard (including requests) or Stake: which indexer holds the entry. */
-  registryKind?: RegistryKind
-  /** The entry's name, once its fields are read; absent when they were not. */
-  entry?: EntryName
-  /** Every identifying field as "Label: value", for the row's tooltip. */
-  entryFields?: string[]
+  registryKind: RegistryKind
+  /** What this address asked for; absent when it only challenged. */
+  asked?: 'submission' | 'removal'
+  /** This address challenged the request (its own, now and then). */
+  challenged?: boolean
   /** The request was challenged and sent to court. */
   disputed?: boolean
   /** The request executed or the court ruled; false while it is pending. */
   resolved?: boolean
   /** Ruling once resolved: Accept favors the requester, Reject the challenger, None is no ruling. */
   disputeOutcome?: string
+  /** A Stake entry its submitter took back. */
+  withdrawn?: boolean
+  /** When the request was made: its challenge period runs from then. */
+  requestedAt?: number
   /** The registry's logo (IPFS path or URL), when the registry index has one. */
   registryLogo?: string
   /** The list is Kleros Verified (the shared rule, stamped on the index). */
@@ -283,8 +305,8 @@ export interface AddressProfileData {
   generatedAt: number
   stats: AddressStats
   badges: AddressBadge[]
+  /** Every action read, newest first. */
   activities: ProfileActivity[]
-  disputes: ProfileActivity[]
   /** Per chain; governedLists stays 0 here (see fetchGovernedRegistries). */
   chainBreakdown: Record<number, AddressStats>
   /**
@@ -328,12 +350,6 @@ export const emptyStats = (): AddressStats => ({
   submissions: 0,
   removals: 0,
   challenges: 0,
-  successfulChallenges: 0,
-  challengesLost: 0,
-  challengesNoRuling: 0,
-  challengesInCourt: 0,
-  disputes: 0,
-  itemsChallenged: 0,
   governedLists: 0,
   activity: 0,
 })
@@ -342,15 +358,18 @@ const addStats = (target: AddressStats, source: Partial<AddressStats>) => {
   target.submissions += source.submissions ?? 0
   target.removals += source.removals ?? 0
   target.challenges += source.challenges ?? 0
-  target.successfulChallenges += source.successfulChallenges ?? 0
-  target.challengesLost += source.challengesLost ?? 0
-  target.challengesNoRuling += source.challengesNoRuling ?? 0
-  target.challengesInCourt += source.challengesInCourt ?? 0
-  target.disputes += source.disputes ?? 0
-  target.itemsChallenged += source.itemsChallenged ?? 0
   target.governedLists += source.governedLists ?? 0
   target.activity += source.activity ?? 0
 }
+
+/** The title a list goes by here when its own is not known. */
+const UNTITLED = /^(Stake list|List) 0x/
+
+/** A case's number as text; case 0 is a case. */
+const disputeNumber = (value: unknown): string | undefined =>
+  value === undefined || value === null || value === ''
+    ? undefined
+    : String(value)
 
 const registryTitle = (
   address: string,
@@ -390,27 +409,18 @@ const safeRequest = async <T>(
   }
 }
 
-/**
- * Where one of the address's challenges stands: in court while its dispute is
- * open, then the ruling (Reject favors the challenger, Accept the requester,
- * None is no ruling). Exactly one field is set, so the parts add up to the
- * challenge count.
- */
-const challengeOutcome = (
-  resolved: boolean,
-  outcome: unknown,
-): Partial<AddressStats> => {
-  if (!resolved) return { challengesInCourt: 1 }
-  if (outcome === 'Reject') return { successfulChallenges: 1 }
-  if (outcome === 'Accept') return { challengesLost: 1 }
-  return { challengesNoRuling: 1 }
-}
+/** What one action adds to the figures; a self-challenge counts on both sides. */
+const countOf = (activity: ProfileActivity): Partial<AddressStats> => ({
+  submissions: activity.asked === 'submission' ? 1 : 0,
+  removals: activity.asked === 'removal' ? 1 : 0,
+  challenges: activity.challenged ? 1 : 0,
+  activity: 1,
+})
 
 const requestToActivity = (
   requestEntity: any,
-  kind: RegistryKind,
   address: string,
-): { activity: ProfileActivity; stats: Partial<AddressStats> } | null => {
+): ProfileActivity | null => {
   const chainId = toNumber(requestEntity.chainId)
   const registryAddress = normalizeAddress(requestEntity.registry_id)
   const itemID = requestEntity.id?.split('@')?.[0]
@@ -421,67 +431,65 @@ const requestToActivity = (
   // The query matches the challenger field too, and unchallenged requests
   // carry the zero address there: those are not this address's actions.
   if (!isRequester && !isChallenger) return null
-  const isRemoval = requestEntity.requestType === 'ClearingRequested'
-  const timestamp =
-    (isChallenger && toNumber(requestEntity.challengeTime)) ||
-    toNumber(requestEntity.submissionTime) ||
-    toNumber(requestEntity.resolutionTime)
+  const requestType =
+    requestEntity.requestType === 'ClearingRequested' ? 'removal' : 'submission'
   const disputed = Boolean(requestEntity.disputed)
-
-  const stats: Partial<AddressStats> = { activity: 1 }
-  if (isRequester && isRemoval) stats.removals = 1
-  if (isRequester && !isRemoval) stats.submissions = 1
-  if (isChallenger) {
-    stats.challenges = 1
-    stats.itemsChallenged = 1
-    Object.assign(
-      stats,
-      challengeOutcome(
-        Boolean(requestEntity.resolved),
-        requestEntity.disputeOutcome,
-      ),
-    )
-  }
-  if (disputed) stats.disputes = 1
-
   return {
-    activity: {
-      id: `profile-${kind}-${requestEntity.id}`,
-      chainId,
+    id: `profile-standard-${chainId}-${requestEntity.id}`,
+    chainId,
+    registryAddress,
+    registryTitle: registryTitle(
       registryAddress,
-      registryTitle: registryTitle(
-        registryAddress,
-        requestEntity.registry?.title,
-        kind,
-      ),
-      registryKind: kind,
-      itemID,
-      actor: requester,
-      secondaryActor: challenger,
-      kind: isChallenger ? 'challenge' : isRemoval ? 'removal' : 'submission',
-      // The words the entry pages use ("Removal requested", "Case 12").
-      status: isChallenger
-        ? requestEntity.disputeID
-          ? `Challenged · case ${requestEntity.disputeID}`
-          : 'Challenged'
-        : isRemoval
-          ? 'Removal requested'
-          : 'Submitted',
-      timestamp,
-      href: buildActivityHref(chainId, registryAddress, itemID),
-      disputed,
-      resolved: Boolean(requestEntity.resolved),
-      disputeOutcome: requestEntity.disputeOutcome ?? undefined,
-    },
-    stats,
+      requestEntity.registry?.title,
+      'standard',
+    ),
+    registryKind: 'standard',
+    itemID,
+    actor: requester,
+    secondaryActor: challenger,
+    kind: isChallenger ? 'challenge' : requestType,
+    requestType,
+    asked: isRequester ? requestType : undefined,
+    challenged: isChallenger,
+    status: isChallenger
+      ? 'Challenged'
+      : requestType === 'removal'
+        ? 'Removal requested'
+        : 'Submitted',
+    timestamp:
+      (isChallenger && toNumber(requestEntity.challengeTime)) ||
+      toNumber(requestEntity.submissionTime) ||
+      toNumber(requestEntity.resolutionTime),
+    requestedAt: toNumber(requestEntity.submissionTime),
+    href: buildActivityHref(chainId, registryAddress, itemID),
+    disputed,
+    disputeID: disputed ? disputeNumber(requestEntity.disputeID) : undefined,
+    resolved: Boolean(requestEntity.resolved),
+    disputeOutcome: requestEntity.disputeOutcome ?? undefined,
   }
 }
 
+/**
+ * A Stake submission stands until it is taken back or lost: `finishedAt` is
+ * the ruling's own time when a challenge ended it, and otherwise the
+ * submitter's withdrawal.
+ */
 const permanentSubmissionToActivity = (
   submission: any,
   chainId: number,
 ): ProfileActivity => {
   const registryAddress = normalizeAddress(submission.item?.registry?.id)
+  const finishedAt = toNumber(submission.finishedAt)
+  const challenges: any[] = submission.item?.challenges ?? []
+  const ended =
+    finishedAt > 0
+      ? challenges.find((row) => toNumber(row?.resolutionTime) === finishedAt)
+      : undefined
+  const open =
+    finishedAt === 0 && submission.item?.status === 'Disputed'
+      ? challenges.find((row) => !row?.disputeOutcome)
+      : undefined
+  const challenge = ended ?? open
   return {
     id: `profile-permanent-submission-${chainId}-${submission.id}`,
     chainId,
@@ -490,10 +498,18 @@ const permanentSubmissionToActivity = (
     registryKind: 'permanent',
     itemID: submission.item?.itemID,
     actor: normalizeAddress(submission.submitter),
+    secondaryActor: challenge && normalizeAddress(challenge.challenger),
     kind: 'submission',
-    status: 'Submitted Stake entry',
+    requestType: 'submission',
+    asked: 'submission',
+    status: 'Submitted',
     timestamp: toNumber(submission.createdAt),
     href: buildActivityHref(chainId, registryAddress, submission.item?.itemID),
+    disputed: Boolean(challenge),
+    disputeID: disputeNumber(challenge?.disputeID),
+    resolved: !open,
+    disputeOutcome: ended?.disputeOutcome ?? undefined,
+    withdrawn: finishedAt > 0 && !ended,
   }
 }
 
@@ -502,10 +518,6 @@ const permanentChallengeToActivity = (
   chainId: number,
 ): ProfileActivity => {
   const registryAddress = normalizeAddress(challenge.item?.registry?.id)
-  // The permanent subgraph sets disputeOutcome (and resolutionTime) only
-  // once the court has ruled; before that the dispute is open.
-  const resolved =
-    Boolean(challenge.disputeOutcome) || toNumber(challenge.resolutionTime) > 0
   return {
     id: `profile-permanent-challenge-${chainId}-${challenge.id}`,
     chainId,
@@ -515,13 +527,17 @@ const permanentChallengeToActivity = (
     itemID: challenge.item?.itemID,
     actor: normalizeAddress(challenge.challenger),
     kind: 'challenge',
-    status: challenge.disputeID
-      ? `Challenged · case ${challenge.disputeID}`
-      : 'Challenged',
+    challenged: true,
+    status: 'Challenged',
     timestamp: toNumber(challenge.createdAt),
     href: buildActivityHref(chainId, registryAddress, challenge.item?.itemID),
     disputed: true,
-    resolved,
+    disputeID: disputeNumber(challenge.disputeID),
+    // The permanent subgraph sets disputeOutcome (and resolutionTime) only
+    // once the court has ruled; before that the dispute is open.
+    resolved:
+      Boolean(challenge.disputeOutcome) ||
+      toNumber(challenge.resolutionTime) > 0,
     disputeOutcome: challenge.disputeOutcome ?? undefined,
   }
 }
@@ -807,36 +823,60 @@ const unconfigured = (keys: string[]) => ({
   failed: false,
 })
 
-/* ---------- Entry names (utils/entry-name.ts) ---------- */
+/* ---------- What the entries are (utils/entry-name.ts) ---------- */
 
-const entryKey = (chainId: number, itemID: string, registry: string) =>
-  `${chainId}:${itemID.toLowerCase()}@${registry}`
+/** An action's entry, the same for every request about it. */
+export const entryKey = (
+  activity: Pick<ProfileActivity, 'chainId' | 'itemID' | 'registryAddress'>,
+): string =>
+  `${activity.chainId}:${(activity.itemID ?? '').toLowerCase()}@${activity.registryAddress}`
 
 /**
- * Names the listed actions' entries in place: one query per chain and list
- * kind, at most 120 entries in all. A read that fails leaves those rows
- * nameless (they show the entry ID, as before) and never fails the profile.
+ * What the given actions' entries are (their name, the address they are
+ * about, their logo), by entryKey: one query per chain and list kind. An
+ * entry whose fields say nothing gets an empty line; one that could not be
+ * read is left out, so it can be asked for again.
+ *
+ * An entry that is itself a list (on a list of lists) takes that list's
+ * title from the index: a plain address is looked up on the entry's own
+ * chain, a rich one on the chain it names, never on another, since the same
+ * address can be a different contract (or nothing) elsewhere.
  */
-const readEntryNames = async (activities: ProfileActivity[]) => {
-  const groups = new Map<string, ProfileActivity[]>()
+export const readEntryLines = async (
+  activities: ProfileActivity[],
+  registries: DashboardRegistry[],
+): Promise<Map<string, EntryLine>> => {
+  const groups = new Map<string, Set<string>>()
   for (const activity of activities) {
     if (!activity.itemID) continue
-    const key = `${activity.registryKind ?? 'standard'}:${activity.chainId}`
-    groups.set(key, [...(groups.get(key) ?? []), activity])
+    const group = `${activity.registryKind}:${activity.chainId}`
+    const ids = groups.get(group) ?? new Set<string>()
+    ids.add(`${activity.itemID.toLowerCase()}@${activity.registryAddress}`)
+    groups.set(group, ids)
   }
-  const names = new Map<string, EntryProp[]>()
+  const titles = new Map(
+    registries.map((registry) => [
+      `${registry.chainId}:${normalizeAddress(registry.address)}`,
+      registry.title,
+    ]),
+  )
+  const lines = new Map<string, EntryLine>()
+  const keep = (chainId: number, id: string, props: EntryProp[]) => {
+    const line = describeEntry(props) ?? {}
+    const { name } = line
+    if (name?.address && name.value && name.chainId !== null) {
+      const title = titles.get(
+        `${name.chainId ?? chainId}:${normalizeAddress(name.value)}`,
+      )
+      if (title && !UNTITLED.test(title)) name.list = title
+    }
+    lines.set(`${chainId}:${id.toLowerCase()}`, line)
+  }
   await Promise.all(
-    [...groups.entries()].map(async ([key, group]) => {
-      const [kind, chain] = key.split(':')
+    [...groups].map(async ([group, set]) => {
+      const [kind, chain] = group.split(':')
       const chainId = Number(chain)
-      const ids = [
-        ...new Set(
-          group.map(
-            (activity) =>
-              `${activity.itemID!.toLowerCase()}@${activity.registryAddress}`,
-          ),
-        ),
-      ]
+      const ids = [...set]
       if (kind === 'permanent') {
         const result = await safeRequest<{
           items?: {
@@ -845,8 +885,9 @@ const readEntryNames = async (activities: ProfileActivity[]) => {
           }[]
         }>(subgraphUrlPermanent[chainId], STAKE_ENTRY_NAMES_QUERY, { ids })
         for (const item of result?.items ?? [])
-          names.set(
-            `${chainId}:${item.id.toLowerCase()}`,
+          keep(
+            chainId,
+            item.id,
             (item.metadata?.props ?? []).map((prop) => ({
               label: oneLine(prop?.label),
               value: oneLine(prop?.value),
@@ -860,8 +901,9 @@ const readEntryNames = async (activities: ProfileActivity[]) => {
         LItem?: { id: string; props?: any[] | null }[]
       }>(subgraphUrl[chainId], ENTRY_NAMES_QUERY, { ids, chainId })
       for (const item of result?.LItem ?? [])
-        names.set(
-          `${chainId}:${item.id.toLowerCase()}`,
+        keep(
+          chainId,
+          item.id,
           (item.props ?? []).map((prop) => ({
             label: oneLine(prop?.label),
             value: oneLine(prop?.value),
@@ -871,16 +913,74 @@ const readEntryNames = async (activities: ProfileActivity[]) => {
         )
     }),
   )
-  for (const activity of activities) {
-    if (!activity.itemID) continue
-    const props = names.get(
-      entryKey(activity.chainId, activity.itemID, activity.registryAddress),
-    )
-    if (!props) continue
-    const { entry, fields } = nameEntry(props)
-    if (entry) activity.entry = entry
-    if (fields) activity.entryFields = fields
-  }
+  return lines
+}
+
+/* ---------- Search ---------- */
+
+/** What a search of the whole history found. */
+export interface HistorySearch {
+  /** The actions' ids. */
+  ids: Set<string>
+  /** Chains where there were more than SEARCH_LIMIT. */
+  capped: number[]
+  /** Chains whose indexer did not answer. */
+  failed: number[]
+}
+
+/**
+ * The address's Standard requests whose entry holds every one of `terms`,
+ * asked of the indexer because only the entries shown have been read. A term
+ * may also be in the name of the list (`listsWith` answers which), so "usdc
+ * tokens" finds a token called USDC on Kleros Tokens.
+ */
+export const searchHistory = async (
+  address: string,
+  terms: string[],
+  chainIds: number[],
+  listsWith: (term: string, chainId: number) => string[],
+): Promise<HistorySearch> => {
+  const found: HistorySearch = { ids: new Set(), capped: [], failed: [] }
+  await Promise.all(
+    chainIds.map(async (chainId) => {
+      const url = subgraphUrl[chainId]
+      if (!url) return
+      const result = await safeRequest<{
+        LRequest?: { id: string; chainId: number }[]
+      }>(url, SEARCH_QUERY, {
+        limit: SEARCH_LIMIT,
+        where: {
+          chainId: { _eq: chainId },
+          _and: [
+            {
+              _or: [
+                { requester: { _eq: address } },
+                { challenger: { _eq: address } },
+              ],
+            },
+            ...terms.map((term) => {
+              const lists = listsWith(term, chainId)
+              const named = {
+                item: { keywords: { _ilike: likePattern(term) } },
+              }
+              return lists.length > 0
+                ? { _or: [named, { registry_id: { _in: lists } }] }
+                : named
+            }),
+          ],
+        },
+      })
+      if (!result) {
+        found.failed.push(chainId)
+        return
+      }
+      const rows = result.LRequest ?? []
+      if (rows.length >= SEARCH_LIMIT) found.capped.push(chainId)
+      for (const row of rows)
+        found.ids.add(`profile-standard-${chainId}-${row.id}`)
+    }),
+  )
+  return found
 }
 
 /** The goal badges and their levels (levels.ts) for a scope's figures. */
@@ -907,10 +1007,8 @@ export const fetchAddressProfileData = async (
   readIndex: RegistryIndexReader = readRegistryIndex,
 ): Promise<AddressProfileData> => {
   const address = normalizeAddress(rawAddress)
-  const totals = emptyStats()
   const chainBreakdown: Record<number, AddressStats> = {}
   const activities: ProfileActivity[] = []
-  const disputes: ProfileActivity[] = []
   const capped = new Set<number>()
   const failed = new Set<number>()
   // The zero address matches every unchallenged request through the
@@ -967,52 +1065,33 @@ export const fetchAddressProfileData = async (
     ),
   ])
 
-  for (const { chainId, failed: noAnswer } of [
+  for (const { chainId, cut, failed: noAnswer } of [
     ...envioResults,
     ...permanentResults,
-  ])
+  ]) {
     if (noAnswer) failed.add(chainId)
-
-  for (const { chainId, rows, cut } of envioResults) {
-    if (!chainBreakdown[chainId]) chainBreakdown[chainId] = emptyStats()
     if (cut && !isZero) capped.add(chainId)
-    for (const requestEntity of rows.standardRequests) {
-      const parsed = requestToActivity(requestEntity, 'standard', address)
-      if (!parsed) continue
-      const { activity, stats } = parsed
-      activities.push(activity)
-      if (requestEntity.disputed) disputes.push(activity)
-      addStats(totals, stats)
-      addStats(chainBreakdown[chainId], stats)
+  }
+  for (const { rows } of envioResults)
+    for (const row of rows.standardRequests) {
+      const activity = requestToActivity(row, address)
+      if (activity) activities.push(activity)
     }
+  for (const { chainId, rows } of permanentResults) {
+    for (const row of rows.submissions)
+      activities.push(permanentSubmissionToActivity(row, chainId))
+    for (const row of rows.challenges)
+      activities.push(permanentChallengeToActivity(row, chainId))
   }
 
-  for (const { chainId, rows, cut } of permanentResults) {
-    if (!chainBreakdown[chainId]) chainBreakdown[chainId] = emptyStats()
-    if (cut && !isZero) capped.add(chainId)
-    for (const submission of rows.submissions) {
-      const activity = permanentSubmissionToActivity(submission, chainId)
-      activities.push(activity)
-      addStats(totals, { submissions: 1, activity: 1 })
-      addStats(chainBreakdown[chainId], { submissions: 1, activity: 1 })
-    }
-    for (const challenge of rows.challenges) {
-      const activity = permanentChallengeToActivity(challenge, chainId)
-      activities.push(activity)
-      disputes.push(activity)
-      const stats: Partial<AddressStats> = {
-        challenges: 1,
-        disputes: 1,
-        itemsChallenged: 1,
-        activity: 1,
-        ...challengeOutcome(
-          Boolean(activity.resolved),
-          challenge.disputeOutcome,
-        ),
-      }
-      addStats(totals, stats)
-      addStats(chainBreakdown[chainId], stats)
-    }
+  const totals = emptyStats()
+  for (const chainId of SUPPORTED_CHAIN_IDS)
+    chainBreakdown[chainId] = emptyStats()
+  for (const activity of activities) {
+    if (!chainBreakdown[activity.chainId])
+      chainBreakdown[activity.chainId] = emptyStats()
+    addStats(chainBreakdown[activity.chainId], countOf(activity))
+    addStats(totals, countOf(activity))
   }
 
   const { registries } = await indexPromise
@@ -1030,32 +1109,21 @@ export const fetchAddressProfileData = async (
     if (registry.logoURI) activity.registryLogo = registry.logoURI
     if (registry.trustStatus === 'verified') activity.registryVerified = true
     // Stake Curate requests carry no title; the index has the list's own.
-    if (registry.title && /^(Stake list|List) 0x/.test(activity.registryTitle))
+    if (registry.title && UNTITLED.test(activity.registryTitle))
       activity.registryTitle = registry.title
   }
 
   activities.sort((a, b) => b.timestamp - a.timestamp)
-  disputes.sort((a, b) => b.timestamp - a.timestamp)
-  const listed = activities.slice(0, ACTIVITY_LIMIT)
-  // The rows lead with the entry, so its name arrives with them: no row
-  // changes its first line after it has painted.
-  await readEntryNames(listed)
-  // An entry named by an address that is a list the index knows (a list of
-  // lists' entry) leads with that list's title, from the same index: no
-  // read of its own. A plain address is looked up on the entry's own chain,
-  // a rich one on the chain it names, never on another: the same address
-  // can be a different contract (or nothing) elsewhere.
-  for (const activity of listed) {
-    const { entry } = activity
-    if (!entry?.address || !entry.value) continue
-    const key = normalizeAddress(entry.value)
-    const chainId =
-      entry.chainId === undefined ? activity.chainId : entry.chainId
-    if (chainId === null) continue
-    const list = index.get(`${chainId}:${key}`)
-    if (list?.title && !/^(Stake list|List) 0x/.test(list.title))
-      entry.list = list.title
-  }
+  // The rows lead with the entry, so the first pages' names arrive with them:
+  // no row there changes its first line after it has painted. The Stake
+  // entries are few and are all named here: the indexer's search
+  // (searchHistory) covers the Standard ones alone.
+  const first = activities.filter(
+    (activity, index) =>
+      index < NAMED_AT_FIRST || activity.registryKind === 'permanent',
+  )
+  const lines = await readEntryLines(first, registries)
+  for (const activity of first) activity.entry = lines.get(entryKey(activity))
 
   // "All chains" badges count the mainnets only: a testnet's submissions
   // and challenges are practice, never a level (its own scope still shows
@@ -1070,8 +1138,7 @@ export const fetchAddressProfileData = async (
     generatedAt: Date.now(),
     stats: totals,
     badges: buildBadges(mainnetTotals),
-    activities: listed,
-    disputes: disputes.slice(0, DISPUTE_LIMIT),
+    activities,
     chainBreakdown,
     cappedChains: [...capped],
     failedChains: [...failed],
