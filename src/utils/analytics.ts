@@ -143,7 +143,10 @@ const load = async () => {
   if (!waiting || send || loading || analyticsRefusal()) return
   loading = true
   try {
-    const { openSink } = await loadOptional(() => import('./event-sink'))
+    const { openSink } = await loadOptional(
+      'event-sink',
+      () => import('./event-sink'),
+    )
     send = openSink(analyticsKey(), () => !!analyticsRefusal())
     waiting.forEach(send)
     waiting = []

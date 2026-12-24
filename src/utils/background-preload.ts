@@ -8,8 +8,9 @@
  */
 
 let inFlight = 0
-let optionalInFlight = 0
 let navigatedAt = 0
+/** The optional files loading now, by the name their file starts with. */
+const optional = new Set<string>()
 
 /** How long after a route change a failed load counts as that navigation's. */
 const NAVIGATION_WINDOW_MS = 10_000
@@ -30,12 +31,29 @@ export const loadInBackground = <T>(load: () => Promise<T>): Promise<T> => {
 /**
  * Code no page needs (the analytics service's, which some browsers block):
  * its failure never reloads the tab, however recent the last navigation.
+ * `file` is its module's name, which its built file starts with.
  */
-export const loadOptional = <T>(load: () => Promise<T>): Promise<T> => {
-  optionalInFlight += 1
+export const loadOptional = <T>(
+  file: string,
+  load: () => Promise<T>,
+): Promise<T> => {
+  optional.add(file)
   return load().finally(() => {
-    optionalInFlight -= 1
+    optional.delete(file)
   })
+}
+
+/**
+ * Whether a failed load was optional code's. The browser's error names the
+ * file, except in Safari: there, whatever fails while optional code loads is
+ * taken for it, and a page that fails in that moment gets the error page.
+ */
+export const wasOptional = (error: unknown): boolean => {
+  const words = String(error)
+  const namesAFile = /\.(?:js|css)\b/.test(words)
+  return [...optional].some(
+    (file) => !namesAFile || words.includes(`/${file}-`),
+  )
 }
 
 /** Loads a page's code ahead of a likely click, quietly. */
@@ -48,11 +66,6 @@ export const noteNavigation = (): void => {
   navigatedAt = Date.now()
 }
 
-/**
- * Whether a failed load is let go as one that no page waits for. A page's
- * code that fails in the moment the optional code takes is let go too: the
- * error page then asks for a refresh.
- */
+/** Whether a failed load can only have been a background preload's. */
 export const onlyBackgroundLoadsPending = (): boolean =>
-  optionalInFlight > 0 ||
-  (inFlight > 0 && Date.now() - navigatedAt > NAVIGATION_WINDOW_MS)
+  inFlight > 0 && Date.now() - navigatedAt > NAVIGATION_WINDOW_MS
