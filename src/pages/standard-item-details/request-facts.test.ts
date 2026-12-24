@@ -292,7 +292,7 @@ describe('caseState', () => {
 
   it('waits on the jurors while they decide, with no ruling yet', () => {
     expect(stateOf(disputed(), STATUS_CODE.CHALLENGED)).toEqual({
-      heading: 'Jurors are deciding',
+      heading: 'The case is open',
       awaitingCourt: true,
     })
   })

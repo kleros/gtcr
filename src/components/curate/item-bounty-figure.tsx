@@ -4,31 +4,22 @@ import { CountUpText } from './registry-shared-count'
 
 /*
  * The action card's lead while an entry can be challenged: "Earn 30 xDAI",
- * one line, the verb as big as the amount and to its left (round 5 of the
- * design review: an 11px "EARN" label above the figure read as a caption,
- * not as the offer). One component for the Standard and the Stake card, so
- * the two leads cannot drift apart again (round 4 rebuilt the Standard
- * lead and never reached the Stake one).
+ * one line, the verb as big as the amount and to its left. One component
+ * for the Standard and the Stake card, so the two leads cannot drift apart.
+ * It is the largest figure on the page: a bounty is why anyone challenges.
  *
  * The verb is a word, so it is Urbanist; the amount is a figure that can
  * animate, so it is Geist with tabular figures (DESIGN.md). The coin stays
  * small and muted after it, as on every other amount on the card.
  *
- * The card is 312px wide beside the clock. "Earn", the coin and five
- * characters of amount ("1,280") fill it at 56px; a longer amount steps the
- * whole line down, verb included, so it never overflows and the verb stays
- * the size of the figure. Should a long coin symbol still not fit, the coin
+ * The card is 312px wide beside the clock. A long amount steps the whole
+ * line down, verb included, so it never overflows and the verb stays the
+ * size of the figure. Should a long coin symbol still not fit, the coin
  * wraps under the line rather than out of the card.
  */
 
 const sizeFor = (amount: string) =>
-  amount.length <= 5
-    ? 56
-    : amount.length <= 7
-      ? 44
-      : amount.length <= 9
-        ? 36
-        : 30
+  amount.length <= 7 ? 40 : amount.length <= 9 ? 36 : 30
 
 const Line = styled.p<{ $size: number }>`
   display: flex;
@@ -48,7 +39,7 @@ const Line = styled.p<{ $size: number }>`
   small {
     color: var(--color-muted);
     font-family: var(--font-sans);
-    font-size: 15px;
+    font-size: 14px;
     font-weight: 500;
     letter-spacing: 0;
   }

@@ -4,8 +4,7 @@ import { CurateIcon } from 'components/curate/icons'
 import { Label, Small, StatusDot, Surface } from 'components/curate/primitives'
 import { VerifiedBadge } from 'components/curate/verified-badge'
 import {
-  SECTIONS,
-  sectionNumber,
+  sectionLabel,
   type CostRow,
   type GuideStep,
   type LegendItem,
@@ -37,34 +36,6 @@ export const VisuallyHidden = styled.span`
 
 /* ---------- Section frame ---------- */
 
-export const EyebrowRow = styled.div`
-  display: flex;
-  align-items: center;
-  gap: 10px;
-
-  b {
-    color: var(--color-primary);
-    font-size: 12px;
-    line-height: 16px;
-    font-weight: 500;
-    font-variant-numeric: tabular-nums;
-  }
-
-  i {
-    width: 20px;
-    height: 1px;
-    background: var(--color-border-strong);
-  }
-`
-
-export const Eyebrow = ({ id }: { id: string }) => (
-  <EyebrowRow>
-    <b>{sectionNumber(id)}</b>
-    <i aria-hidden />
-    <Label>{SECTIONS.find((section) => section.id === id)?.label}</Label>
-  </EyebrowRow>
-)
-
 const Shell = styled.section`
   display: flex;
   flex-direction: column;
@@ -89,7 +60,7 @@ const Shell = styled.section`
 const Head = styled.header`
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: 6px;
   margin-bottom: 2px;
 `
 
@@ -105,19 +76,29 @@ export const SectionTitle = styled.h2`
   text-wrap: balance;
 `
 
+/** What a section comes down to, under its name. */
+export const Lead = styled.p`
+  margin: 0;
+  max-width: ${MEASURE};
+  color: var(--color-text);
+  font-size: 17px;
+  line-height: 26px;
+  text-wrap: pretty;
+`
+
 export const GuideSection = ({
   id,
-  heading,
+  lead,
   children,
 }: {
   id: string
-  heading: string
+  lead: string
   children: React.ReactNode
 }) => (
   <Shell id={id} aria-labelledby={`${id}-title`} tabIndex={-1}>
     <Head>
-      <Eyebrow id={id} />
-      <SectionTitle id={`${id}-title`}>{heading}</SectionTitle>
+      <SectionTitle id={`${id}-title`}>{sectionLabel(id)}</SectionTitle>
+      <Lead>{lead}</Lead>
     </Head>
     {children}
   </Shell>
@@ -153,10 +134,9 @@ const AsideBox = styled.aside`
   flex-direction: column;
   gap: 4px;
   max-width: ${MEASURE};
-  padding: 14px 18px 15px 20px;
+  padding: 14px 18px 15px;
   border-radius: var(--radius);
-  background: var(--color-raised);
-  box-shadow: inset 2px 0 0 var(--color-primary);
+  background: var(--color-surface);
 
   p {
     margin: 0;
@@ -175,14 +155,14 @@ export const Aside = ({
   children: React.ReactNode
 }) => (
   <AsideBox role="note">
-    <Label $tone="primary">{label}</Label>
+    <Label>{label}</Label>
     <p>{children}</p>
   </AsideBox>
 )
 
 /* ---------- Cross-references ---------- */
 
-/** "See 07": a jump to another section, read out with its name. */
+/** "See Stake Curate": a jump to another section by its name. */
 export const SeeLinks = ({ ids }: { ids: string[] }) => {
   const jump = useJump()
   return (
@@ -191,14 +171,8 @@ export const SeeLinks = ({ ids }: { ids: string[] }) => {
       {ids.map((id, index) => (
         <React.Fragment key={id}>
           {index > 0 && ', '}
-          <a
-            href={`#${id}`}
-            onClick={(event) => jump(event, id)}
-            aria-label={`Section ${sectionNumber(id)}: ${
-              SECTIONS.find((section) => section.id === id)?.label
-            }`}
-          >
-            {sectionNumber(id)}
+          <a href={`#${id}`} onClick={(event) => jump(event, id)}>
+            {sectionLabel(id)}
           </a>
         </React.Fragment>
       ))}
@@ -272,7 +246,7 @@ const StepItem = styled.li`
     height: 32px;
     border: 1px solid var(--glass-border);
     border-radius: var(--radius-pill);
-    background: var(--color-raised);
+    background: var(--color-surface);
     box-shadow: inset 0 1px 0 var(--glass-highlight);
     color: var(--color-text);
     font-family: var(--font-display);
@@ -375,7 +349,7 @@ const CostRows = styled.dl`
     padding: 10px 18px;
     border: 1px solid var(--glass-border);
     border-radius: var(--radius);
-    background: var(--color-raised);
+    background: var(--color-surface);
   }
 
   dt {
@@ -423,17 +397,10 @@ const CostRows = styled.dl`
 `
 
 const Term = styled.span<{ $muted?: boolean }>`
-  display: inline-flex;
-  align-items: center;
-  min-height: 28px;
-  padding: 0 12px;
-  border: 1px solid var(--glass-border);
-  border-radius: var(--radius-pill);
-  background: var(--color-surface);
   color: ${({ $muted }) =>
     $muted ? 'var(--color-muted)' : 'var(--color-text)'};
-  font-size: var(--fs-small);
-  line-height: var(--lh-small);
+  font-size: var(--fs-body);
+  line-height: var(--lh-body);
 `
 
 const Plus = styled.span`
@@ -527,7 +494,7 @@ const LegendRows = styled.ul`
   }
 
   li:hover {
-    background: var(--color-raised);
+    background: var(--color-surface);
   }
 
   li:hover::before,
@@ -877,8 +844,6 @@ const CompareGrid = styled.table`
       font-size: var(--fs-label);
       line-height: var(--lh-label);
       font-weight: 500;
-      letter-spacing: var(--tracking-label);
-      text-transform: uppercase;
     }
   }
 `
@@ -1093,7 +1058,7 @@ export const FileRow = styled.a`
   padding: 12px 18px;
   border: 1px solid var(--glass-border);
   border-radius: var(--radius);
-  background: var(--color-raised);
+  background: var(--color-surface);
   color: inherit;
   text-decoration: none;
   transition:

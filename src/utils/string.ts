@@ -90,3 +90,10 @@ export const addPeriod = (input: string = ''): string => {
   // A question or an exclamation already ends its sentence.
   return /[.?!]$/.test(input) ? input : `${input}.`
 }
+
+/**
+ * A list's description as a sentence: no stray spaces around it or before
+ * its full stop ("used from ."), and a full stop where it has none.
+ */
+export const asSentence = (input: string = ''): string =>
+  addPeriod(input.trim().replace(/\s+([.,])(?=\s|$)/g, '$1'))

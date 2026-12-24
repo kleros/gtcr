@@ -1,20 +1,18 @@
 import React from 'react'
-import styled, { keyframes } from 'styled-components'
 import { formatAbsolute } from 'utils/time'
 import { POLICY_RECENT_THRESHOLD_DAYS } from 'utils/format-updated-ago'
-import { StatusDot } from 'components/curate/primitives'
+import { PolicyDate, PolicyDatePending } from 'components/curate/policy-date'
 import { daysSince, formatSince } from 'utils/format-since'
 import { toNum } from './facts'
 
 /*
- * "· updated 3 months ago" after the Stake item's listing policy chip. A
+ * "· updated 3 months ago" after the Stake item's listing policy button. A
  * Stake list (PermanentGTCR) numbers its MetaEvidence by settings index from
  * 0, so the shared badge's log scan for odd IDs finds nothing here; the date
  * is read from the list's arbitration settings on the subgraph instead. A
  * settings change can keep the same policy file (only the arbitrator data
  * moves), so the run of newest settings that share the current policy is
- * walked back to its oldest entry, as the policy history merges them. A
- * policy changed in the last 7 days carries a warning dot, as elsewhere.
+ * walked back to its oldest entry, as the policy history merges them.
  */
 
 export interface PolicySetting {
@@ -40,53 +38,6 @@ export const policyInForceSince = (
   return since
 }
 
-const Suffix = styled.span<{ $recent: boolean }>`
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  margin-left: 4px;
-  color: ${({ $recent }) =>
-    $recent ? 'var(--color-text)' : 'var(--color-faint)'};
-  font-size: 12px;
-  line-height: 16px;
-  font-weight: ${({ $recent }) => ($recent ? 500 : 400)};
-  white-space: nowrap;
-
-  &::before {
-    content: '·';
-    color: var(--color-faint);
-    font-weight: 400;
-  }
-`
-
-const shimmer = keyframes`
-  from { background-position: 100% 0; }
-  to { background-position: -100% 0; }
-`
-
-const LoadingSuffix = styled.span`
-  display: inline-block;
-  width: 72px;
-  height: 8px;
-  margin-left: 8px;
-  border-radius: var(--radius-pill);
-  background:
-    linear-gradient(
-        90deg,
-        transparent,
-        color-mix(in srgb, var(--color-text) 14%, transparent),
-        transparent
-      )
-      0 0 / 200% 100%,
-    var(--color-raised);
-  vertical-align: middle;
-  animation: ${shimmer} 1.4s linear infinite;
-
-  @media (prefers-reduced-motion: reduce) {
-    animation: none;
-  }
-`
-
 export const PolicySince = ({
   since,
   loading,
@@ -97,19 +48,15 @@ export const PolicySince = ({
   loading?: boolean
   now: number
 }) => {
-  if (!since)
-    return loading ? (
-      <LoadingSuffix role="status" aria-label="Checking for policy updates" />
-    ) : null
+  if (!since) return loading ? <PolicyDatePending /> : null
   const recent = daysSince(since, now) < POLICY_RECENT_THRESHOLD_DAYS
   return (
-    <Suffix
-      $recent={recent}
+    <PolicyDate
+      recent={recent}
       title={`${recent ? 'Policy changed in the last 7 days · ' : 'In force since '}${formatAbsolute(since)}`}
     >
-      {recent && <StatusDot $tone="contested" aria-hidden />}
       updated {formatSince(since, now)}
-    </Suffix>
+    </PolicyDate>
   )
 }
 

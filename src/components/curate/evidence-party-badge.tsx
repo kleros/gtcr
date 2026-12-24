@@ -1,6 +1,6 @@
 import React from 'react'
 import styled from 'styled-components'
-import { Chip } from './primitives'
+import { Tag } from './primitives'
 
 /*
  * Who filed a piece of evidence, said on the row that holds it (round 3 of
@@ -20,10 +20,8 @@ import { Chip } from './primitives'
 
 export type EvidenceParty = 'requester' | 'challenger' | 'juror'
 
-const Badge = styled(Chip)`
-  height: 20px;
+const Badge = styled(Tag)`
   margin-left: 8px;
-  padding: 0 8px;
   vertical-align: 1px;
 `
 

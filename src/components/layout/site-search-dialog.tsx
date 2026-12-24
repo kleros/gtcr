@@ -4,8 +4,9 @@ import { Link } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import Modal from 'components/ui/Modal'
 import { CurateIcon } from 'components/curate/icons'
+import { NetworkName } from 'components/network-logo'
 import {
-  ChainChip,
+  ChainLabel,
   Label,
   SearchField,
   SkeletonBlock,
@@ -226,7 +227,11 @@ const EntryLine = ({ hit }: { hit: SearchHit }) => (
     <RowText $mono={hit.name.address} title={hit.name.value ?? hit.name.text}>
       {hit.name.text}
     </RowText>
-    {hit.name.network && <Muted>{hit.name.network}</Muted>}
+    {hit.name.network && (
+      <Muted>
+        <NetworkName network={hit.name.networkId} name={hit.name.network} />
+      </Muted>
+    )}
     <End>{hit.status.label}</End>
   </>
 )
@@ -546,8 +551,8 @@ const SiteSearchDialog = ({
           {repeated.has(group.title) && (
             <ListAddress>{truncateMiddle(group.registry)}</ListAddress>
           )}
-          <KindTag kind={group.kind} size="sm" />
-          <ChainChip chainId={group.chainId} size="sm" />
+          <KindTag kind={group.kind} />
+          <ChainLabel chainId={group.chainId} />
         </ListRow>
         {group.hits.map((hit) => (
           <EntryRow
@@ -585,8 +590,8 @@ const SiteSearchDialog = ({
           <CurateIcon name="search" size={18} />
           <input
             ref={inputRef}
-            aria-label="Search lists, entries and addresses"
-            placeholder="Search lists, entries and addresses"
+            aria-label="Search tokens, addresses, domains, lists"
+            placeholder="Search tokens, addresses, domains, lists"
             value={term}
             onChange={(event) => {
               setTerm(event.currentTarget.value)
@@ -639,8 +644,8 @@ const SiteSearchDialog = ({
                   {repeated.has(list.title) && (
                     <ListAddress>{truncateMiddle(list.address)}</ListAddress>
                   )}
-                  <KindTag kind={list.kind} size="sm" />
-                  <ChainChip chainId={list.chainId} size="sm" />
+                  <KindTag kind={list.kind} />
+                  <ChainLabel chainId={list.chainId} />
                   <End>
                     {list.itemCount.toLocaleString('en-US')}{' '}
                     {list.itemCount === 1 ? 'entry' : 'entries'}
@@ -667,8 +672,8 @@ const SiteSearchDialog = ({
           )}
 
           {address && (
-            <Group aria-label="Profile">
-              <Label $tone="faint">Profile</Label>
+            <Group aria-label="Address">
+              <Label $tone="faint">Address</Label>
               <Row
                 to={`/address/${address}`}
                 onClick={onClose}
@@ -677,7 +682,7 @@ const SiteSearchDialog = ({
               >
                 <CurateIcon name="user" size={16} />
                 <RowText $mono>{truncateMiddle(address)}</RowText>
-                <End>Its submissions, challenges and badges</End>
+                <End>What the lists say, and what it did</End>
               </Row>
             </Group>
           )}

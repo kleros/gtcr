@@ -1,34 +1,28 @@
 import React, { useEffect, useState } from 'react'
-import styled, { keyframes } from 'styled-components'
-import useCountUp from 'hooks/use-count-up'
+import styled from 'styled-components'
 import { formatAbsolute, formatDuration } from 'utils/time'
 import { reveal } from 'components/curate/motion/reveal'
 import {
-  ChainChip,
+  ChainLabel,
   Label,
   StatusDot,
   Surface,
   type StatusTone,
 } from 'components/curate/primitives'
 import { formatAmount, type Amount } from './amounts'
-import { WindowSpan } from './window-span'
-import { useInView } from './use-in-view'
 
 /*
- * What happens next, as the page's featured panel: the exact amount sent
- * (counting up once the panel is in view), its breakdown drawn as a
- * part-of-whole bar when both parts share a currency, the registry's window
- * as a span of time from mining to its end, the outcomes as a small tree
- * whose dots are the entry's status at the end of each branch, the policy
- * link and the confirm action. Every figure comes from the registry.
+ * What is sent and what becomes of it, read like a checkout's summary: the
+ * entry, the exact amount and what it is made of, how long the list's window
+ * lasts and when it would end, the outcomes as a small tree whose dots are
+ * the entry's status at the end of each branch, then the policy and the
+ * action. Every figure comes from the list's own contracts.
  */
 
 export interface ReceiptPart {
   key: string
   label: string
   amount?: Amount
-  /** Bar and legend colour; text always stays in the text roles. */
-  tone: 'primary' | 'faint'
 }
 
 export interface Outcome {
@@ -50,7 +44,7 @@ export interface WindowTerms {
   seconds: number
   /** "Challenge period" or "Submission period". */
   label: string
-  /** The label of the window's end ("Ends", "Accepted"). */
+  /** The label of the window's end ("Ends about", "Accepted about"). */
   endLabel: string
   /** What a zero-length window means on this list. */
   noneText: string
@@ -68,21 +62,25 @@ const shortDate = new Intl.DateTimeFormat('en-GB', {
 const Panel = styled(Surface)`
   display: flex;
   flex-direction: column;
-  padding: 22px 24px 20px;
+  padding: 20px 24px;
   ${reveal}
 
   @media (max-width: 720px) {
-    padding: 20px 18px 18px;
+    padding: 18px 16px;
   }
 `
 
 const Block = styled.div`
-  padding: 15px 0;
+  padding: 16px 0;
   border-top: 1px solid var(--glass-border);
 
   &:first-child {
     padding-top: 0;
     border-top: 0;
+  }
+
+  &:last-child {
+    padding-bottom: 0;
   }
 `
 
@@ -91,25 +89,25 @@ const TopRow = styled.div`
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  margin-bottom: 10px;
+  margin-bottom: 6px;
 `
 
 const Big = styled.div`
   display: flex;
   align-items: baseline;
   flex-wrap: wrap;
-  gap: 4px 10px;
+  gap: 0 8px;
   color: var(--color-text);
   font-family: var(--font-figure, var(--font-display));
-  font-size: clamp(44px, 2.2vw + 22px, 58px);
-  line-height: 0.95;
+  font-size: 40px;
+  line-height: 44px;
   font-weight: 500;
-  letter-spacing: -0.04em;
+  letter-spacing: -0.035em;
   font-variant-numeric: tabular-nums;
 
   small {
     color: var(--color-muted);
-    font-size: 22px;
+    font-size: 20px;
     line-height: 1;
     font-weight: 500;
     letter-spacing: -0.02em;
@@ -117,10 +115,10 @@ const Big = styled.div`
 `
 
 const Extra = styled.div`
-  margin-top: 10px;
+  margin-top: 4px;
   color: var(--color-muted);
-  font-size: var(--fs-body-lg);
-  line-height: var(--lh-body-lg);
+  font-size: var(--fs-body);
+  line-height: var(--lh-body);
 
   b {
     color: var(--color-text);
@@ -129,141 +127,94 @@ const Extra = styled.div`
   }
 `
 
-const grow = keyframes`
-  from { transform: scaleX(0); opacity: 0; }
-  to { transform: scaleX(1); opacity: 1; }
-`
-
-/** Exact text for screen readers next to the animated digits. */
-const VisuallyHidden = styled.span`
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  margin: -1px;
-  padding: 0;
-  overflow: hidden;
-  clip: rect(0 0 0 0);
-  white-space: nowrap;
-  border: 0;
-`
-
-const Bar = styled.div`
+const Rows = styled.dl`
   display: flex;
-  gap: 3px;
-  height: 8px;
-  margin: 16px 0 10px;
-`
+  flex-direction: column;
+  gap: 6px;
+  margin: 12px 0 0;
 
-const BarPart = styled.span<{ $share: number; $tone: string; $delay: number }>`
-  display: block;
-  flex: 0 0 auto;
-  width: ${({ $share }) => `calc(${($share * 100).toFixed(3)}% - 1.5px)`};
-  min-width: 4px;
-  border-radius: var(--radius-pill);
-  background: var(--color-${({ $tone }) => $tone});
-  box-shadow: ${({ $tone }) =>
-    $tone === 'primary'
-      ? '0 0 14px color-mix(in srgb, var(--color-primary) 55%, transparent)'
-      : 'none'};
-  transform-origin: left center;
-  animation: ${grow} 900ms cubic-bezier(0.16, 1, 0.3, 1) both;
-  animation-delay: ${({ $delay }) => $delay}ms;
-  animation-play-state: paused;
-
-  [data-in-view='true'] & {
-    animation-play-state: running;
+  &:first-child {
+    margin-top: 0;
   }
 
-  @media (prefers-reduced-motion: reduce) {
-    animation: none;
-  }
-`
+  font-size: var(--fs-body);
+  line-height: var(--lh-body);
 
-const Legend = styled.dl`
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  gap: 6px 16px;
-  margin: 0;
+  > div {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 4px 16px;
+  }
 
   dt {
-    display: inline-flex;
-    align-items: center;
-    gap: 10px;
     min-width: 0;
     color: var(--color-muted);
-    font-size: var(--fs-body);
-    line-height: var(--lh-body);
+  }
+
+  dt i {
+    display: inline-block;
+    margin-right: 10px;
+    vertical-align: 1px;
+    width: 8px;
+    height: 8px;
+    border-radius: var(--radius-pill);
   }
 
   dd {
     margin: 0;
     color: var(--color-text);
-    font-size: var(--fs-body);
-    line-height: var(--lh-body);
     font-weight: 500;
     font-variant-numeric: tabular-nums;
     text-align: right;
     white-space: nowrap;
   }
 
-  i {
-    flex: 0 0 auto;
-    width: 8px;
-    height: 8px;
+  /* What a missing window means is a sentence. */
+  dd[data-text] {
+    font-weight: 400;
+    white-space: normal;
+  }
+`
+
+/* The amount's parts, to scale: what a loss pays the challenger, what it
+   pays the court. */
+const SplitBar = styled.div`
+  display: flex;
+  gap: 2px;
+  height: 6px;
+  margin-top: 14px;
+  border-radius: var(--radius-pill);
+  overflow: hidden;
+
+  span {
+    flex: 1 1 0;
+    min-width: 4px;
+  }
+`
+
+const PART_FILLS = ['var(--color-primary)', 'var(--color-faint)']
+
+/* The window as the days it lasts: three whole ones and a half. */
+const Span = styled.div`
+  display: flex;
+  gap: 3px;
+  margin-top: 12px;
+
+  span {
+    flex: 1 1 0;
+    height: 4px;
     border-radius: var(--radius-pill);
+    background: var(--status-window);
+    opacity: 0.55;
   }
-`
-
-/**
- * Two labels on one baseline, the duration and the end date on the next:
- * filled column by column, so each label is read before its value.
- */
-const WindowTop = styled.div`
-  display: grid;
-  grid-template-columns: max-content minmax(0, 1fr);
-  grid-template-rows: auto auto;
-  grid-auto-flow: column;
-  align-items: baseline;
-  gap: 6px 16px;
-
-  > :nth-child(n + 3) {
-    justify-self: end;
-    text-align: right;
-  }
-`
-
-const WindowFigure = styled.div`
-  color: var(--color-text);
-  font-family: var(--font-figure);
-  font-size: 28px;
-  line-height: 30px;
-  font-weight: 500;
-  letter-spacing: -0.035em;
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
-`
-
-const WindowEnd = styled.strong`
-  color: var(--color-text);
-  font-size: var(--fs-body);
-  line-height: var(--lh-body);
-  font-weight: 500;
-  font-variant-numeric: tabular-nums;
-  text-wrap: balance;
-`
-
-const NoWindow = styled.p`
-  margin: 6px 0 0;
-  color: var(--color-muted);
-  font-size: var(--fs-body);
-  line-height: var(--lh-body);
 `
 
 const Tree = styled.ol`
   display: flex;
   flex-direction: column;
   gap: 14px;
-  margin: 12px 0 0;
+  margin: 10px 0 0;
   padding: 0;
   list-style: none;
 `
@@ -342,73 +293,18 @@ const NodeFigure = styled.div`
 /** The entry's status at the end of the branch, then what it means. */
 const NodeNote = styled.div`
   grid-column: 2 / -1;
-  color: var(--color-faint);
-  font-size: var(--fs-small);
-  line-height: var(--lh-small);
-
-  b {
-    color: var(--color-muted);
-    font-weight: 500;
-  }
-`
-
-const Policy = styled.div`
-  display: flex;
-  align-items: flex-start;
-  gap: 10px;
-  margin-bottom: 12px;
   color: var(--color-muted);
   font-size: var(--fs-small);
   line-height: var(--lh-small);
-
-  svg {
-    flex: 0 0 auto;
-    margin-top: 1px;
-    color: var(--color-primary);
-  }
+  text-wrap: pretty;
 `
 
-const PolicyIcon = () => (
-  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden>
-    <path
-      d="M7 3h7l5 5v13H7z M14 3v5h5 M10 13h6 M10 17h6"
-      stroke="currentColor"
-      strokeWidth="1.6"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    />
-  </svg>
-)
-
-/**
- * Counts up to the exact amount once `run` is true, then prints the exact
- * string. Screen readers get the exact amount from hidden text, never the
- * moving digits.
- */
-export const CountUpAmount = ({
-  amount,
-  run = true,
-}: {
-  amount: Amount
-  run?: boolean
-}) => {
-  const text = formatAmount(amount.value, amount.decimals)
-  const target = Number(text)
-  const places = Math.min(6, (text.split('.')[1] ?? '').length)
-  const current = useCountUp(
-    run && Number.isFinite(target) ? target : undefined,
-  )
-  const settled = Math.abs(current - target) < 10 ** -(places + 1)
-  return (
-    <>
-      <span aria-hidden>{settled ? text : current.toFixed(places)}</span>
-      <VisuallyHidden>{text}</VisuallyHidden>
-    </>
-  )
-}
-
-const shareOf = (part: bigint, total: bigint): number =>
-  total > 0n ? Number((part * 10000n) / total) / 10000 : 0
+const Policy = styled.p`
+  margin: 0 0 12px;
+  color: var(--color-muted);
+  font-size: var(--fs-small);
+  line-height: var(--lh-small);
+`
 
 const OutcomeNode = ({ outcome }: { outcome: Outcome }) => (
   <Node>
@@ -425,7 +321,7 @@ const OutcomeNode = ({ outcome }: { outcome: Outcome }) => (
       ))}
     </NodeFigure>
     <NodeNote>
-      <b>{outcome.status}</b>
+      {outcome.status}
       {outcome.note ? ` · ${outcome.note}` : ''}
     </NodeNote>
     {outcome.children && (
@@ -451,8 +347,26 @@ const useMinute = () => {
   return now
 }
 
+const UNITS = [7 * 24 * 3600, 24 * 3600, 6 * 3600, 3600, 600, 60]
+
+/**
+ * The window cut into its days (or weeks, hours, minutes: whichever makes 2
+ * to 14 pieces), the last as long as what is left; none where nothing does.
+ */
+export const windowPieces = (seconds: number): number[] => {
+  const unit = UNITS.find((each) => seconds / each >= 2 && seconds / each <= 14)
+  if (!unit) return []
+  const whole = Math.floor(seconds / unit)
+  const rest = seconds / unit - whole
+  return [
+    ...Array.from({ length: whole }, () => 1),
+    ...(rest > 0.01 ? [rest] : []),
+  ]
+}
+
 export const DepositPanel = ({
   chainId,
+  preview,
   headline,
   extra,
   parts,
@@ -463,6 +377,8 @@ export const DepositPanel = ({
   className,
 }: {
   chainId?: number
+  /** The entry as the list will read it. */
+  preview?: React.ReactNode
   /** The amount in the big figure (the total, or the stake). */
   headline?: Amount
   /** A second asset sent with it (Stake Curate's arbitration deposit). */
@@ -475,18 +391,19 @@ export const DepositPanel = ({
   className?: string
 }) => {
   const now = useMinute()
-  const [topRef, topInView] = useInView<HTMLDivElement>()
-  const known = parts.every((part) => part.amount)
-  // The bar is a part-of-whole: only when every part is the same asset.
-  const sameAsset =
-    known &&
+  // The parts add up to the figure only when every one is the same asset; a
+  // stake and its arbitration deposit are said by the figure and its extra.
+  const [first] = parts
+  const summed =
     parts.length > 1 &&
-    parts.every((part) => part.amount?.symbol === parts[0].amount?.symbol)
-  const sum = sameAsset
-    ? parts.reduce((acc, part) => acc + (part.amount?.value ?? 0n), 0n)
-    : 0n
+    parts.every((part) => part.amount?.symbol === first.amount?.symbol)
   const end = terms ? now + terms.seconds : 0
-  const endText = terms ? `${shortDate.format(new Date(end * 1000))} UTC` : ''
+  // To scale only for two parts, both known and neither of them nothing.
+  const drawn =
+    summed &&
+    parts.length === PART_FILLS.length &&
+    parts.every((part) => part.amount && BigInt(part.amount.value) > 0n)
+  const pieces = terms ? windowPieces(terms.seconds) : []
 
   return (
     <Panel
@@ -497,15 +414,17 @@ export const DepositPanel = ({
       className={className}
       style={{ ['--i' as string]: 1 }}
     >
-      <Block ref={topRef} data-in-view={topInView}>
+      {preview && <Block>{preview}</Block>}
+
+      <Block>
         <TopRow>
-          <Label $tone="faint">You send now</Label>
-          {chainId ? <ChainChip chainId={chainId} size="sm" /> : null}
+          <Label>You send now</Label>
+          {chainId ? <ChainLabel chainId={chainId} /> : null}
         </TopRow>
         <Big>
           {headline ? (
             <>
-              <CountUpAmount amount={headline} run={topInView} />
+              {formatAmount(headline.value, headline.decimals)}
               <small>{headline.symbol}</small>
             </>
           ) : (
@@ -523,35 +442,27 @@ export const DepositPanel = ({
             {extra.amount?.symbol} {extra.label}
           </Extra>
         )}
-        {sameAsset && (
-          <Bar
-            role="img"
-            aria-label={`Breakdown of what you send: ${parts
-              .map(
-                (part) =>
-                  `${part.label} ${Math.round(shareOf(part.amount!.value, sum) * 100)}%`,
-              )
-              .join(', ')}`}
-          >
+        {drawn && (
+          <SplitBar aria-hidden>
             {parts.map((part, index) => (
-              <BarPart
+              <span
                 key={part.key}
-                $share={shareOf(part.amount!.value, sum)}
-                $tone={part.tone}
-                $delay={300 + index * 120}
+                style={{
+                  flexGrow: Number(part.amount?.value),
+                  background: PART_FILLS[index],
+                }}
               />
             ))}
-          </Bar>
+          </SplitBar>
         )}
-        {sameAsset && (
-          <Legend aria-label="Breakdown">
-            {parts.map((part) => (
-              <React.Fragment key={part.key}>
+        <Rows>
+          {summed &&
+            parts.map((part, index) => (
+              <div key={part.key}>
                 <dt>
-                  <i
-                    style={{ background: `var(--color-${part.tone})` }}
-                    aria-hidden
-                  />
+                  {drawn && (
+                    <i style={{ background: PART_FILLS[index] }} aria-hidden />
+                  )}
                   {part.label}
                 </dt>
                 <dd>
@@ -559,44 +470,45 @@ export const DepositPanel = ({
                     ? `${formatAmount(part.amount.value, part.amount.decimals)} ${part.amount.symbol}`
                     : '—'}
                 </dd>
-              </React.Fragment>
+              </div>
             ))}
-          </Legend>
-        )}
+        </Rows>
       </Block>
 
       {terms && (
         <Block>
-          <WindowTop>
-            <Label $tone="faint">{terms.label}</Label>
-            <WindowFigure>
-              {terms.seconds > 0 ? formatDuration(terms.seconds) : 'None'}
-            </WindowFigure>
+          <Rows>
+            <div>
+              <dt>{terms.label}</dt>
+              {terms.seconds > 0 ? (
+                <dd>{formatDuration(terms.seconds)}</dd>
+              ) : (
+                <dd data-text>{terms.noneText}</dd>
+              )}
+            </div>
             {terms.seconds > 0 && (
-              <>
-                <Label $tone="faint">{terms.endLabel}</Label>
-                <WindowEnd
+              <div>
+                <dt>{terms.endLabel}</dt>
+                <dd
                   title={`If the transaction is mined now: ${formatAbsolute(end)}`}
                 >
-                  ≈ {endText}
-                </WindowEnd>
-              </>
+                  {shortDate.format(new Date(end * 1000))} UTC
+                </dd>
+              </div>
             )}
-          </WindowTop>
-          {terms.seconds > 0 ? (
-            <WindowSpan
-              seconds={terms.seconds}
-              label={terms.label}
-              endText={`about ${endText}`}
-            />
-          ) : (
-            <NoWindow>{terms.noneText}</NoWindow>
+          </Rows>
+          {pieces.length > 0 && (
+            <Span aria-hidden>
+              {pieces.map((share, index) => (
+                <span key={index} style={{ flexGrow: share }} />
+              ))}
+            </Span>
           )}
         </Block>
       )}
 
       <Block>
-        <Label $tone="faint">What happens next</Label>
+        <Label>What happens next</Label>
         <Tree>
           {outcomes.map((outcome) => (
             <OutcomeNode key={outcome.key} outcome={outcome} />
@@ -604,13 +516,8 @@ export const DepositPanel = ({
         </Tree>
       </Block>
 
-      <Block style={{ paddingBottom: 0 }}>
-        {policy && (
-          <Policy>
-            <PolicyIcon />
-            <span>{policy}</span>
-          </Policy>
-        )}
+      <Block>
+        {policy && <Policy>{policy}</Policy>}
         {action}
       </Block>
     </Panel>

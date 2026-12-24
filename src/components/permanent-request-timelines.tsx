@@ -41,7 +41,7 @@ import {
 /*
  * History of a Stake Curate item, on the Standard item's composition: one
  * panel, one group per submission (newest first, the latest open), each a
- * glowing vertical timeline of every event the subgraph recorded
+ * vertical timeline of every event the subgraph recorded
  * (submission, evidence, challenge, rulings, appeals, withdrawal) with
  * absolute UTC dates linked to their transactions; then the evidence
  * composer, always open while the item is on the list (the contract takes

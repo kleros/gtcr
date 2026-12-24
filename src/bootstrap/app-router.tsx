@@ -18,6 +18,7 @@ import usePathValidation from 'hooks/use-path-validation'
 import { noteNavigation, preloadInBackground } from 'utils/background-preload'
 
 const Dashboard = lazy(() => import('pages/dashboard'))
+const Review = lazy(() => import('pages/review'))
 const Browse = lazy(() => import('pages/browse'))
 const AddressPage = lazy(() => import('pages/address'))
 const Guide = lazy(() => import('pages/guide'))
@@ -125,6 +126,7 @@ const AppRouter = () => {
           }
         />
         <Route path="/" element={<Dashboard />} />
+        <Route path="/review" element={<Review />} />
         <Route path="/browse" element={<Browse />} />
         <Route path="/launch/:chainId" element={<LaunchList />} />
         <Route path="/guide" element={<Guide />} />

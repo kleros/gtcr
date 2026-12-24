@@ -209,7 +209,7 @@ export const caseState = (
   const rulingLabel = facts.appealable ? 'Current ruling' : 'Ruling'
 
   if (statusCode === STATUS_CODE.CHALLENGED)
-    return { heading: 'Jurors are deciding', awaitingCourt: true }
+    return { heading: 'The case is open', awaitingCourt: true }
   if (statusCode === STATUS_CODE.WAITING_ARBITRATOR) {
     const alone = request.resolved
       ? undefined

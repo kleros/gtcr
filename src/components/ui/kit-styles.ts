@@ -1,11 +1,11 @@
 import { css, keyframes } from 'styled-components'
 
 /*
- * Shared styles for the UI kit, v2 (the glow stage). Only token roles from
+ * Shared styles for the UI kit. Only token roles from
  * src/styles/global-styles.ts are used: no raw colors anywhere in the kit.
  * Labels are small uppercase sans, figures are Geist with tabular numbers,
- * floating panels are solid raised surfaces (blur belongs to the app bar,
- * the toolbar and the modal backdrop only), fields are raised.
+ * floating panels are solid raised surfaces (blur belongs to the app bar and
+ * the modal backdrop only), fields are raised.
  */
 
 /*
@@ -33,7 +33,7 @@ export const kitType = {
 
 /*
  * Movement on hover and press (lifts, dips, grows) is dropped under reduced
- * motion; colour, border and glow still change (SPEC 5.9). Wrap any
+ * motion; colour and border still change. Wrap any
  * transform that only decorates an interaction in this.
  */
 export const motionOk = (rules: ReturnType<typeof css>) => css`
@@ -58,74 +58,103 @@ export const kitTransition = (...properties: string[]) =>
     .join(', ')
 
 /*
- * The control language (DESIGN.md, Surfaces and controls; round 2, "Lit
- * edge"). Light lives on the edges: the primary action is a glass pill
- * (dark glass on the dark themes, lit white glass on light) whose edge is a
- * conic gradient in the theme's edge hues, turned by the registered
- * --edge-angle so it sweeps round on hover. Selectors sit in a recessed
- * track with a raised, lit glass thumb. Popovers are glass.
+ * The control language (DESIGN.md, Light, and Surfaces and controls). Light
+ * says where to look: the one thing to do next is the accent with a lit edge,
+ * the chosen option has a lamp under it, and the page's main panel has a lit
+ * rim. Everything else you can press has a hairline. "One of these" sits in
+ * a recessed track with a raised thumb. Popovers are solid.
  *
- * Every element drawn with litEdgeBackground declares --edge-angle itself:
- * a browser without @property would otherwise drop the whole background.
+ * Every element drawn with litEdge declares --edge-angle itself: a browser
+ * without @property would otherwise drop the whole background.
  */
 
-/**
- * A flat colour as a fill for the lit edge below. Only the last of several
- * background layers may carry a colour, so a bare one as the fill makes the
- * whole declaration invalid and the edge never paints: a tint goes in as a
- * one-colour gradient, which is an image.
- */
-export const flatFill = (color: string): string =>
-  `linear-gradient(${color}, ${color})`
-
-/** A fill inside the lit 1px edge (the element needs a transparent 1px border). */
-export const litEdgeBackground = (fill: string): string =>
+/** A fill inside a lit edge (the element needs a transparent border). */
+export const litEdge = (fill: string): string =>
   `${fill} padding-box, conic-gradient(from var(--edge-angle), var(--edge-1), var(--edge-2) 25%, var(--edge-3) 50%, color-mix(in srgb, var(--edge-1) 35%, transparent) 75%, var(--edge-1)) border-box`
 
-/** The primary glass: lit from above, deeper at the lip. */
-export const ctaFill =
-  'linear-gradient(180deg, var(--cta-top), var(--cta-bottom))'
+/** The edge's turn under the pointer; add it to the element's transitions. */
+export const edgeTransition = '--edge-angle 900ms var(--ease-out)'
+
+/** Primary action: the accent, its edge lit, its label at 4.5:1 or more on it. */
+export const primaryButton = css`
+  --edge-angle: 210deg;
+  border: 1px solid transparent;
+  background: ${litEdge(
+    'linear-gradient(180deg, var(--cta-top), var(--cta-bottom))',
+  )};
+  color: var(--color-on-primary);
+  box-shadow:
+    inset 0 1px 0 color-mix(in srgb, #fff 22%, transparent),
+    0 8px 24px -12px var(--glow);
+`
+
+/** Under the pointer the light runs round the edge and the glow opens. */
+export const primaryButtonHover = css`
+  --edge-angle: 570deg;
+  color: var(--color-on-primary);
+  box-shadow:
+    inset 0 1px 0 color-mix(in srgb, #fff 26%, transparent),
+    0 0 0 4px color-mix(in srgb, var(--edge-2) 13%, transparent),
+    0 12px 30px -10px var(--glow);
+`
 
 /**
- * Primary action at rest: a glass pill, lit edge (--edge-width: 1px, 1.5px
- * on light), a soft top sheen (::before, so the element must isolate) and a
- * glow pooled inside its lower lip and under it. Its label is --cta-ink,
- * 12:1 or more on the glass in every theme.
+ * Connect: the same lit edge round dark glass (white glass on light), so the
+ * bar's action is found at once and never outshines the page's own.
  */
-export const ctaButton = css`
+export const glassButton = css`
   --edge-angle: 210deg;
-  border: var(--edge-width, 1px) solid transparent;
-  background: ${litEdgeBackground(ctaFill)};
-  color: var(--cta-ink);
+  border: 1px solid transparent;
+  background: ${litEdge(
+    'linear-gradient(180deg, var(--glass-top), var(--glass-bottom))',
+  )};
+  color: var(--glass-ink);
   box-shadow:
-    inset 0 1px 0 var(--cta-highlight),
-    inset 0 -10px 18px -12px var(--cta-glow),
-    0 8px 26px -14px var(--cta-glow);
-
-  &::before {
-    content: '';
-    position: absolute;
-    inset: 0;
-    z-index: -1;
-    border-radius: inherit;
-    background: linear-gradient(180deg, var(--cta-sheen), transparent 58%);
-    pointer-events: none;
-  }
+    inset 0 1px 0 color-mix(in srgb, var(--glass-ink) 14%, transparent),
+    inset 0 -10px 18px -12px var(--glow),
+    0 8px 24px -14px var(--glow);
 `
 
-/** Primary hover and keyboard focus: the edge sweeps round and the glow blooms. */
-export const ctaButtonLit = css`
+export const glassButtonHover = css`
   --edge-angle: 570deg;
-  color: var(--cta-ink);
+  color: var(--glass-ink);
   box-shadow:
-    inset 0 1px 0 var(--cta-highlight),
-    inset 0 -10px 20px -10px var(--cta-glow),
+    inset 0 1px 0 color-mix(in srgb, var(--glass-ink) 14%, transparent),
+    inset 0 -10px 20px -10px var(--glow),
     0 0 0 4px color-mix(in srgb, var(--edge-2) 12%, transparent),
-    0 12px 34px -10px var(--cta-glow);
+    0 12px 30px -10px var(--glow);
 `
 
-/** The edge's turn; add it to the element's transition list. */
-export const edgeTransition = '--edge-angle 900ms var(--ease-out)'
+/**
+ * The lamp: a short line of light that marks the current one of several (a
+ * chosen segment, the page's tab). The element must be positioned.
+ */
+export const lamp = css`
+  background: linear-gradient(
+    90deg,
+    transparent,
+    var(--edge-1) 22%,
+    var(--edge-2) 50%,
+    var(--edge-3) 78%,
+    transparent
+  );
+  box-shadow: 0 0 10px color-mix(in srgb, var(--edge-2) 70%, transparent);
+`
+
+/** The rim of a page's main panel: one per page, on what the page is about. */
+export const litRim = css`
+  border: 1px solid transparent;
+  background:
+    linear-gradient(var(--color-surface), var(--color-surface)) padding-box,
+    linear-gradient(
+        118deg,
+        var(--edge-1),
+        color-mix(in srgb, var(--edge-2) 45%, var(--glass-border)) 26%,
+        color-mix(in srgb, var(--edge-3) 30%, var(--glass-border)) 58%,
+        var(--edge-3)
+      )
+      border-box;
+`
 
 /** Secondary action: a quiet ghost with a hairline; fills on hover. */
 export const quietButton = css`
@@ -148,39 +177,28 @@ export const recessTrack = css`
 `
 
 /**
- * The raised glass thumb in a recessed track (the element must be
- * positioned). Its ::after is the "lamp": a 2px line of light under the
- * chosen label in the three edge hues, about half the label's width.
+ * The raised thumb in a recessed track (the element must be positioned): the
+ * chosen option sits on it, with the lamp along its foot.
  */
-export const litThumb = css`
+export const raisedThumb = css`
   background: var(--thumb);
-  box-shadow:
-    var(--thumb-shadow),
-    0 6px 16px -10px var(--cta-glow);
+  box-shadow: var(--thumb-shadow);
 
   &::after {
     content: '';
     position: absolute;
-    left: 22%;
     right: 22%;
     bottom: 0;
+    left: 22%;
     height: 2px;
     border-radius: 2px;
-    background: linear-gradient(
-      90deg,
-      transparent,
-      var(--edge-1) 22%,
-      var(--edge-2) 50%,
-      var(--edge-3) 78%,
-      transparent
-    );
-    box-shadow: 0 0 10px color-mix(in srgb, var(--edge-2) 75%, transparent);
+    ${lamp}
     pointer-events: none;
   }
 `
 
 /**
- * Motion for a lit thumb that slides between options, placed with `left`
+ * Motion for a thumb that slides between options, placed with `left`
  * and `right` and told which way it travels (`data-dir="left|right"`): the
  * edge in the direction of travel leads and the other follows 40ms later,
  * so the thumb stretches a little and settles. `data-instant` places it
@@ -209,16 +227,12 @@ export const slidingThumbMotion = css`
   }
 `
 
-/** Glass popover (select menus, app bar menus): translucent, blurred, hairline. */
-export const glassPopover = css`
+/** Popover (select menus, app bar menus): solid, hairline, one soft shadow. */
+export const popover = css`
   border: 1px solid var(--color-border-strong);
-  border-radius: 16px;
+  border-radius: var(--radius-well);
   background: var(--popover);
-  -webkit-backdrop-filter: blur(18px) saturate(150%);
-  backdrop-filter: blur(18px) saturate(150%);
-  box-shadow:
-    inset 0 1px 0 var(--glass-highlight),
-    var(--shadow-overlay);
+  box-shadow: var(--shadow-overlay);
   color: var(--color-text);
 `
 

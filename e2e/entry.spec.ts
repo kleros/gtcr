@@ -1,3 +1,4 @@
+import type { Page } from '@playwright/test'
 import { GNOSIS_ENTRY, GNOSIS_LIST, STAKE_ENTRY } from './routes'
 import { expect, test } from './support/test'
 
@@ -13,7 +14,7 @@ test.describe('Standard entry', () => {
     page,
   }) => {
     const overview = page.getByRole('region', { name: /overview$/ })
-    await expect(overview.getByText('By', { exact: true })).toBeVisible()
+    await expect(overview).toContainText(/Submitted.+ago\s*by/)
     // A person opens their Curate profile, not the explorer.
     await expect(
       overview
@@ -52,28 +53,40 @@ test.describe('Standard entry', () => {
     await expect(request).toHaveAttribute('aria-expanded', 'false')
   })
 
-  test('the evidence form asks for a title before anything is sent', async ({
+  test('with no request open, evidence says when it opens', async ({
     page,
   }) => {
-    const form = page.getByRole('region', { name: 'Add evidence' })
-    await expect(form.getByRole('textbox', { name: 'Title' })).toBeVisible()
     await expect(
-      form.getByRole('textbox', { name: 'Description' }),
+      page.getByText('Opens if someone asks to remove this tag.'),
     ).toBeVisible()
+    await expect(page.getByRole('textbox', { name: 'Title' })).toHaveCount(0)
   })
 })
 
-test('an entry in its challenge window offers the bounty and a challenge', async ({
-  page,
-}) => {
-  // Whichever entry the list shows first among those open to challenge,
-  // so a new recording finds one too.
+/* Whichever entry the list shows first among those open to challenge, so a
+   new recording finds one too. */
+const openFirstPending = async (page: Page) => {
   await page.goto(`${GNOSIS_LIST}?submitted=true&oldestFirst=true`)
   await page
     .getByRole('region', { name: 'Tags', exact: true })
     .getByRole('link', { name: /^Open tag: / })
     .first()
     .click()
+}
+
+test('the evidence form asks for a title before anything is sent', async ({
+  page,
+}) => {
+  await openFirstPending(page)
+  const form = page.getByRole('region', { name: 'Add evidence' })
+  await expect(form.getByRole('textbox', { name: 'Title' })).toBeVisible()
+  await expect(form.getByRole('textbox', { name: 'Description' })).toBeVisible()
+})
+
+test('an entry in its challenge window offers the bounty and a challenge', async ({
+  page,
+}) => {
+  await openFirstPending(page)
   const action = page.getByRole('region', { name: 'What you can do' })
   await expect(action).toContainText(/Earn\s*[\d.,]+\s*xDAI/)
   await expect(action).toContainText('if jurors agree, you get')

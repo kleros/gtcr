@@ -14,7 +14,7 @@ import {
   amountFormat,
 } from 'components/curate/motion/animated-number'
 import {
-  Chip,
+  Tag,
   Label,
   SkeletonBlock,
   Surface,
@@ -68,7 +68,7 @@ const Block = styled.div`
   }
 `
 
-const Tag = styled.span`
+const Heading = styled.span`
   display: inline-flex;
   align-items: center;
   gap: 8px;
@@ -83,7 +83,6 @@ const Tag = styled.span`
     height: 6px;
     border-radius: var(--radius-pill);
     background: var(--color-primary);
-    box-shadow: 0 0 0 3px var(--color-primary-soft);
   }
 `
 
@@ -185,8 +184,7 @@ const Bar = styled.div`
   }
 `
 
-/* The one accent, flat: the aurora is the stage's light, never chrome
-   (it read pastel on Light and purple on Kleros). */
+/* The one accent, flat. */
 const solid = 'var(--color-primary)'
 
 const hatch = `repeating-linear-gradient(
@@ -203,10 +201,6 @@ const Segment = styled.span<{ $kind: 'stake' | 'gain' }>`
   height: 100%;
   border-radius: var(--radius-pill);
   background: ${({ $kind }) => ($kind === 'stake' ? solid : hatch)};
-  box-shadow: ${({ $kind }) =>
-    $kind === 'stake'
-      ? '0 0 12px color-mix(in srgb, var(--color-primary) 55%, transparent)'
-      : 'none'};
   transition: width 900ms var(--ease-out);
 
   @media (prefers-reduced-motion: reduce) {
@@ -301,10 +295,6 @@ const Window = styled.span<{ $empty?: boolean }>`
   height: 8px;
   border-radius: var(--radius-pill);
   background: ${({ $empty }) => ($empty ? 'var(--color-raised)' : solid)};
-  box-shadow: ${({ $empty }) =>
-    $empty
-      ? 'none'
-      : '0 0 14px color-mix(in srgb, var(--color-primary) 50%, transparent)'};
   animation: ${wipe} 900ms var(--ease-out) both;
 
   @media (prefers-reduced-motion: reduce) {
@@ -656,10 +646,10 @@ export const StakePreview = ({
 
   return (
     <Panel $featured $padding="none">
-      <Tag>
+      <Heading>
         <i aria-hidden />
         Preview
-      </Tag>
+      </Heading>
 
       <PreviewIdentity
         logo={logo}
@@ -680,11 +670,11 @@ export const StakePreview = ({
             (loadingSymbol ? (
               <SkeletonBlock $height="24px" $width="72px" />
             ) : (
-              <Chip title={tcrState.tokenAddress}>
+              <Tag title={tcrState.tokenAddress}>
                 {symbolKnown
                   ? `Stake in ${symbol}`
                   : truncateMiddle(tcrState.tokenAddress, 6, 4)}
-              </Chip>
+              </Tag>
             ))}
         </BlockHead>
 

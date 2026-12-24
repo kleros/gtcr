@@ -6,7 +6,7 @@
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="theme-color" content="#02040b" />
+    <meta name="theme-color" content="#04070e" />
     <meta name="robots" content="index,follow,max-image-preview:large" />
     <meta name="ai-agent-instructions" content="/llms.txt" />
     <link rel="manifest" href="/manifest.json" />
@@ -58,7 +58,10 @@
       content="Kleros Curate: verify anything, or earn by keeping lists clean."
     />
     <meta name="twitter:card" content="summary_large_image" />
-    <meta name="twitter:image" content="https://curate.kleros.io/og-image.png" />
+    <meta
+      name="twitter:image"
+      content="https://curate.kleros.io/og-image.png"
+    />
     <meta
       name="twitter:title"
       content="The verification layer | Kleros Curate"
@@ -75,38 +78,193 @@
       rel="stylesheet"
     />
     <title>The verification layer | Kleros Curate</title>
+    <style>
+      /* The page's light (DESIGN.md, Light): two pools and a band in the
+         theme's own hues behind the top of the page, gone before the content
+         gets dense. They drift by a hand's width in most of a minute, on
+         the compositor alone, and stand still under reduced motion. The
+         grain keeps the fall of the light from showing as bands. Written
+         here so that the first paint already has it, and repeated for the
+         landing page in public/landing/landing.css. */
+      html {
+        min-height: 100%;
+      }
+      body {
+        --aurora-a: #9db7ff;
+        --aurora-b: #b8e3ff;
+        --aurora-c: #c9b8ff;
+      }
+      body[data-theme='dark'] {
+        --aurora-a: #1b2fff;
+        --aurora-b: #0a7cff;
+        --aurora-c: #5b2bff;
+      }
+      body[data-theme='kleros'] {
+        --aurora-a: #7e1bd4;
+        --aurora-b: #4d00b4;
+        --aurora-c: #27cdfe;
+      }
+      #sky {
+        position: absolute;
+        top: 0;
+        right: 0;
+        left: 0;
+        z-index: 0;
+        height: 760px;
+        overflow: hidden;
+        pointer-events: none;
+      }
+      [data-theme='light'] #sky {
+        opacity: 0.56;
+      }
+      /* A phone's words start right under the bar, where the light is strongest. */
+      @media (max-width: 720px) {
+        [data-theme='dark'] #sky {
+          opacity: 0.74;
+        }
+      }
+      #sky::after {
+        content: '';
+        position: absolute;
+        inset: 0;
+        background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 .3 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+        -webkit-mask-image: linear-gradient(#000 45%, transparent);
+        mask-image: linear-gradient(#000 45%, transparent);
+      }
+      [data-theme='light'] #sky::after {
+        content: none;
+      }
+      #sky i {
+        position: absolute;
+        animation: sky-left 48s ease-in-out infinite alternate;
+      }
+      #sky i:nth-child(1) {
+        top: -52vmax;
+        left: -30vmax;
+        width: 80vmax;
+        height: 80vmax;
+        background: radial-gradient(
+          closest-side,
+          color-mix(in srgb, var(--aurora-b) 27%, transparent),
+          color-mix(in srgb, var(--aurora-a) 13%, transparent) 48%,
+          color-mix(in srgb, var(--aurora-a) 4%, transparent) 68%,
+          transparent 84%
+        );
+      }
+      #sky i:nth-child(2) {
+        top: -46vmax;
+        right: -28vmax;
+        width: 70vmax;
+        height: 70vmax;
+        background: radial-gradient(
+          closest-side,
+          color-mix(in srgb, var(--aurora-c) 30%, transparent),
+          color-mix(in srgb, var(--aurora-a) 11%, transparent) 50%,
+          color-mix(in srgb, var(--aurora-a) 4%, transparent) 68%,
+          transparent 84%
+        );
+        animation-name: sky-right;
+        animation-duration: 56s;
+      }
+      #sky i:nth-child(3) {
+        top: -240px;
+        left: -20vw;
+        width: 140vw;
+        height: 440px;
+        background: linear-gradient(
+          90deg,
+          transparent 6%,
+          color-mix(in srgb, var(--aurora-a) 32%, transparent) 28%,
+          color-mix(in srgb, var(--aurora-b) 40%, transparent) 48%,
+          color-mix(in srgb, var(--aurora-c) 24%, transparent) 74%,
+          transparent 94%
+        );
+        -webkit-mask-image: radial-gradient(
+          closest-side,
+          #000,
+          rgba(0, 0, 0, 0.5) 55%,
+          transparent
+        );
+        mask-image: radial-gradient(
+          closest-side,
+          #000,
+          rgba(0, 0, 0, 0.5) 55%,
+          transparent
+        );
+        transform: rotate(-12deg);
+        animation-name: sky-band;
+        animation-duration: 40s;
+      }
+      @keyframes sky-left {
+        to {
+          transform: translate3d(6vmax, 2vmax, 0) scale(1.08);
+        }
+      }
+      @keyframes sky-right {
+        to {
+          transform: translate3d(-5vmax, 3vmax, 0) scale(1.06);
+        }
+      }
+      @keyframes sky-band {
+        from {
+          transform: rotate(-12deg);
+        }
+        to {
+          transform: translate3d(5vw, 26px, 0) rotate(-8deg) scale(1.05);
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        #sky i {
+          animation: none;
+        }
+      }
+    </style>
   </head>
   <body>
+    <div id="sky" aria-hidden="true"><i></i><i></i><i></i></div>
     <script>
       // Apply the saved theme before React mounts, so the page never flashes.
       // Modes: system (default) | light | dark | kleros. See DESIGN.md.
       ;(function () {
-        var backgrounds = { light: '#f5f7fc', dark: '#02040b', kleros: '#07001a' }
+        var backgrounds = {
+          light: '#f4f6fb',
+          dark: '#02040b',
+          kleros: '#0d0121',
+        }
         // Must match DEFAULT_THEME_MODE in src/contexts/theme-context.tsx.
         var DEFAULT_MODE = 'system'
         var mode = DEFAULT_MODE
         try {
           var saved = localStorage.getItem('kleros-curate-theme')
-          if (saved === 'light' || saved === 'dark' || saved === 'kleros' || saved === 'system')
+          if (
+            saved === 'light' ||
+            saved === 'dark' ||
+            saved === 'kleros' ||
+            saved === 'system'
+          )
             mode = saved
         } catch (e) {}
         // ?cv-theme=light|dark|kleros previews a theme without saving it.
         var forced = new URLSearchParams(location.search).get('cv-theme')
-        if (forced === 'light' || forced === 'dark' || forced === 'kleros') mode = forced
+        if (forced === 'light' || forced === 'dark' || forced === 'kleros')
+          mode = forced
         var resolved = mode
         if (mode === 'system') {
           var prefersDark =
-            window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches
+            window.matchMedia &&
+            window.matchMedia('(prefers-color-scheme: dark)').matches
           resolved = prefersDark ? 'dark' : 'light'
         }
         document.body.setAttribute('data-theme', resolved)
         document.body.style.backgroundColor = backgrounds[resolved]
-        document.body.style.colorScheme = resolved === 'light' ? 'light' : 'dark'
+        document.body.style.colorScheme =
+          resolved === 'light' ? 'light' : 'dark'
         // The page's own scrollbar takes the root's scheme, not the body's.
         document.documentElement.style.colorScheme =
           resolved === 'light' ? 'light' : 'dark'
         var themeColor = document.querySelector('meta[name="theme-color"]')
-        if (themeColor) themeColor.setAttribute('content', backgrounds[resolved])
+        if (themeColor)
+          themeColor.setAttribute('content', backgrounds[resolved])
         if (resolved !== 'light') document.documentElement.classList.add('dark')
       })()
     </script>

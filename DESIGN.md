@@ -1,69 +1,59 @@
 ---
 version: alpha
-name: CurateVision
-description: Design system for CurateVision, a modern front end for Kleros Curate lists. v2, built on roobinium's glow stage (the YMax dashboard), 2026-10-19; round 2 (full bleed, the "Lit edge" controls) the same day.
+name: Kleros Curate
+description: Design system for the Kleros Curate front end. v3 (24 Dec 2026) keeps v2's depth, type and drawings, and takes out what stood between a reader and the data.
 colors:
-  primary: "#3D7BFF"
-  primary-fill: "#2962FF"
-  primary-hover: "#5A8FFF"
-  primary-fill-hover: "#1F56F5"
-  on-primary: "#FFFFFF"
-  stage: "#02040B"
-  background: "#060912"
-  surface: "#0C111D"
-  surface-raised: "rgba(255,255,255,0.045)"
-  text: "#F4F6FB"
-  text-muted: "#A1ABC0"
-  text-faint: "#7A849E"
-  border: "rgba(255,255,255,0.07)"
-  border-strong: "rgba(255,255,255,0.16)"
-  aurora-a: "#1B2FFF"
-  aurora-b: "#0A7CFF"
-  aurora-c: "#5B2BFF"
-  edge-1: "#7AA7FF"
-  edge-2: "#45D4FF"
-  edge-3: "#9B7BFF"
-  cta-top: "#15264F"
-  cta-bottom: "#0A1226"
-  cta-ink: "#F4F6FB"
-  recess: "rgba(0,0,0,0.32)"
-  popover: "rgba(14,19,32,0.9)"
-  success: "#34D399"
-  warning: "#F5B04A"
-  danger: "#FF6B7A"
+  primary: '#4F86FF'
+  primary-fill: '#2B63FB'
+  primary-hover: '#85ADFF'
+  primary-fill-hover: '#1F55EC'
+  on-primary: '#FFFFFF'
+  stage: '#04070E'
+  background: '#080C15'
+  surface: '#0C111C'
+  surface-raised: 'rgba(255,255,255,0.05)'
+  text: '#F2F5FB'
+  text-muted: '#A7B0C4'
+  text-faint: '#8A94AA'
+  border: 'rgba(255,255,255,0.08)'
+  border-strong: 'rgba(255,255,255,0.17)'
+  popover: '#141B29'
+  success: '#3ECF8E'
+  warning: '#EEB04F'
+  danger: '#FF7480'
 typography:
-  hero:
-    fontFamily: "Urbanist"
-    fontSize: 84px
+  title:
+    fontFamily: 'Urbanist'
+    fontSize: 64px
     fontWeight: 500
-    lineHeight: 82px
+    lineHeight: 66px
   display:
-    fontFamily: "Urbanist"
+    fontFamily: 'Urbanist'
     fontSize: 48px
     fontWeight: 500
     lineHeight: 50px
-  figure:
-    fontFamily: "Geist"
-    fontSize: 64px
-    fontWeight: 500
-    lineHeight: 61px
   heading:
-    fontFamily: "Urbanist"
-    fontSize: 30px
+    fontFamily: 'Urbanist'
+    fontSize: 22px
     fontWeight: 500
-    lineHeight: 34px
+    lineHeight: 28px
+  figure:
+    fontFamily: 'Geist'
+    fontSize: 40px
+    fontWeight: 500
+    lineHeight: 42px
   body:
-    fontFamily: "Geist"
+    fontFamily: 'Geist'
     fontSize: 14px
     fontWeight: 400
     lineHeight: 20px
   label:
-    fontFamily: "Geist"
-    fontSize: 11px
+    fontFamily: 'Geist'
+    fontSize: 12px
     fontWeight: 500
     lineHeight: 16px
   data:
-    fontFamily: "Geist"
+    fontFamily: 'Geist'
     fontSize: 13px
     fontWeight: 500
     lineHeight: 18px
@@ -71,9 +61,8 @@ rounded:
   sm: 8px
   button: 10px
   md: 12px
+  well: 14px
   lg: 18px
-  xl: 24px
-  popover: 16px
   pill: 999px
 spacing:
   xs: 4px
@@ -86,101 +75,121 @@ spacing:
   4xl: 80px
 components:
   button-primary:
-    backgroundColor: "linear-gradient({colors.cta-top}, {colors.cta-bottom})"
-    borderColor: "conic({colors.edge-1}, {colors.edge-2}, {colors.edge-3})"
-    textColor: "{colors.cta-ink}"
-    rounded: "{rounded.pill}"
-    typography: "{typography.body}"
+    backgroundColor: '{colors.primary-fill}'
+    textColor: '{colors.on-primary}'
+    rounded: '{rounded.pill}'
+    typography: '{typography.body}'
     height: 44px
   button-secondary:
-    backgroundColor: "transparent"
-    borderColor: "{colors.border-strong}"
-    textColor: "{colors.text}"
-    rounded: "{rounded.pill}"
-    typography: "{typography.body}"
+    backgroundColor: 'transparent'
+    borderColor: '{colors.border-strong}'
+    textColor: '{colors.text}'
+    rounded: '{rounded.pill}'
+    typography: '{typography.body}'
     height: 44px
-  segmented:
-    backgroundColor: "{colors.recess}"
-    rounded: "{rounded.pill}"
-    typography: "{typography.data}"
-    height: 38px
   select-menu:
-    backgroundColor: "{colors.popover}"
-    rounded: "{rounded.popover}"
-    typography: "{typography.data}"
+    backgroundColor: '{colors.popover}'
+    rounded: '{rounded.well}'
+    typography: '{typography.data}'
   panel:
-    backgroundColor: "{colors.surface}"
-    rounded: "{rounded.lg}"
+    backgroundColor: '{colors.surface}'
+    rounded: '{rounded.lg}'
     padding: 24px
-  chip:
-    backgroundColor: "{colors.surface-raised}"
-    textColor: "{colors.text-muted}"
-    rounded: "{rounded.pill}"
-    typography: "{typography.label}"
 ---
 
 # Overview
 
-CurateVision is a front end for Kleros Curate: on-chain lists that anyone can add to with a deposit,
-anyone can challenge during a challenge window, and Kleros jurors settle when there is a dispute.
+Kleros Curate keeps on-chain lists that anyone can add to with a deposit, anyone can challenge
+during a challenge period, and Kleros jurors settle when there is a dispute.
 
-v2 is built on roobinium's **glow stage** (the YMax DeFi dashboard): a near-black **stage** with an
-**aurora** in the theme's hues glowing behind the top of the page. Since round 2 the app runs **full
-bleed**: no floating frame, no corner or side borders. The drama comes from **luminous data**
-(gradient rings that draw in, a glowing activity wave with a live head, figures that roll into
-place) and from **lit edges** on the controls. Copy is short; every page leads with its most
-important number or visual.
+People come here for the data: what an entry says, whether it is right, how long is left to
+challenge it and what that would win. v3 is built around that. It keeps what v2 did well (the
+near-black stage under a drifting light, the lit edges, large Urbanist titles, the money beside the
+headline, the drawings that explain a deposit) and removes what stood in the way: light on things
+that say nothing, gauges, tracked capitals, pills around plain facts.
+
+## Who it is for, measured
+
+Read from the indexer for the year to 24 Dec 2026 (12,050 requests on Gnosis). The order of the pages
+follows from these numbers; measure again before changing it.
+
+- **A list is worth what reads it.** Explorers and wallets show three of the lists; about six of 183 had
+  a request in the year. So a list, the home page and the landing page say who reads them
+  (`config/list-readers.ts`). Each reader has a public source, linked from its name: the reader's own
+  pages where they say it, else the Kleros documentation. None is added from memory.
+- **Few people submit.** 37 addresses in the year, 11 in the last 30 days, five of them behind 96% of the
+  requests. So the first button is "Submit an entry", it asks what somebody wants to list rather than
+  which registry, and a list says what its curators were paid last month.
+- **What gets challenged is new.** Half of all challenges come within 3.3 hours of the request and 78%
+  within a day, of an 84 hour period. So open requests are ordered newest first everywhere. Closing
+  soonest, the old order, led with what everybody had already looked at; it stays as a choice.
+- **New submitters err four times as often**: 4.2% of their requests are lost in court, against 1.1% for
+  those with 20 requests or more. So Review marks them.
+- **The lists that are read are about addresses.** All three name contracts. So the address page answers
+  what the lists say about an address before it says what the address did.
 
 Principles, in order:
 
 1. **True data, labelled.** Every figure comes from the indexers or the chain, and every drawing says
-   what it measures and over what window. Figures on one page describe the same scope.
-2. **Money and time are legible.** Deposits show total and breakdown before anything is signed;
+   what it measures and over what period. A figure that is not whole is left out or marked as a
+   lower bound, never shown low. Figures on one page describe the same scope.
+2. **The entry first.** A row opens with the entry's own name and logo, then what it is about, then
+   its list. An address somebody has to verify is shown whole.
+3. **Money and time are legible.** Deposits show total and breakdown before anything is signed;
    deadlines read both ways (relative, absolute UTC on hover). An amount someone is about to sign
    for is exact: every digit, trailing zeros trimmed (3000 gwei reads 0.000003 xDAI, never 0).
-3. **Data first, words last.** One sentence under a title at most; explainers collapse into a pill.
-4. **Smooth.** Motion explains change: reveals, count-ups, rings drawing in, sliding indicators,
-   hover lift. Reduced motion turns it off.
-5. **One accent, no flat fills.** Action is a lit edge on glass (dark glass, or lit white glass on
-   the light theme), never a flat blue fill.
-   Status colors are status. The aurora is the only other color, and charts take their categories
-   from a fixed data set (`--viz-1…4`) that never reuses a status color.
+4. **Few words.** One sentence under a title at most; explainers open on request.
+5. **Alive, and calm.** Light and motion say what is live and where to look (see Light), and nothing
+   else moves. Motion that explains a change (a sliding tab, a figure that updates) is over in a
+   third of a second; a drawing that draws itself in does it once. What replaces a skeleton is there
+   at once. Reduced motion turns it all off.
 6. **Equal choices look equal.** Nothing is pre-highlighted among options of equal standing; every
-   control says what it does (a label, a hint or a heading).
+   control says what it does.
 
-Three themes: **Dark** (blue aurora, the default on a dark system), **Light** (a pale stage with a
-pastel aurora) and **Kleros** (the production Kleros palette on a purple aurora). **System** follows
-the OS between Light and Dark. `?cv-theme=light|dark|kleros` previews a theme without saving it. In
-the theme menu the Kleros theme is marked by a wireframe icosahedron (`IcosahedronIcon` in
-`components/layout/theme-menu.tsx`); only System carries a hint ("Matches your device"), as the
-others are named by their label and icon (`THEME_MODES` in `contexts/theme-context.tsx`).
+Five rules hold on every page, and make the pages look like one product:
+
+1. **Sentence case everywhere.** The one word in capitals is the name beside the logo.
+2. **An outline or a pill means you can press it.** A fact is plain text beside its mark.
+3. **One separator**, " · ", with equal space on both sides. A wrapped line never starts with it.
+4. **Real logos.** Networks are round (`components/network-logo.tsx`), lists and entries square. While
+   one loads its tile is empty; the generic gem is only for a list that has no logo, or whose logo
+   has not come after 1.2 seconds.
+5. **One order for a fact line**: network, address, list. In a table with a column of its own for the
+   address, the network's logo stands before it.
+
+Three themes: **Dark** (the default on a dark system), **Light** and **Kleros** (the production Kleros
+purple). **System** follows the OS between Light and Dark. `?cv-theme=light|dark|kleros` previews a
+theme without saving it. In the theme menu the Kleros theme is marked by a wireframe icosahedron
+(`IcosahedronIcon` in `components/layout/theme-menu.tsx`); only System carries a hint ("Matches your
+device"), as the others are named by their label and icon (`THEME_MODES` in
+`contexts/theme-context.tsx`).
 
 # Stage and app bar
 
-- **Full bleed.** The page is the stage colour edge to edge. There is no frame, no frame radius, no
-  inset ring and no side borders (round 2: the frame read as claustrophobic). The old
-  `--frame-gap` and `--frame-radius` tokens are gone.
-- **Aurora at the top only.** Two slowly drifting pools and one shallow band in `aurora-a/b/c`, under
-  a faint grain, sit behind the top of the page (1040px tall on the dashboard, 680px dimmer on inner
-  routes, shorter on phones) and fade out before the content gets dense. They scroll away with the
-  page. Hidden tabs and reduced motion stop the drift. The glow is tuned so `text-faint` keeps
-  4.5:1 wherever page content can start (measured from 88px down, all three themes).
+- **Full bleed.** The page is the stage colour edge to edge: no frame, no side borders. Nothing on a
+  page paints a background or a grid of its own.
+- **The sky.** Two pools and a slanted band of light in the theme's own hues (`#sky`) lie behind the
+  top of the page and are gone before the content gets dense. They are drawn in the `<style>` of
+  `index.html`, so the first paint already has them, and repeated in `public/landing/landing.css`:
+  change both together. They drift a hand's width in 40 to 56 seconds, by `transform` alone. On the
+  dark themes a fine black grain, faded out at its foot, keeps the fall of the light from showing as
+  bands. `text-faint` keeps 4.5:1 on the brightest point, at four moments of the drift, in all three
+  themes and on a phone, where the light is dimmed (measured).
 - **App bar.** Full-width and sticky. Transparent at rest; once the page scrolls it takes a
-  translucent stage fill (72%) with a 16px backdrop blur and a hairline bottom border. It never
-  floats, insets or turns into a pill. Content keeps `--page-max-width` (1344px) and
-  `--horizontal-padding` (min(4.69vw, 56px); 16px on phones), so widths match the old frame at 1440.
-- **Search** (`components/layout/site-search*.ts(x)`, the Scout review's lookup): a magnifier,
-  the first item inside the navigation pill (Fortunato, 14 Dec), and ⌘K on a Mac (Ctrl K
-  elsewhere) anywhere, open a 640px dialog with one field. In the pill it is an item as the
-  sections are (32px tall, muted, the text colour on hover, the same focus ring) but never the lit
-  thumb, which marks only where the reader is. On phones, where the pill folds into the menu, a
+  translucent stage fill with a backdrop blur and a hairline. Content keeps `--page-max-width`
+  (1344px) and `--horizontal-padding` (min(4.69vw, 56px); 16px on phones).
+- **The name beside the logo.** The mark is the brand and is drawn as it is. "CURATE" beside it is
+  drawn too (`assets/images/curate-wordmark.svg`): Curate's own capitals, spaced like the KLEROS
+  wordmark's, a third of the mark's height, on its middle, 12px from it. It is never typed in the
+  text face, which turns the name into one more menu word. The landing page draws the same.
+- **Four sections**: Dashboard, Review, Browse, Launch. `aria-current="page"` marks where the reader is.
   38px magnifier stands in the bar beside the logo, so search stays one tap away. One dialog and
   one shortcut serve both; closed after the bar crossed 900px, the dialog gives focus to the
   magnifier shown then. Under the field, in this order: lists whose
   name holds the term (matched in the browser from the dashboard load, the busiest first); entries
-  on every list, grouped by list with the list's network chip; last, the profile of a pasted
-  address. A list is drawn with its logo, as
-  the board's list chips draw it (24px, round), and its entries start under its name. A Standard
+  on every list, grouped by list with the list's network chip; last, under "Address", the
+  page of a pasted address, which says what the lists say about it and what it did. A list is drawn with its logo, as
+  the board's list chips draw it (square), and its entries start under its name. A Standard
   list shows four, then
   "N more on this list" opening that list's own `?q=` search; a Stake list shows every entry read,
   since its own search covers only the page on screen. A text-named entry shows the network of its
@@ -201,141 +210,137 @@ others are named by their label and icon (`THEME_MODES` in `contexts/theme-conte
 
 # Colors
 
-| Role | Light | Dark | Kleros |
-|---|---|---|---|
-| stage (page) | `#F5F7FC` | `#02040B` | `#07001A` |
-| background | `#FBFCFE` | `#060912` | `#10022A` |
-| surface (panel) | `#FFFFFF` | `#0C111D` | `#1A073D` |
-| text | `#0B1220` | `#F4F6FB` | `#EAF4FF` |
-| text-muted | `#4D5A6E` | `#A1ABC0` | `#B9C6E0` |
-| text-faint | `#5E6A7D` | `#7A849E` | `#8F87BD` |
-| primary (links, focus, selection) | `#2A63F0` | `#3D7BFF` | `#6CC5FF` |
-| primary-fill (small indicators only, never a button) | `#2A63F0` | `#2962FF` | `#6CC5FF` |
-| primary-fill-hover | `#2459E0` | `#1F56F5` | `#A5DBFF` |
-| on-primary | `#FFFFFF` | `#FFFFFF` | `#14002F` |
-| success / warning / danger | `#127D47` / `#9A5B00` / `#C92A2A` | `#34D399` / `#F5B04A` / `#FF6B7A` | `#65DC7F` / `#FFC46B` / `#FF5A78` |
-| aurora a / b / c | `#9DB7FF` / `#B8E3FF` / `#C9B8FF` | `#1B2FFF` / `#0A7CFF` / `#5B2BFF` | `#7E1BD4` / `#4D00B4` / `#27CDFE` |
-| viz 1–4 (chart categories) | `#2A63F0` `#0A87AD` `#7B4FD6` `#C43C84` | `#3D7BFF` `#1AA3C4` `#A274FF` `#D9558F` | as Dark |
-| edge 1 / 2 / 3 (the lit edge) | `#2A63F0` / `#00A0DC` / `#8A4DFF` | `#7AA7FF` / `#45D4FF` / `#9B7BFF` | `#C084FF` / `#27CDFE` / `#6CC5FF` |
-| cta top / bottom (primary glass) | `#1D2742` / `#0B1220` | `#15264F` / `#0A1226` | `#2C1266` / `#150437` |
-| cta-ink (primary label) | `#FFFFFF` | `#F4F6FB` | `#EAF4FF` |
-| recess (tracks) | ink 5.5% | black 32% | black 30% |
-| popover (glass menus) | white 92% | `#0E1320` 90% | `#1E0A42` 90% |
+| Role                              | Light                                   | Dark                                    | Kleros                            |
+| --------------------------------- | --------------------------------------- | --------------------------------------- | --------------------------------- |
+| stage (page)                      | `#F4F6FB`                               | `#04070E`                               | `#0D0121`                         |
+| background                        | `#FAFBFE`                               | `#080C15`                               | `#10022A`                         |
+| surface (panel)                   | `#FFFFFF`                               | `#0C111C`                               | `#1A073D`                         |
+| text                              | `#0C1322`                               | `#F2F5FB`                               | `#EAF4FF`                         |
+| text-muted                        | `#4B576B`                               | `#A7B0C4`                               | `#B9C6E0`                         |
+| text-faint                        | `#5F6A7E`                               | `#8A94AA`                               | `#9C95C8`                         |
+| primary (links, focus, selection) | `#255CEB`                               | `#4F86FF`                               | `#6CC5FF`                         |
+| primary-fill (the primary button) | `#2A63F0`                               | `#2B63FB`                               | `#6CC5FF`                         |
+| primary-fill-hover                | `#1F52D6`                               | `#1F55EC`                               | `#A5DBFF`                         |
+| on-primary                        | `#FFFFFF`                               | `#FFFFFF`                               | `#14002F`                         |
+| success / warning / danger        | `#127D47` / `#9A5B00` / `#C92A2A`       | `#3ECF8E` / `#EEB04F` / `#FF7480`       | `#65DC7F` / `#FFC46B` / `#FF5A78` |
+| viz 1–4 (chart categories)        | `#2A63F0` `#0A87AD` `#7B4FD6` `#C43C84` | `#3D7BFF` `#1AA3C4` `#A274FF` `#D9558F` | as Dark                           |
+| popover (menus, solid)            | `#FFFFFF`                               | `#141B29`                               | `#220C4B`                         |
 
-`primary-on-soft` (primary mixed 70% with text) is the text color on `primary-soft` fills and
-featured tints. The viz set passes the categorical checks (lightness band, chroma, CVD and normal
-separation, 3:1 on the surface) in each theme; lists take the hues in rank order, "other" is
-`text-faint`.
+The palettes live in `contexts/theme-context.tsx`; the stage is also in `index.html`,
+`public/manifest.json`, `public/404.html` and `public/landing/landing.css`. The mark tokens
+(`markTop`, `markBottom`, `markInk`, `markHues`) colour the drawn marks (the Kleros Verified seal, the
+medals, a list's generated avatar) and never a control.
+
+**One accent.** Action, links and selection are blue. Status colours are status and nothing else:
+blue open to challenge, amber contested, green registered, red off the list, grey neutral, always a
+dot with a word beside it.
 
 **The viz set keys chart series, and nothing else.** A drawing with one series takes `viz-1` or
-`viz-2`; `viz-3` and `viz-4` exist for a chart with three or four real categories and are never
-borrowed for a single series, for a diagram or for chrome. Round 3 found three drawings that had
-borrowed `viz-3`, a pastel purple, for exactly that: a money band, a share bar and the first swatch
-of a two-colour tally. Where a quantity needs a hue of its own — money is a quantity, not a state,
-so the status roles are wrong for it — it takes `viz-2`.
+`viz-2`; `viz-3` and `viz-4` exist for a chart with three or four real categories. Money is a
+quantity, not a state, so where it needs a hue of its own it takes `viz-2`. The set passes the
+categorical checks (lightness band, chroma, CVD and normal separation, 3:1 on the surface) in each
+theme.
 
-Chain **marks** carry each chain's own brand hue on a tinted plate (`components/chain-logo.tsx`,
-where the contrast work is done); the viz set does not key chains.
-
-Every text pair clears WCAG 2.2 AA (4.5:1), measured. Status roles: green registered, blue window
-open, amber contested, red off the list, grey neutral; always a haloed dot plus a text label.
+Every text pair clears WCAG 2.2 AA (4.5:1), measured, on the surfaces and on the sky.
 
 # Typography
 
-- **Urbanist** (the Kleros brand face) for display: hero lines, page titles, section titles, big
-  figures. Weight 500, tight tracking (-0.03 to -0.045em).
-- **Geist** for everything people read and operate, and for every figure that animates or lines up
-  in a column (`--font-figure`, tabular figures; Urbanist has none). Labels are small uppercase
-  Geist (11px, 0.06em).
-- **Geist Mono** only for addresses, hashes and IDs (`<Data $mono>`, `<Mono>`). Counts, amounts,
-  ranks and status words are Geist with tabular figures.
-- There is no typeface switch (removed in round 2: nobody could tell what it did). The pairing is
-  fixed; index.html loads Urbanist 400–600, Geist 400–600 and Geist Mono 400–500 and nothing else.
-  A preference stored by the old switch (`curatevision-typeface`) is deleted on load and ignored.
+- **Urbanist** (the Kleros brand face) for page titles and section titles. Weight 500, tight
+  tracking (-0.03 to -0.045em).
+- **Geist** for everything people read and operate, and for every figure (`--font-figure`, tabular;
+  Urbanist has none).
+- **Geist Mono** only for addresses, hashes and IDs (`<Data $mono>`, `<Mono>`). Counts, amounts, ranks
+  and status words are Geist with tabular figures.
+- Nothing to read is under 12px (a chart's axis and a key's cap are 11px). Labels are sentence case, 12px, in `text-muted` or `text-faint`; no
+  tracked capitals.
+- index.html loads Urbanist, Geist and Geist Mono and nothing else. The pairing is fixed: there is no
+  typeface switch, and a preference the old one stored is deleted on load.
+
+# Light
+
+The page is dark and quiet so that light can say something. It says one of three things, and is on
+nothing else:
+
+- **Look here.** The main action is the accent with a lit edge and a glow under it (`primaryButton`);
+  under the pointer the light runs once round the edge. Connect wears the same edge on glass
+  (`glassButton`), so it is found at once and never outshines the page's own action. The panel the
+  page is about has a lit rim (`<Surface $featured>`), one per page: the figures on the home page, the
+  entry, what you send, a list's preview, a profile's record, the guide's lifecycle.
+- **You are here.** A lamp, a short line in the three edge hues, lies under the chosen segment, the
+  page's tab and the current view (`lamp`, `raisedThumb`).
+- **This is running.** A status dot has a halo while its period runs (open to challenge, in court) and
+  none once settled. "Live", the newest point of the home page's chart and the dot of a case in
+  court pulse, slowly, and only while it is true. The chart's line glows. A time bar has a bright end
+  at now (`window-meter.tsx`). A case in court is lit amber, its status.
+
+The edge hues are `--edge-1` to `--edge-3`, from the theme. No light on text, on icons, on rows, or
+round a panel that is not the page's main one.
 
 # Surfaces and controls
 
-- Panels: `surface`, `lg` radius, 1px border, a 1px top highlight. One **featured** panel per page
-  carries the iridescent rim (aurora hues and a touch of amber) and a single comet of light that
-  travels the rim on load.
+- **Panels** are `surface` with an 18px radius and a hairline. What matters most is placed first and
+  set largest; the page's main panel has the lit rim (see Light). Panels never sit in panels; space
+  and hairlines separate what is inside.
 - `--shadow-card` (the theme's `shadow`) is always one valid `<shadow>`: it ends comma-separated
-  box-shadow lists (a panel's top highlight, the live dispute's edge, the launch page's chosen
-  card). A theme with no card shadow sets the no-op `0 0 #0000`, never `none`, which would void the
-  whole list (it did in Dark and Kleros until round 5).
-- Rows: 56px table rows. A hovered row lights its leading edge and its open chevron in `primary`,
-  the accent every link and focus ring already carries, never a hue of its own. Entry cards lay out
-  from a 260px minimum (four across at 1440) for text fields, and 272px when the page's entries
-  have pictures (four across at 1440 and at 1280, as on the base), whose cover fills the width. A
-  hidden ("potentially offensive") entry's card is veiled down to its footer, with the notice
-  centred in it, never an empty band over an empty body. A hovered card keeps the house lit edge
-  (`edge-1/2/3`) and lights its chevron in `primary`. Chips are pills.
-- Bullets in a box are one glyph everywhere, the factory Previews included: the check
-  (`CurateIcon name="check"`), never a dot, a dash or a minus, whatever the line says.
+  box-shadow lists. A theme with no card shadow sets the no-op `0 0 #0000`, never `none`, which
+  would void the whole list.
+- **Rows** are one big link with the field links lifted above it, so nothing nests. A hovered row
+  fills with `hoverFill`. Entries of one kind are rows, not cards: a table on a wide screen, one row
+  per entry on a phone. Cards stay a choice on lists read by looking.
 - A figure never parts from its unit across a line break, nor a sum of two coins from itself ("4.5
-  sDAI + 7.2 xDAI", "under 2 MB"): composed sentences join them with non-breaking spaces.
+  sDAI + 7.2 xDAI"): composed sentences join them with non-breaking spaces.
 
-## Controls: "Lit edge" (round 2)
+## Controls
 
-Light lives on the edges, never in a flat fill. Three directions were compared side by side (the
-explorations, mock-ups and taste interview stay in the
-[CurateVision repo](https://github.com/fortuvp/curatevision/tree/master/docs/design)); this is the
-one built. The helpers live in
-`src/components/ui/kit-styles.ts` (`ctaButton`, `ctaButtonLit`, `quietButton`, `recessTrack`,
-`litThumb`, `glassPopover`, `litEdgeBackground`) and every control composes them.
+The helpers live in `src/components/ui/kit-styles.ts` (`primaryButton`, `quietButton`, `recessTrack`,
+`raisedThumb`, `popover`) and every control composes them.
 
-The glass follows the theme. On dark and Kleros it is dark glass (`cta-top` to `cta-bottom`) with a
-1px edge and a light label. On light it is **lit white glass**: white tinted toward the lower lip
-(`#ffffff` to `#dde7ff`), a 1.5px edge (`--edge-width`) in higher-chroma hues, a blue glow inside the
-lip and under the pill, and a deep ink label (`#0d1838`, 14:1 or more). Light never falls back to
-an ink-black pill or a flat blue fill. Every element drawn with `litEdgeBackground` declares
-`--edge-angle` itself, so the edge survives a browser without `@property`.
+| Control                                                  | Rest                                                    | Hover / focus                                            | Notes                                                                                                  |
+| -------------------------------------------------------- | ------------------------------------------------------- | -------------------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
+| **Primary** button                                       | The accent (`cta-top` to `cta-bottom`), lit edge, glow  | The light runs round the edge, the glow opens            | One per view: the thing to do next                                                                     |
+| **Secondary**                                            | Transparent, 1px `border-strong` hairline, `text` label | Fills `raised`, hairline brightens to text 30%           |                                                                                                        |
+| Danger                                                   | `danger-soft` tint, `danger` label and hairline         | Deeper tint                                              | Only what cannot be undone. Never a solid red fill                                                     |
+| Disabled                                                 | `raised` fill, `muted` label                            |                                                          | The label stays legible: it often names the blocker                                                    |
+| **Segmented**                                            | `recess` track; labels Geist 13/500 `muted`             | The chosen option sits on a raised `thumb`, label `text` | The thumb slides, leading edge first. Radio group: arrows, Home, End                                   |
+| **Tabs with counts** (`components/curate/view-tabs.tsx`) | Text and a faint count, the current one underlined      |                                                          | Links: a view is an address of its own. On a phone the row scrolls sideways and fades where it goes on |
+| **Chips** (`components/curate/list-chips.tsx`)           | Logo, name, count in a hairline pill                    | Pressed: the accent's soft fill                          | Filter by list                                                                                         |
+| **Switch**                                               | `recess` track, a quiet bead                            | On: the accent, bead `on-primary`                        |                                                                                                        |
+| **SelectMenu**                                           | Hairline pill reading "Label Value ⌄"                   | Fills `raised`                                           | See below                                                                                              |
 
-| Control | Rest | Hover / focus | Notes |
-|---|---|---|---|
-| **Primary** button | Glass pill (`cta-top` to `cta-bottom`), `--edge-width` conic edge in `edge-1/2/3` turned by `--edge-angle`, top sheen (`cta-sheen`), 1px inner highlight (`cta-highlight`), glow pooled inside the lip and under it (`cta-glow`), label `cta-ink` | The edge sweeps round (`--edge-angle` 210° to 570°, 900ms) and the glow blooms with a 4px `edge-2` halo | 44 / 34px (`Button`), 40 / 32px (`ui/Button`). Label 12:1 or more in every theme |
-| **Secondary** | Transparent, 1px `border-strong` hairline, `text` label | Fills `raised`, hairline brightens to text 30% | Quiet ghost |
-| Ghost, link | As before | | |
-| Danger | `danger-soft` tint, `danger` label and 38% hairline | Tint 20%, hairline 60% | Never a solid red fill |
-| Disabled (all) | `raised` fill, `muted` label, no edge, no glow | | The label stays legible: it often names the blocker |
-| **Connect** (app bar) | The primary look (lit edge, glass, pooled glow) at 38px with a wallet glyph, so the bar's one call to action outranks the hairline chain chip; a brighter light (`sweep-head`) travels the edge (`--cv-sweep`, 5.5s) | As primary: the edge sweeps, the glow blooms | Reduced motion parks the light. Label at every width above 600px; a 38px circle on phones |
-| Account (connected) | One glass pill: blockies avatar (opens the account menu) + short address in Geist Mono (opens the profile) | | Phones show the avatar; the phone menu gains "Your profile" |
-| **Segmented** | `recess` track (inset shadow), pill; labels Geist 13/500 `muted` | The chosen option sits on a raised, lit glass **thumb** (`thumb`, `thumb-shadow`; on light a blue hairline and glow, never a plain white chip) with a 2px lamp under its label in the three edge hues, about half the label wide; label `text` | The thumb slides on a spring, leading edge first (260ms, the trailing edge 360ms + 40ms). Options take an icon (a name or any element), a `count` (tabular, faint) and a `tag` ("testnet"); `hideLabel` makes icon-only segments. Radio group: arrows, Home, End |
-| **ToggleGroup** | The same track, for several independent on/off choices (registry types) | Each pressed option sits on its own lit thumb | Buttons with `aria-pressed`, one tab stop each; `onChange` gets the pressed values in option order. One choice of several is a SegmentedControl, never this |
-| Primary nav | The same track and thumb; the thumb follows the current section | | `aria-current="page"` |
-| **Switch** | `recess` track, a quiet bead (`bead-off`) | On: the track becomes deep glass (`track-on-top/bottom`, dark in every theme) with the lit edge, the bead a bright `bead-on` light with an `edge-2` glow | 40×24 (32×18 small); the bead springs and stretches while pressed |
-| **SelectMenu** | Quiet hairline pill reading "Label  Value ⌄" (or the app bar's glass chip, or a round icon) | Fills `raised` | See below |
+**SelectMenu** (`components/curate/primitives.tsx`) is the one dropdown for picking a value. It
+replaces native `<select>` and menus of radio items. The trigger is a combobox button that keeps
+focus; the panel is a solid listbox portalled to `<body>`, placed under the trigger (above when there
+is no room) and kept there on scroll. A highlight slides to the hovered or keyboard-active row; the
+chosen row has a `primary` check. Options take an icon, a hint line, a tag and a divider. Keys:
+ArrowDown / ArrowUp / Home / End / Enter / Space open it; the arrows, Home, End, PageUp and PageDown
+move; Enter or Space pick; Escape closes the menu alone (never a dialog around it); Tab closes;
+typing jumps to the matching option. With `checkedValues` it takes several choices (a list's
+networks): each row ends in a checkbox, a pick toggles one and the menu stays open, and the listbox
+is `aria-multiselectable`.
 
-**SelectMenu** (`components/curate/primitives.tsx`) is the one dropdown for picking a value: sort
-orders, the chain scope, the theme. It replaces native `<select>` and menus of radio items. The
-trigger is a combobox button that keeps focus; the panel is a glass listbox (`popover`, 16px radius,
-`border-strong` hairline, 18px backdrop blur; solid `surface` where the browser has no backdrop
-filter) portalled to `<body>`, placed under the trigger (above
-when there is no room) and kept there on scroll. A highlight slides to the hovered or
-keyboard-active row; the chosen row reads in full `text` with a `primary` check. Options take an
-icon, a hint line, a tag and a divider. Keys: ArrowDown / ArrowUp / Home / End / Enter / Space open
-it; the arrows, Home, End, PageUp and PageDown move; Enter or Space pick; Escape closes the menu
-alone (never a dialog around it); Tab closes; typing jumps to the matching option. The form field
-`ui/Select` keeps its field trigger but shares the glass panel and the row look. With
-`checkedValues` it takes several choices (a list's networks): each row ends in a checkbox (a
-hairline square, filled `primary` with an `on-primary` check when chosen) instead of the check, a pick
-toggles one and the menu stays open, and the listbox is `aria-multiselectable`.
+The app bar's chain chip is a SelectMenu on every page but the dashboard, which always shows every
+mainnet. Its "All chains" option carries the Ethereum and Gnosis marks together (`ChainStack`).
 
-The app bar's chain chip is a SelectMenu on every page but the dashboard, which sets its scope with
-its own control next to the figures. Its "All chains" option carries the Ethereum and Gnosis marks
-together (`ChainStack`), so the glyph says what it covers; between 901 and 1099px and on phones the
-chip shows only that mark and its chevron.
+Focus everywhere is a 2px `primary` outline, 2px out (inset inside clipping tracks). Tab follows what
+is drawn: where a narrow layout puts controls on other lines than the markup's order, the markup
+follows the narrow order, never CSS `order` alone.
 
-Focus everywhere is a 2px `primary` outline, 2px out (inset inside clipping tracks). Tab follows
-what is drawn: where a narrow layout puts controls on other lines than the markup's order, the
-markup follows the narrow order (the list toolbar and the profile's activity at 720px and under,
-Browse's at 600px and under), never CSS `order` alone. Labels are 11px everywhere, the Stake tag
-at row size included.
+## Loading, empty and failed
 
-## Addresses (round 5)
+- A page that is loading shows its own shape (`components/curate/page-skeletons.tsx`), and the content
+  takes its place without an entrance.
+- A read that failed says so and offers "Try again". It never looks like an empty result, and an
+  empty result says where to look instead.
+- `pages/dashboard/load-state.tsx` says "Live" only of a load it has, recent and read without error;
+  when a chain did not answer it names the chain.
+- A chain is read through several nodes in turn, a public one always the last (`config/rpc.ts`), so one
+  that is down or refuses does not blank a page.
+
+## Addresses
 
 - **A person is never a contract, and a contract is never a person.** A person's address (a
   submitter, a challenger, a juror, a list's governor) is a `CuratorAddress`
-  (`components/curate/chrome-address.tsx`): Geist Mono, cut 6…4, it opens that address's Curate
+  (`components/curate/chrome-address.tsx`): Geist Mono, cut 6…4 where it is one fact among several, it opens that address's Curate
   profile, with no arrow, and a copy button beside it that keeps its 24px at rest so hover never
   shifts the row. Standard and Stake draw it the same way (`AddressLink` re-exports it). A contract
   (a list, an arbitrator) opens the chain's explorer with its ↗ and a copy button: `ChromeAddress`,
@@ -355,21 +360,19 @@ at row size included.
   Kleros Display indexer and only for the chain's Kleros arbitrator; the number ("Court 19") shows
   only while the name loads or if it cannot be read. In a sentence, `courtPhrase` builds it: "the
   Kleros xDai Curation court (Hidden Voting)".
-- A profile reaches the explorer through one cluster of equal 28px round controls beside the
-  address: copy (`CopyValue variant="round"`), then one chain plate per chain the address acted on,
-  each opening that chain's explorer, named in its tooltip. Never named pills of different lengths.
-  An arrow badge on hover or focus says the link leaves the app (touch always shows it). With no
-  actions the plates are Ethereum and Gnosis; Sepolia only when the address acted there, with a
-  dashed ring.
+- **An address somebody has to check is whole.** An entry's own address is shown in full on its page, in
+  Review and on a profile, with a copy button and its explorer: a shortened address hides exactly the
+  part that address poisoning forges. Rows and tables may cut it (6…4), with the whole one in the
+  hover text, and show it whole where the column has room.
+- A profile reaches the explorer through one plain link per chain the address acted on, the network's
+  logo and the explorer's name ("Blockscout ↗").
 
 ## Drop zones and upload rows
 
-- A file held over a drop zone lights its 1px edge with the conic `edge-1/2/3` and an `edge-2` halo
-  around an opaque fill (the zone's raised tint with 6% `primary`, laid on `surface`): the raised
-  tint alone is translucent in Dark and Kleros and let the conic wash through the zone. A box that
-  is not a well shows an opaque veil inside its edge carrying only the message ("Drop to attach",
-  or the blocker in the gate's own words, "Connect wallet to upload the logo"), so the box's own
-  text never shows through.
+- A file held over a drop zone gives it the accent's 1px edge and a touch of the accent inside, or the
+  danger edge when the drag cannot be taken. The border stays 1px in every state, so nothing shifts
+  under the pointer. A box that is not a well shows an opaque veil carrying only the message ("Drop to
+  attach", or the blocker in the gate's own words, "Connect wallet to upload the logo").
 - Upload rows (both factories, the governor's MetaEvidence field) name their action group with
   `data-upload-actions`, never `:last-child` (the hidden file input comes after it); on phones that
   group takes a line of its own. A gate is said once: when its own control (Connect wallet, Sign
@@ -449,40 +452,26 @@ at row size included.
   never appears and then vanishes; everyone else sees nothing, and it goes as soon as a read names
   another governor. The profile's governed rows use the same label.
 
-# Motion kit (`src/components/curate/motion`)
+# Motion and drawings
 
-- `Odometer`: digits roll on their own columns, then settle into plain text.
-- `AnimatedNumber`: ease-out count-up.
-- `RingGauge`: a 270° conic-gradient arc with the gap at the bottom; only the head glows, a crown
-  of ticks lights as it passes, the figure (Geist, tabular) sits inside. Expo ease, no overshoot.
-- `ActivityWave`: one series as a glowing area above a baseline with a live head at the newest
-  point, a second series mirrored below as bars on its own labelled scale; scanner reveal; hover
-  tooltip.
-- `reveal` (staggered entrance). Curves are monotone cubic, so they never overshoot the data.
-- **`LaneBar` is the one bar** (`components/curate/lane-bar.tsx`), lifted from the base's list
-  lifecycle: a 10px solid run with round caps in a flat hue (`status-window` by default), with no
-  track, no gradient and no glow. Several runs sit 4px apart, each at least 10px. It draws once,
-  left to right, at a constant speed per full width (`laneDuration`), so two bars on a page stay in
-  step; one edge reveals every run, by transforms only (a mask sliding in while the runs slide
-  back), so the optional bloom head that rides the leading cap can never leave it. Nothing paints
-  before it is armed; reduced motion and print show the final state; forced colours draw it in
-  `CanvasText` (a run drawn transparent, an empty stretch of lane, stays empty). It is used for the
-  launch page's Open to challenge lane, the jury's tally, the Stake card's challenger share and each
-  side's appeal funding, and nowhere is a bar reinvented. A run can be `dashed`: what comes only if
-  someone acts, such as the part of an appeal fee still to raise, drawn as the launch page's capsule
-  (a 10% fill of the run's hue inside a 1.25px dashed outline of it), never lit and never cut into
-  units; the glow comes from lit runs only, so a bar with nothing lit has none, and forced colours
-  keep the dashed outline in `CanvasText` with no fill. The factory Previews' money
-  bars, Marino's, keep their hatch for the arbitration part but use the flat accent, never the
-  aurora (which read pastel on Light and purple on Kleros). The bar is an LED row (round 7: the
-  owner picked it from the four looks round 6 put on trial): lit 7px segments 3px apart with a
-  soft glow in the run's own hue; where the runs are small whole counts (a jury's votes) each unit
-  is its own lit pill. A bar of several hues glows in a neutral light, never one side's.
+- `components/curate/motion/reveal.ts` is the one entrance: 6px and 320ms, 25ms between items.
+  Skeletons are replaced without it.
+- `AnimatedNumber` moves a figure from its old value to its new one when it changes.
+- `ActivityWave` is the dashboard's chart: one series as a lit line over an area above a baseline, challenges below it
+  on their own labelled scale, a tooltip on hover and focus. The bucket still running is dashed.
+  Curves are monotone cubic, so they never overshoot the data. The profile draws counts as columns
+  (`pages/address/chart.tsx`): an address acts now and then, and a line between two acts would say
+  something happened in between.
+- **`LaneBar` is the one bar** (`components/curate/lane-bar.tsx`): solid runs with round caps in a
+  flat hue, 4px apart. It draws once, left to right; reduced motion and print show the final state;
+  forced colours draw it in `CanvasText`. It is used for the launch page's lane, the jury's tally and
+  each side's appeal funding. A run can be `dashed`: what comes only if someone acts, such as the part
+  of an appeal fee still to raise.
 - **The launch drawing** (`pages/launch-list/deposit-fate.tsx`) is the base lifecycle's lanes
   without its steps, durations or axis break. Lane 1, Open to challenge, is a `LaneBar` with its
-  bloom head: a Standard bar stops part-way across (0.38 of the lane, not a measurement), a Stake
+  leading cap: a Standard bar stops part-way across (0.38 of the lane, not a measurement), a Stake
   bar runs the full width. Lane 2, the money, is a 2px `muted` hairline from a 7px dot to a 9px
-  `registered` node with a 3.5px 22% halo, set under the bar's end cap and named under it by the
+  `registered` node, set under the bar's end cap and named under it by the
   event that releases the money ("Registered" / "Withdrawn"); the coin follows the lane's name in
   its head row ("Deposit locked · in xDAI", "Stake locked · in any ERC-20"). On Standard, lane 1
   goes on as the base's did: at its far end a dashed capsule the bar's thickness
@@ -491,16 +480,11 @@ at row size included.
   drawn. Lane 2 runs 130ms behind the bar at the bar's speed, so the node lands as its line reaches
   it. The drawing is one image to assistive technology: its aria-label says it is ordered by event,
   not to scale, and names the lanes, the removal band and the coin.
-- A live dispute's panel carries a 10px haloed `contested` dot that pulses on the 2.4s curve, under
-  an `ONGOING DISPUTE` label (12px, weight 600, `text`), in a panel lit in the contested role:
-  border at 45%, a 2px `contested` top lip, a 3px soft halo and an amber light pooled from the
-  top-left. It is the one pulsing thing in the app, it marks a state that is genuinely running, and
-  reduced motion parks it as a static halo. On phones (720px and below) its actions stack full
-  width.
-- Every countdown drains from the right: the time left is the bright run from the track's left
-  end, the time used faint behind it, and a dot marks the end being eaten (EntryStatus's track; the
-  dispute period band uses the same in `contested`; the dashboard's rails carry a lit bead there,
-  which goes out at zero). Nothing fills from the left as time passes.
+- **Time left is seen before it is read.** While a challenge period runs, an entry's status dot is a
+  small ring that empties with it (`components/curate/entry-status.tsx`), so the rows about to close
+  stand out in a long table. On the entry's own page the clock is a figure over a bar with both dates
+  (`components/curate/window-meter.tsx`). Every time bar draws what is left, coloured, and empties
+  toward its end on the right, the periods of a court case included.
 - **The jury tally** (`components/curate/dispute-jury.tsx`) is a `LaneBar` and leads its round.
   The submitter's run in `viz-1` and the challenger's in `viz-2` each start from their own end. A
   refusal (or any other choice) is a neutral run beside the leading side's run, and the seats with
@@ -529,17 +513,15 @@ at row size included.
   current step adds only its figures ("2 of 3 committed"), an appeal that cannot be made says
   "Cannot be appealed", and a final ruling reads "Final". It stacks at 900px and below, so a step's
   date is never split.
-- Easing `cubic-bezier(0.16, 1, 0.3, 1)` for entrances, `(0.2, 0.8, 0.2, 1)` for state changes,
-  springs for indicators. All respect `prefers-reduced-motion`.
 
 # Naming
 
-## List, not registry (round 11)
+## List, not registry
 
 The app says "list" for what the contracts and other tools call a registry or TCR: in every
 heading, label, button, empty state, document title and meta description. The guide's glossary is
 the one place the other word appears, to say it means the same thing. Code keeps its names
-(`registry`, `RegistryLogo`, the indexer's `Registry` entity), and so does the agent skill, which
+(`registry`, the indexer's `Registry` entity), and so does the agent skill, which
 works on the contracts. A list the indexer has no title for is "List 0x12ab…cdef" (Stake: "Stake
 list 0x12ab…cdef").
 
@@ -570,12 +552,9 @@ way (dashboard, Browse, registry pages, the profile, the landing page).
 - A list's own page shows the pill or the Community chip (`TrustTag`, explained on hover and
   focus), and nothing while the standing is unknown. Rows, cards and tables put a 16px seal after
   a verified list's name, small feeds and rails 12 to 14px, with no tooltip; Community rows carry
-  no mark. On a list of lists, the entries it vouches for carry the seal too. Browse picks Kleros
-  Verified (the default), Community or All above its toolbar, with the choice's meaning in one
-  line beside it. Its figures above are three boxes in a row (round 8): "Kleros Verified lists"
-  with its count and logos on the lit rim, Community lists on a lit edge of neutral silver light
-  (round 9: Kleros's own blue, violet and amber stay the Verified box's), then the entries and
-  open requests.
+  no mark. On a list of lists, the entries it vouches for carry the seal too. Browse picks
+  Kleros Verified (the default), Community or All with its tabs, the choice's meaning in one line
+  under them.
 - Kleros Verified is shown as a count with its lists, each leading to its list (the dashboard's
   tiles, newest to earn the badge first with the month of its earliest registration on its chain's
   list of lists, the lists of lists themselves last as "List of lists"; Browse's logos with their
@@ -586,7 +565,12 @@ way (dashboard, Browse, registry pages, the profile, the landing page).
 
 - "In court" counts disputes open right now (queried directly); "Open requests" counts unresolved
   requests. Per-list status counters drift on some deployments and are not trusted for these.
-- "Open for verification" lists unresolved requests nobody has challenged whose challenge window is
+- Counts that come from the indexer's counters say "open requests" (Browse, a list's tab): some of
+  them may be past their challenge period and waiting to be carried out.
+- A list's entries are newest first, or oldest first, and nothing else reorders a page: pending ones
+  used to be pulled to the top of each page, which broke the order from one page to the next. The
+  "Open requests" tab shows all of them.
+- "Open to challenge" lists unresolved requests nobody has challenged whose challenge window is
   still open: submission time plus the list's `challengePeriodDuration`, read from its contract (the
   indexer has no challenge period). When the windows cannot be read, no window is claimed.
 - One 30-day window for every "30 days" figure: the chart's 30 UTC days (today so far included,
@@ -603,22 +587,20 @@ way (dashboard, Browse, registry pages, the profile, the landing page).
   would merge a one-hour feed with a 24-hour one into a number whose age it could not state. Where
   a Chainlink feed on the coin's own chain answers, the dollars are the figure, at the figure's own
   size and marked `≈` (smaller, muted; "about" for a screen reader), and the exact coin amount sits
-  under them at body size, muted (round 5: "put the dollars first, smaller the crypto"). When no
+  under them at body size, muted (owner: "put the dollars first, smaller the crypto"). When no
   current price can be read (no feed, an answer past its heartbeat, a testnet), nothing
   dollar-shaped is drawn, no "$—", no error line, no placeholder: the coin amount is the figure. The
   money figures wait at most 1.5s for the first price read, as skeletons, so the lead never swaps
   from coin to dollars under the reader; a later answer fades in. The feed and the age of its
-  answer are in the tooltip the figure already carries. The one rule lives in
-  `pages/dashboard/board-rows.tsx` (`UsdLead`, `CoinAmount`, `usdFormatFor`). Per coin, only the
-  collateral behind the requests open for verification carries dollars (in the Submissions panel's
-  head, its exact coin amounts in the figure's tooltip); the bounties, what has passed through
-  Curate and, in the hero only, that same collateral are totals across coins (below). Never a
+  answer are in the tooltip the figure already carries. Per coin, only the
+  collateral behind the requests open to challenge carries dollars (its exact coin amounts in the
+  figure's tooltip); the bounties, what has passed through
+  Curate and that same collateral, in the hero and in the queue's head, are totals across coins (below). Never a
   figure somebody is about to sign for (an entry page, a launch or stake deposit, a board or ruling
   row): there the coin amount is the obligation. A token that never answered a symbol is unitised by
   its shortened contract in Geist Mono, never left bare. The prices are read on chain in their own
   query, never inside the saved load, which is repainted up to a day later.
-- **Totals across coins: what has passed through Curate, and the bounties** (rounds 14 to 16,
-  owner: "remove the reference to crypto at all in the landing", "calculate always at today's
+- **Totals across coins: what has passed through Curate, and the bounties** (owner: "remove the reference to crypto at all in the landing", "calculate always at today's
   price", "add the appeals costs and challenge deposits … it passed from our contracts but not
   permanent", "smashed also somewhere in the dashboard"). `pages/dashboard/transit.ts` adds every
   amount paid in to a list, all time: both sides of every round of every request (Standard and
@@ -632,24 +614,20 @@ way (dashboard, Browse, registry pages, the profile, the landing page).
   current price fails the read, and nothing is drawn: leaving it out would show part of the total
   as the whole. On the landing, a money figure that cannot be read falls back to the snapshot's
   alone. The history behind the chart's 6M to 3Y and Top curators reaches back three years and is
-  kept 30 minutes. That sum is shown as "Passed through Curate" in the dashboard's hero (since 20
-  Nov 2026; in the Self-sustaining mechanism in round 19, beside Entries in rounds 15 to 18) and on
-  the landing page. The bounties won are the other total, on both pages (round 16; beside it in the
-  hero since 20 Nov 2026). The dashboard's hero adds a third under them since 26 Nov 2026: the
-  collateral up for grabs now, drawn only when it is whole (every chain answered, every window
-  placed, every coin priced; see The money in the hero). Every other money figure keeps the
+  kept 30 minutes. That sum is shown as "Passed through Curate" in the dashboard's hero and on
+  the landing page. The bounties won are the other total, on both pages. The dashboard's hero adds a
+  third under them: the collateral up for grabs now, drawn only when it is whole (every chain
+  answered, every window placed, every coin priced; see The money beside it). Every other money figure keeps the
   per-coin rule above.
 - The all-time ledger pages the **retired Classic lists'** resolved disputes too (2020-2022): they
   are the protocol's history, so they count in the bounties (counts and amounts) and in the entries
-  ever curated, where the first ring's disputed requests count them too (round 4: "when counting
+  ever curated, where the disputed requests count them too (owner: "when counting
   the bounties and historically the all time verified items… only for this"). They are never a
   row, a card or a link — a Classic list has no page in this app — so the query reads no list
   address for them and the feed filters them out (`scopedRulings`). The share of disputes that went
   to the challenger, and the dispute count it states, are the Standard and Stake rulings only, the
-  same count as the Disputes panel's, so "show more" can always reach it; the self-sustaining
-  panel states no Classic line (round 7). A reading of
-  that share ("when challenges happen, they are often right", round 9's words) is claimed only on
-  at least 30 rulings. Two figures stay
+  same count as the Disputes panel's, so "show more" can always reach it. A
+  share is claimed only on at least 30 rulings. Two figures stay
   Standard and Stake only: a curator's own bounties won, which has to match their profile page,
   and the Kleros Verified count, whose tiles are links.
   Classic's share is read live from the same indexer (it still holds `Registry` and `Request`):
@@ -657,10 +635,9 @@ way (dashboard, Browse, registry pages, the profile, the landing page).
 - A count is never the length of a capped list: it comes from its own query, and reads "n+" when
   that query hits its cap.
 - "Entries" is every entry a list holds, the figure its registry page shows (Standard: settled entries
-  plus those with an open request). Two scopes, and the page says which: the dashboard's live strip
-  counts the Standard and Stake lists it can show, beside a Registries count of those same lists;
-  the self-sustaining panel's denominator is every entry ever curated, the retired Classic lists'
-  included, and the panel names that inclusion in one line. A Classic entry total that came back a
+  plus those with an open request). Two scopes, and the page says which: the dashboard's large figure
+  counts the Standard and Stake lists it can show, beside a count of those same lists; the share of
+  entries ever disputed is of every entry ever curated, the retired Classic lists' included. A Classic entry total that came back a
   full page is a lower bound, so the share built on it is left out rather than drawn short.
 - Stake Curate has no requests; its listed count is never shown as "open requests". Its status
   counters drift (some go negative): the total is their raw sum and "listed" is submitted +
@@ -689,16 +666,15 @@ way (dashboard, Browse, registry pages, the profile, the landing page).
   `index.html` and `landing/index.html`) is a headless-Chrome screenshot of
   `scripts/og-image.html` (the command is in its header): the dashboard's title as it rests
   ("Verify anything, / or earn by keeping lists clean.", "anything" and "earn" in the accent; since
-  22 Nov 2026, before that "Obtain your verification, …") and its lede, on the dark stage with the
-  aurora and the Curate mark, no grid or dot pattern. When the title changes, the card is rendered
+  22 Nov 2026, before that "Obtain your verification, …") and its lede, on the dark stage under its
+  sky, with the logo and the name, no grid or dot pattern. When the title changes, the card is rendered
   again and both `og:image:alt` strings change with it, as do the landing page's `<title>` and
-  `og:title`. The landing page carries the same title since round 14.
-- **The landing page** (rounds 14 and 15) carries the dashboard's title, and no word or mark of a
+  `og:title`. The landing page carries the same title.
+- **The landing page** carries the dashboard's title, and no word or mark of a
   coin or a chain: no ETH, xDAI or sDAI, no Ethereum or Gnosis, no "on-chain", no chain logos on the
   Kleros Verified tiles, and no chart. Its title runs through the dashboard's words the same way
   (`landing.js`, as `RotatingWord`), with the same sentence for screen readers. Its bar carries the
-  app bar's wordmark (`curate-v2-wordmark.svg`) as the app draws it: 40px tall, dimmed on hover,
-  only the hexagon mark at 600px and under. Beside the copy, one card with two figures in dollars,
+  app bar's logo and name, only the mark at 600px and under. Beside the copy, one card with two figures in dollars,
   all time, at today's prices (`src/landing/money.ts`), in the dashboard's order:
   **Passed through Curate** (deposits, challenges and appeals, as above),
   then **Bounties won**, by challengers (every winning ruling that carried an amount, the Classic
@@ -709,143 +685,109 @@ way (dashboard, Browse, registry pages, the profile, the landing page).
   `window.CURATE_LANDING_LIVE`, taken only from a load where every chain answered; while it shows,
   the money figures say "to" its day and "at prices of" it.
 
-# Pages (round 5)
+# Pages
 
 ## Dashboard
 
-- **The title** (round 11; its first clause since 20 Nov 2026) names both ways in, one clause to a
-  line: "Verify tokens, / or earn by keeping lists clean." The first line's word runs once through
-  tokens, contracts, domains, addresses, markets and documents (1.6 s each) and rests on
-  "anything" (`components/curate/rotating-word.tsx`); it never loops, waits while the tab is
-  hidden, and stays on "tokens" under reduced motion. Screen readers hear one sentence ("Verify
-  tokens, contracts, domains and more, or earn by keeping lists clean."). The accent marks that
-  word and "earn". It is a sentence, not a slogan, so it is set at clamp(34px, 3.4vw + 14px, 64px)
-  rather than `--fs-hero`; the first line never wraps (the longest word fits at 320px), and the
-  second clause is balanced on a phone. The hero is left-aligned (a centred first line slid
-  sideways at each word), with the two money totals beside it; at 820px and under they go below the
-  buttons, so a phone held sideways keeps both columns. The lede under it, at most 54ch and
-  balanced: "Curate verifies anything, at scale. Built to let good actors win: they get verified,
-  or they get the bounty if they spot wrong entries."
-- **The pill over the title** (`pages/dashboard/live-pill.tsx`) says "Live", on a pulsing dot,
-  only of a load it has, recent and read without error: before the first load "Connecting to the
-  indexers" on a still dot; a read that failed with nothing to show "Indexers not answering"; an
-  older load or a failed refresh "Not live" with its age, as Browse's pill does.
-- **Open for verification** (`pages/dashboard/open-for-verification.tsx`) titles the board's
-  section; there is no "Happening now" heading (Fortunato, after round 19). Since 26 Nov 2026
-  (option E of the harmony review: the centred strip it replaced was the one part of the page off
-  the column and off its label grammar) it is the page's own section heading, left-aligned like Most
-  active, with the blue window LED beside it and its state lines on its right (a chain whose
-  requests did not load, "Checking challenge periods…"); its anchor `#open-for-verification` is
-  where the hero's "Up for grabs now" figure leads. The figures are in the Submissions panel's head,
-  opposite the Disputes panel's "In court" and "Rulings", the same tally: "Open to challenge" (the
-  count, with a tooltip on what anyone can do about it; "Open now" until 24 Dec 2026, which read as
-  the live strip's "Open requests", the larger count that keeps the requests in court and those past
-  their window) and "Up for grabs" (the collateral, dollars first per coin and marked `≈`; the exact
-  coin amounts, their chains and the price feeds are in its tooltip). With windows that could not be
-  read the count is "Unchallenged" and there is no
-  collateral figure; a count only failed requests could explain is "—". Under the head, when two or
-  more lists hold requests, the lists are chips that filter the column (round 7's "lists with
-  bounties up for grabs"): "All n", then each list's logo, name (cut past 16em) and count, most
-  first, past the top four the rest as one chip; pressed, a chip wears the accent's soft fill. They
-  wrap beside the Disputes panel and, at 520px and under, are one row that swipes sideways, its
-  right end fading out. A list's chip shows its rows among those loaded (the requests closing
-  soonest) and counts all of its requests: "+n more" expands them, and "All n in <list>", always
-  drawn under a chosen list, leads to the list's own page; a list none of whose rows are loaded says
-  its requests close later. With nothing open there is no heading and no Submissions column (round
-  10: "when bounties up for grab are 0, just hide everything").
-- **Whole rows only.** A board column never cuts a card and never scrolls inside the page. The two
-  columns share a cap snapped to the submissions' whole rows, the one nearest 760px (776px, six
-  rows, on / at 1440). The submissions draw the rows that fit whole, counted over the chrome they
-  finally draw around them (the list chips over them; "+n more", or "All n by list" when every
-  loaded row fits, "All n in <list>" for one list, under them), and count again when their room
-  or rows change size; the rulings beside them draw only whole rows too.
-  Below 900px the submissions show their first 6 rows.
-- **Expanding lifts the cap.** Once the reader expands either column the page grows. The other
-  column fills the new height with whole rows while it has rows, and once it has none it keeps its
-  own height and rides beside the long column (sticky under the app bar), never a hollow box.
-- **Nothing open, no empty box.** With nothing open and nothing failed, the submissions column is
-  not drawn, nor the Open for verification heading (the section keeps its 80px opening), and the
-  Disputes panel takes the width, two rows to a line, its first page even so no cell is blank; an
-  odd last row spans the line. Phones stack.
-- **PNK rewards** (`pages/dashboard/rewards.ts`; the Scout review's rewards, option E, greenlit
-  "with the total numbers"). E added a third figure to the old strip; that strip's footer facts are
-  the Submissions panel's footnotes now, so the rewards are one more: "13.7M PNK paid in rewards to
-  101 curators ↗", linked to rewards.kleros.io/curate (always up to date, every month and what
-  each curator earned), then "· Rewards on your list? Ask Kleros ↗", to the Curate Telegram group
-  the help menu links (Fortunato: say plainly that other lists can ask Kleros for incentives). The
-  first link's tooltip says what the total is and the months it spans. Nothing names a list: the
-  total is every month the rewards page publishes, read from its own files. A month's file is on
-  IPFS and never changes, so the months that existed at build time ship with the app
-  (`config/curate-rewards-snapshot.json`, from `scripts/curate-rewards-snapshot.mjs`); a visit
-  reads the index (about 2 KB) and only the months published since, at most three (an older
-  release keeps its own totals). A failed read keeps the snapshot's. Compact PNK, like the hero's
-  totals ("13.7M"); never dollars, since PNK is the coin that is paid.
-- **Your case** (the Scout review's "needs attention", option B, as Fortunato asked: the existing
-  Disputes panel improved rather than a panel of its own). With a wallet connected, the rows in
-  court where it is one of the two sides (the requester or the challenger; on a Stake list the
-  entry's submitter or the challenger) come first, each keeping its order, and carry the profile's
-  "This is you" chip as "Your case" (selected, the user icon) before the chain chip, so none hides
-  under "+n more in court". The entry page then says what is theirs to do (A party's notice in an
-  appeal). Nothing changes for anyone else, and the panel adds no request: the parties come with
-  the load (the Stake open challenges read the entry's `submitter` for it).
-- Tooltip triggers are their own text's width, so a bubble opens over what it explains.
-- **The chart** (round 7) shows every mainnet: the dashboard's chain switch is hidden for now and
-  the page is always "All chains", unnamed. Its switch is the range, `30D · 6M · 1Y · 3Y` (round
-  8: three years is the longest, which starts after a company wallet's bulk submissions of 2023
-  without singling out any address): 30D per day from the page's own load; 6M and 1Y per week, 3Y
-  per month, from the whole history (Standard requests and challenges, Stake submissions and challenges; Classic left out),
-  read in pages alongside the page's own load, in requests of their own (the indexer's background
-  lane, so they never hold that load back), each page asked twice before the read fails as a
-  whole: never drawn with a hole. The current bucket is drawn dashed. It opens on 6M (round 16:
-  "the standard timeframe should be 6m"), so the page's first chart waits for the history read.
-  What has passed through Curate is read the same way, alongside the load.
-- **Top curators follow the chart's range** (round 8: the date filter is for both), ranked by
-  requests plus challenges over it, with their bounties won all time; five of them, filling the
-  column beside a 240px chart. The chart's head is one row right above it: what it counts and its
-  legend on the left, the range switch on the right (round 9), under the figures.
-- **Self-sustaining mechanism** (rounds 16 to 19): no box ("in a box is cringe"), and no sentence
-  under it (round 19). The title centred over the two rings
-  together (round 18: "not a big fan of separating the gauges"); on a phone they share one line.
-  Each ring carries a tooltip built from its own counts. No line names the Classic lists (round 7).
-- **The money in the hero** (`HeroMoney`, since 20 Nov 2026; beside the rings in round 19): Passed
-  through Curate, then Bounties won, stacked beside the title; at 820px and under, side by side
-  below the buttons, their figures level. Each amount is a one-line label with a help icon over its
-  figure, no subtitle; the icon opens a quiet tooltip (`Tooltip quiet`: one line of muted 12px text
-  on frosted glass, a soft shadow, up to 400px) with one short line: "Deposits, challenges and
-  appeals, all time." and "In ETH, xDAI and other ERC-20 tokens on Ethereum and Gnosis." (round 19:
-  "make it light and the text really minimal"). Bounties won is one figure in dollars at today's
-  prices, compact ("$73.3K"), with no count of bounties. Where any coin has no current price, or a
-  token's decimals never answered, there is no honest total: the coins' own amounts are listed on
-  one line instead. A chain whose rulings did not load is named under them.
-- **Up for grabs now** (`pages/dashboard/open-bounty.ts`, 26 Nov 2026, option H1 of the harmony
-  review): a third figure under Bounties won, in the same format (a one-line label with a help
-  icon over a compact figure; the label led by the blue window LED, its tooltip "Deposits on
-  requests anyone can challenge now."), what is waiting to be won beside what has been. The figure
-  is a link to `#open-for-verification`, its arrow faint until hovered or focused. It is the
-  collateral behind the requests open now, in dollars, added across coins like the hero's totals,
-  and drawn only when whole: every chain answered and its lists loaded, every request placed in
-  its window (or the windows' second read failed: no figure), no read at its page cap, and every
-  coin priced (it waits for a late price rather than drop a coin). It shows from $2,000; a browser
-  that saw it open keeps it open down to $1,500 (localStorage). Rebuilt hourly over the year to 25
-  Nov 2026, the pool sat at or above $2,000 86.5% of the time (median $3.45K) but moves in
-  batches, so a plain cutoff would have come and gone about 2.5 times a week; the $1,500 floor held
-  it 93% of the time and changed it about 0.7 times a week. The choice is made once a visit, in the
-  frame the pool is first whole: the number keeps updating, the figure never vanishes under a
-  reader, and a later read that comes back partial takes it away. It is read from a live load only
-  (`isLiveLoad`): the load an earlier visit saved (up to a day old, painted at once) waits for its
-  refresh, and a refresh that fails leaves the figure out. While the bounties load, or that
-  refresh is still coming, a figure likely to open (the last visit did not close it) holds its
-  place as a skeleton. With
-  three figures the stack's gaps close from 24px to 18px, so it fits beside the title (about 323px
-  against 331px at 1440) and the hero keeps its height; at 820px and under it is a row across both
-  totals, label left and figure right, behind a hairline, so their figures stay level.
-- Top curators sit beside the chart (round 7), in the same panel behind a hairline, 320px wide
-  (260px below 1100px), each with an LED bar of their activity against the top curator's
-  (requests in the accent, challenges in `contested`) and their counts on one line; below 900px
-  they stack under the chart. Most active takes the page's width.
+- **The title** names both ways in, one clause to a line: "Verify tokens, / or earn by keeping lists
+  clean." The first line's word runs once through tokens, contracts, domains, addresses, markets and
+  documents and rests on "anything" (`components/curate/rotating-word.tsx`); it never loops, waits
+  while the tab is hidden, and stays on "tokens" under reduced motion. Screen readers hear one
+  sentence. The accent marks that word and "earn". The hero is left-aligned (a centred first line slid
+  sideways at each word).
+- **Under it, the ways in**: a search over every list (`HeroSearch`, which opens the app's own search
+  dialog), then Submit an entry, Review open entries and Browse lists. The first two are how one takes
+  part, and the ones a phone keeps. Launching a list is rare and stays in the app bar.
+- **Submit an entry** opens a choice (`components/curate/submit-chooser.tsx`), "What do you want to
+  list?": the Kleros Verified lists used in the last 180 days, the busiest first, each with what it
+  holds and who reads it. A list of lists is not among them.
+- **Who reads the lists** (`components/curate/readers-strip.tsx`): one row of logos in the page's ink
+  between the hero and the panel, each linked to its source. A logo is drawn only while
+  `config/list-readers.ts` names its product; the landing page draws the same row.
+- **The order below**: what the lists hold, the lists, then the open requests and the court. A visitor
+  wants to know which lists there are before what is being argued about on them.
+- **The money beside it** (`HeroFigures`, `pages/dashboard/figures.tsx`): Passed through Curate, Bounties
+  won, Up for grabs now, under each other with hairlines between. The words stand on the left and the
+  sum at the right end, as in the rows of "Top curators" in the panel below, whose two edges the
+  column shares. Each has one line that says what it means; its label carries the rest as a tooltip,
+  and a small question mark after it says so, never a dotted line: that cut the label from the line
+  below. The label is in the text ink, the line under it muted. Between 561 and 1000px they stand in
+  one row, each sum under its words. The line over the title says "Live" and how old the load is. "Up for grabs now" leads to Review and shows whenever something is open and every coin has a
+  price; it no longer waits for a fixed amount.
+- **What the lists hold** (`HoldFigures`): the entries as the page's largest figure, then lists, open
+  requests and cases in court, each a link to what it counts, over the chart. Its range switch,
+  `30D · 6M · 1Y · 3Y`, sets the chart and the top curators beside it. It opens on 6M: 30D per day; 6M and
+  1Y per week; 3Y per month. The history is read in pages in the indexer's background lane, each page
+  asked twice before the read fails as a whole: a chart is never drawn with a hole.
+- **How rarely an entry is disputed and how often challengers win** are sentences under the figures they
+  belong to. They were two gauges in a section of their own. A share is stated only on at least 30
+  rulings.
+- **Open to challenge and In court** (`pages/dashboard/board.tsx`) are two panels of equal height. The
+  queue shows the newest requests, every row led by the entry's own name and logo, with its bounty and
+  its age (the ring beside it is the time left), and chips to narrow it by list; "Review all" opens the
+  rest. Requests of one submitter that share a name on one list, the same contract on several networks,
+  are one row that says "2 entries" and opens them in Review. Its head says what the open entries are
+  worth, to the dollar ("≈$10,734 up for grabs", the exact coins in the tooltip), and with a list
+  picked it is that list's; the hero's short figure is the same sum. On a phone it has its own line. A row that waits for its name keeps its height.
+  With nothing open the queue is not drawn and the court takes the width.
+- **Your case.** With a wallet connected, the cases it is a side of come first in the court panel and
+  say so.
+- **PNK rewards** (`pages/dashboard/rewards.ts`) are one line under the queue: the PNK paid and to how
+  many curators, linked to rewards.kleros.io. A month's file never changes, so the months that existed
+  at build time ship with the app (`config/curate-rewards-snapshot.json`); a visit reads the index and
+  only the months published since. Compact PNK, never dollars.
+- **Lists** (`pages/dashboard/lists-table.tsx`): the most active, or the ones Kleros verified, newest
+  first, as one table with two tabs. Under a list's name stands who reads it, where somebody does.
+
+## Review
+
+Every request that can still be challenged, on every list, one after another
+(`pages/review`, route `/review`).
+
+- **Queue left, entry right.** The queue scrolls on its own; the entry is whole: its name, the time left,
+  what a challenge costs and wins, every field as it was submitted, what a machine could check, and the
+  policy. Nobody has to open a page and go back for each of a few hundred entries. At 1000px and below
+  the queue is the page and an entry takes its place; Back returns to where the reader was.
+- **Newest first**, with each entry's age; "Closing soonest" is beside it, with the time left.
+- **"New submitter"** marks a request whose address has sent fewer than 20 on Standard lists. It is a
+  place to look, never a verdict, and it stays away while the count is not known.
+- **Everything shown is in the address** (list, order, search, entry), so a link opens the same thing.
+- **Two answers.** "Looks right" marks the entry as seen and goes to the next. The mark is the reader's
+  own: it stays in this browser (`pages/review/checked.ts`), and the page says so. "Challenge" opens the
+  entry's page on its challenge dialog: money is only ever sent from there.
+- **Keys**: J and K move, and there is one key per action (`pages/review/shortcuts.tsx`). They never
+  answer in a field, under a dialog or with a modifier held, and they can be turned off (WCAG 2.1.4).
+- The chain and the indexer are asked about an entry only once the reader has stopped on it.
+
+## Browse
+
+- One table of lists, not cards: name with its chain and purpose under it, entries, what is open, and how
+  long ago somebody last used it, which tells a live list from an abandoned one of the same name. A
+  heading sorts by its column.
+- Tabs with counts choose Kleros Verified (the default), Community or All; the counts follow the search,
+  so a name that is only on a Community list shows where it is.
+- Beside the table (`pages/browse/rail.tsx`): how a list gets the Kleros Verified seal, and the latest
+  requests on every list. Below 1100px both follow the table.
 
 ## Entry page
 
+- **One layout for both kinds** (`components/curate/item-hero.tsx`), two independent columns. Left,
+  everything there is to judge, in reading order: the name (up to 42px), one line of status and facts,
+  every field with the picture beside them, then what a machine could check. Right, everything there is
+  to do: the one clock, the action with its amount, the policy. At 1000px and below both dissolve into
+  one order: name, clock, policy, picture, fields, checks, action.
+- **Why it was challenged** (`components/curate/challenge-reason.tsx`). While an entry is in court, the
+  opening words of the evidence filed by the challenge's own transaction stand beside the clock, as plain
+  text, with a button to the whole of it. A challenge filed without words shows nothing.
+- **The address is whole**, with copy and explorer. It is what a reader verifies.
+- **What could be checked** (`components/curate/entry-checks.tsx`, `utils/contract-facts.ts`): is there a
+  contract at the address, does the token answer with the same name, symbol and decimals, is the address
+  already on a Kleros list, how did the submitter's earlier requests end. Read live from the network's
+  public endpoint; a check that could not run says so and never looks like one that passed. It never
+  says whether the entry belongs on the list: the policy decides that, and a person reads it.
+- **Pictures.** One is drawn once, beside the fields, in a plate of its own proportions (a logo square, a
+  screenshot wide). Two or more: the first as the plate, the others small under it, each opening full
+  size. None: nothing is drawn or reserved.
 - **A party's notice in an appeal** (`standard-item-details/party-notice.ts`; the Scout review's
   option D, where Fortunato found "Your call" vague): while the appeal period is open and the
   connected wallet is the requester or the challenger, one notice (the page's dot-and-text
@@ -859,15 +801,14 @@ way (dashboard, Browse, registry pages, the profile, the landing page).
   sides are funded.
 - **Appeal funding is a band of the live case panel** (`components/curate/appeal-funding-band.tsx`,
   both kinds; the appeal funding review's option B, greenlit 2026-12-03), between the periods and
-  the jury, while an appeal can be funded. It was a rail card beside the history, about 670px below
-  the hero's button at 1440 and after the whole history on phones. Its head is the faint "Appeal
+  the jury, while an appeal can be funded. Its head is the faint "Appeal
   funding" label and one sentence: "A new round starts only if both sides are fully funded. If only
   one is, it wins; if neither is, the ruling stands." Then the two sides, the requester's (submitter's)
   left and the challenger's right as the tally reads, side by side above 900px and stacked at 900px
   and below like the period band. Each side is named (the parties' story), with a "winning" or
   "losing" chip under a decisive ruling, its share as a 26px figure (rounded down, 100% only once
   the contract counts it funded, "<1%" for a sliver), a `LaneBar` in its own hue (`viz-1`, `viz-2`)
-  with the fee raised lit and the rest dashed, one muted line ("64.8 of 151.2 xDAI raised · funds by
+  with the fee raised solid and the rest dashed, one muted line ("64.8 of 151.2 xDAI raised · funds by
   26 Nov 2026, 14:30 UTC · 5h 5m left", or "Fully funded · 151.2 xDAI"), and, while it can still
   be funded, what its backers can win and a small secondary "Fund the challenger" button. The
   losing side's deadline is the half of the period (the contracts' integer division), the other
@@ -877,30 +818,11 @@ way (dashboard, Browse, registry pages, the profile, the landing page).
   both sides can fund and goes to the one that still can. The band starts below the fold at
   1440x900, so the hero's button stays the first thing to do. Stake's dialog draws the same bar for
   the side it funds.
-- **The hero is two independent columns.** Left, one flow: eyebrow, title and status, the facts
-  strip, then Full details directly under it. Right, 360px: the one clock (never boxed), the action
-  under it (amount, sentence, button), drawn bare as part of the featured panel, not as a card in
-  it. In court there is no action there: the case panel holds the actions. The thing to do is on
-  the first screen at 1440x900 in every state. Nothing on the right of an entry floats (round 7):
-  the hero's right column and the history's rail scroll with the page. The action card never repeats the ruling or the case while the case
-  panel or the court record states them, and a settled clock line says how the case ended, not
-  which case ("decided by jurors"): the case is named once, in the court record.
-- **The facts strip** (`components/curate/item-hero-facts.tsx`), shared by Standard and Stake:
-  date, Bounty (only while a case is live, per coin), By, Challenged by, and the item ID, one
-  copy-on-click control in Geist Mono that reports the copy in place without moving the row.
-- **Pictures are not always present.** Exactly one is drawn once, on the left (round 8, on
-  trial): it opens Full details as a portrait plate (220px wide, 260px tall, the picture contained
-  on the quiet fill) with the field rows stacked beside it from 1180px, and above them, the
-  column's full width, between 1001 and 1179px. Two or more (round 9) take the same place: the
-  first as the portrait plate, the others as small 96px plates under it, as many to a row as fit,
-  each opening full size. None: nothing is drawn or reserved. Where the hero stacks,
-  a lone plate takes the column's full width, 168-240px tall, under the facts.
-- **At 1000px and below** the columns dissolve into one order: identity, clock, facts, picture,
-  full details, then the action under an inset hairline.
-- **The action stays in reach.** A frosted bar carries the status and the one action
+- **The action stays in reach.** A bar carries the status and the one action
   (`components/curate/item-standard-action-bar.tsx`): on phones and wherever the hero stacks, a
   bottom bar with the action full width; wider, a slim bar floating 16px above the bottom edge, at
-  most 680px, the status left and the action at its natural width right. It shows only while the
+  most 680px, the status left and the action at its natural width right. While a challenge is open
+  it also says what one pays ("Earn 30 xDAI"): the button says what one takes. It shows only while the
   card's own action (its button, or the case panel's action group, marked `data-entry-action`) is
   not at least half on screen, counting what sits under the sticky app bar as off screen; it stays
   away while the evidence composer is on screen when its action is "Add evidence", and, wide,
@@ -908,13 +830,13 @@ way (dashboard, Browse, registry pages, the profile, the landing page).
   end of the page it rides 12px above the footer at every width (a 64px reserve at the page's end
   gives the taller bottom bar its room), so the action is in reach even at the very end of a short
   page. Until the card has mounted it stays away. With no action, the wide bar is not drawn.
-- **Only a bounty is drawn large** (round 9: "that huge only when it is earn"). Any other action
+- **Only a bounty is drawn large** (owner: "that huge only when it is earn"). Any other action
   (remove, resubmit, execute, fund an appeal) is its sentence and its button, which carries the
   amount; on Stake the amount sits in one muted line. A settled entry's date is a plain 24px
   figure, not a display size.
 - **The challenge lead.** While an entry can be challenged, the card leads with one line, "Earn
   30 xDAI": the verb left of the amount at the same size (Urbanist), the amount in Geist with
-  tabular figures, the coin small and muted, the line stepping down (56/44/36/30px) as the amount
+  tabular figures, the coin small and muted, the line stepping down (40/36/30px) as the amount
   grows (`components/curate/item-bounty-figure.tsx`, both kinds). Under it about 150 characters
   (175 for Stake's two coins), two sentences: "Found something that breaks the policy? Challenge it
   and win the bounty. A {cost} deposit keeps challenges serious; if jurors agree, you get
@@ -956,15 +878,15 @@ way (dashboard, Browse, registry pages, the profile, the landing page).
   its empty list invites no submission; the list
   page links no badges list; governance still offers `changeConnectedTCR`, a contract setting, and
   says nothing in Curate reads it.
-- The countdown ring's caption is the dial plus 80px wide, so each end's date and its UTC stay on
-  one line; its footnote is centred on the dial. A settled entry's date block is top-aligned with
-  the eyebrow.
 - **Dialogs that send something** (challenge, removal, evidence, appeal funding). Escape, the
   scrim and the close button close them, but once a justification or evidence is typed they ask
   first ("Close this? Your justification will be lost."); a piece that was sent closes the dialog
   without asking. A dialog stays busy until its transaction's outcome is known, a late receipt
   included (followed for up to 15 minutes, `utils/wrap-with-toast.ts`), so nothing can be sent
   twice; a transaction the wallet cancelled or replaced with another one never reads as confirmed.
+- **Files open in the app** (`components/attachment-display`): the policy or a proof under its own name,
+  fitted to the width of the screen, with its versions. The page under it is hidden, not unmounted, so
+  search, filters and place are there on return.
 
 ## Launch page
 
@@ -976,6 +898,16 @@ way (dashboard, Browse, registry pages, the profile, the landing page).
 
 ## Submit page and list wizards
 
+- **Laid out like a checkout.** Left, what is being asked: the rule that decides whether the deposit
+  comes back, with the policy beside it, then one field per column, its help above it. Right, kept in
+  view, what it comes to: the entry as the list will read it (`pages/submit-item/entry-preview.tsx`), the
+  deposit as a bar split into its two parts, the challenge period drawn in days, and the button.
+- **The title names the list** ("Submit a token to Kleros Tokens"), with the way back to it above.
+- **The form reads the contract** (`pages/submit-item/contract-note.tsx`): a network with no contract at
+  that address says so while it can still be put right, and a token's own name, symbol and decimals are
+  offered, never filled in unasked. A pasted explorer link becomes its address and network.
+- **The button is not disabled for a missing field.** It goes to the first one and says what is missing. It
+  is disabled only while something is running.
 - **The submit page keeps a draft** (`pages/submit-item/draft.ts`): what was typed stays in the
   tab (per list, and per the values the form starts from, so a resubmission's prefill is never
   replaced) through a reload, another chain picked in the app bar or a trip elsewhere in the app,
@@ -993,22 +925,28 @@ way (dashboard, Browse, registry pages, the profile, the landing page).
 
 ## Lists
 
-- On phones (520px and below) the header's figure band is centred (round 10): the open requests,
-  the stats in two centred columns with an odd last one across both, and the two gauges side by
-  side, each over its caption.
-- Two gauges sit at the right end of the figures row: the share registered (Standard) or listed
-  (Stake) now, and "Challenges off the list", drawn on every list whose challenges were read. With
-  none resolved it is an empty ring holding "—" (never "0%") and reads "No challenges yet", or
-  "None resolved yet" when some are in court (a capped read says "None in the latest 1,000
-  entries"). Once any challenge exists, a muted line under its figure reads "{kept} kept · {in
-  court} in court". Wrapped onto a line of their own (laptop and tablet widths) the gauges spread
-  across it, never hugging the left.
-- Open requests come first, larger and in the window blue, and the block is gone at 0; Entries
-  follows.
+- **The header is short** (`components/curate/registry-header.tsx`): what the list is, two or three facts in
+  a line ("Challengers won 72% · 185 of 258", the challenge period), the one thing to do with its exact
+  deposit, and the policy. Most people come for the entries, and they start on the first screen.
+- **Why an entry here matters** is one line under the description (`components/curate/list-use.tsx`): who
+  reads the list, each name linked to its source, and the PNK its curators were paid in the last month
+  Kleros published, linked to rewards.kleros.io. A list nobody is known to read says nothing.
+- **The counts are the tabs** (`components/curate/view-tabs.tsx`, `components/curate/list-views.ts`): every
+  entry, open to challenge, in court, registered, off the list, each with its number and each opening
+  what it counts. They set the same status filters in the URL as before, so an old link still opens. A
+  rate is stated from ten rulings on (`utils/percent.ts`).
+- **The table** (`components/curate/entry-list.tsx`) opens with the entry's name and logo, then its status
+  with the time left, then the list's own columns, each given the room its values need
+  (`components/curate/entry-columns.ts`): an address whole where it fits, a commit hash by its ends, a
+  chain id by the network's name. On a phone an entry is one row. Table or cards is the reader's
+  choice.
+- **One toolbar** (`components/curate/registry-toolbar.tsx`): the search, which says how many entries match,
+  the networks, Export CSV, the order, the layout and the sensitive-content switch. Where the row has no
+  room for the last two they wait in Display. Sensitive entries show by default; the reader's choice is
+  kept.
 - **Export CSV** (the Scout review's export; `registry-export.ts`) sits in the toolbar next to the
-  filters it follows (Fortunato, 14 Dec: out of the list header, where it went unseen, "next to the
-  filters", the search narrower to make room; his other option was the pager's row): after the
-  status menu and the Network menu, a 38px hairline pill as they are (the quiet SelectMenu trigger,
+  filters it follows (Fortunato, 14 Dec: out of the list header, where it went unseen): after the
+  Network menu, a 38px hairline pill as it is (the quiet SelectMenu trigger,
   the secondary button's look), a muted download glyph before "Export CSV". It writes
   every entry the toolbar's filters and search match, on every page: the same statuses, networks,
   previously-disputed choice, sort and search. A long Standard list's search runs on the indexer,
@@ -1031,76 +969,46 @@ way (dashboard, Browse, registry pages, the profile, the landing page).
   name and columns are in it is muted and a press does nothing, so no file goes out unnamed (on
   Stake, a first failed read of the columns frees it: the page's own labels stand in, as on
   screen). One logic for every list.
-- **Status** is one dropdown in the toolbar, after the search (round 6), "Status · All", one choice at
-  a time: each status led by its dot, its count at the right; under a hairline, "Previously
-  disputed", every entry that has been to court whatever its status now (Standard: any request
-  disputed; Stake: any challenge), led by a multicolour LED (a conic of the four status hues) and
-  carrying no count (round 7); an id-only read sizes the list under it. Sensitive entries show by
-  default (round 7); the reader's "Hide sensitive content" choice is kept. On a
-  Stake list "Listed" counts and filters every entry on the list (submitted + disputed, the
-  header's and Browse's "Listed"); "Disputed now" is the part a challenge is running on, "Off the
-  list" the rest. On desktop the toolbar is one line where it fits: search, status (and Network),
-  Export CSV, a gap, the sensitive-content switch, sort, layout. It takes as few lines as hold every control
-  whole, which it measures itself (the chosen values, the window, a classic scrollbar, zoom, a
-  font that arrives late), so a value is never cut short and nothing overlaps. One line while the
-  search keeps 220px: the search grows to 360px, then the gap takes the rest (Kleros Tokens at
-  1440px: a 278px search; a Stake list keeps 360px), and in a tight fit the gap narrows first,
-  from 40px to its two 10px gaps. Otherwise two lines: the search filling the first beside the
-  filters and the export, then the switch at the start and the sort and the layout at the end.
-  Where even that first line would leave the search under 220px (a tablet with long choices,
-  under about 960px), three: the search on a line of its own. So at 1440px Kleros Tokens keeps one
-  line with "Registered" chosen and takes two with a network chosen; unfiltered it takes two below
-  about 1270px, a Stake list below about 1130px. At its least the search's name ends in an
-  ellipsis beside the count ("Search tok…"); the export, the switch, the sort and the layout never
-  shrink. The search is never under 220px but while a menu is open: an open menu holds the
-  toolbar's lines, so a network ticked in it takes its room from the search, the menu stays on its
-  line and the list under the toolbar stays where it is; the toolbar settles once the menu closes
-  (Kleros Tokens at 1440px takes its second line when the menu closes on Ethereum Mainnet). An
-  open menu's panel follows its trigger wherever the page moves it (SelectMenu).
-- **Network** follows Status on any list whose first identifying column is a rich address
-  (`registry-shared-network.ts`), Standard and Stake alike: "Network · All", the networks the app
-  can name in its own order, several at once (SelectMenu's checkboxes), kept in the URL as
-  `?network=eip155:8453,eip155:137`. It is a prefix match on the entry's `key0` added to the query
-  the page already sends, so it costs no request. The counters cannot split by network, so while
-  it is on the count reads as a floor ("40 of 40+") and the status menu shows no counts. Lists of any other shape show no menu. On
-  phones it follows the status menu on its line where both fit whole and takes a line of its own
-  where they do not (a network ticked there can move it, its open panel with it). On every list's
-  phone layout the sensitive-content switch takes the last line with Export CSV at its end (only
-  its glyph, a 38px circle, under 360px), so a Network menu that arrives with the list's columns
-  never takes the export's place or its focus: it joins the status menu, or takes a line of its
-  own and moves the lines under it down. On desktop it arrives the same way, after the first
-  paint: at 1440px Kleros Tokens' search narrows from 360px to 278px then, and between about
-  1135px and 1270px the toolbar goes from one line to two.
+- **Network** is a menu on any list whose first identifying column is a rich address
+  (`registry-shared-network.ts`), Standard and Stake alike: the networks the app can name, several at
+  once, kept in the URL as `?network=eip155:8453,eip155:137`. It is a prefix match on the entry's `key0`
+  added to the query the page already sends, so it costs no request. The counters cannot split by
+  network, so while it is on the count reads as a floor ("40 of 40+").
 - Pagination's jump field is a page pill (pill radius, surface fill, inner hairline), as wide as
   the last page's chip and at least 32px, right of the last ellipsis.
 
+## Address page
+
+`/address/:address` is one page for a contract and for a curator.
+
+- **"On the lists" comes first** (`pages/address/listed.tsx`): every entry on a Standard list that names
+  the address, by list, with its network and its status. The list with the fewest entries leads: a name
+  tag says what a contract is, and the hundred sites that use it follow. Five per list, then "Show all".
+- **An address on no list** gets the way onto one: "Submit it to a list" opens the choice of lists that
+  take a contract, with the address filled in. Its network is filled in only when every entry agrees on
+  one; a guess could cost a deposit.
+- "Not on Curate yet" is said only once every read answered, the lists' included.
+- An address that acted on Curate has its record below, as follows.
+
 ## Curator profile
 
-- **Section tabs.** An address with both actions and governed lists gets real tabs
-  (`components/curate/section-tabs.tsx`), not a SegmentedControl: "Activity N | Governed lists
-  N" in Urbanist at the section-title size (30px, 26px on phones), each count small and faint; the
-  open tab in `text` over a 2px `primary` underline that slides on the thumb spring (none under
-  reduced motion), the others `muted`; no track, a hairline under the row; ARIA tabs with
-  Left/Right/Home/End. `?tab=governed` (Activity is the default and is never written); a tab is
-  hidden, never unmounted. The Activity count is omitted when the list is cut at 120. The kind
-  filter below stays the smaller SegmentedControl, with the layout control at its right end.
-- **No table on the profile.** Its layouts are cards and rows; a stored "table" reads as rows.
-- **A row leads with the entry, not the list**: up to two text identifiers in label order (the
-  indexer keeps no column order); an address that is a list the registry index knows (a list of
-  lists' entry, looked up on its own chain only) leads with that list's title, the short address
-  after it in faint mono, shown whole or not at all; else the first identifier, an address short in
-  mono with its network; else the first value that is not a picture. The list name, with its seal,
-  is the second line; every identifying field is in the row's tooltip.
-- **Medals** (round 10, `components/curate/curator-medal.tsx`): each badge is a medal cut in the
-  Kleros Verified seal's language, a faceted gem of the primary glass tinted by the edge hues, a
-  gradient rim, a top sheen and a soft edge-2 glow, its glyph cut in `cta-ink`. Each has its own
-  outline and glyph: Librarian a hexagon and books (submissions), Sheriff a shield and a star
-  (challenges), Maintainer an octagon and a broom (removal requests), Juror on Curate a round
-  milled seal and the scales (seats in Curate disputes). Unearned, the medal is recessed glass
-  with a faint glyph inside a progress ring in `status-window`. Earned, it carries its level on a
-  19px pip at its lower right: the numeral in the figure face on the primary glass, lit rim, set
-  in pixels so it reads the same at every size; level 10 widens it into a pill.
-- **Levels** (round 12, `pages/address/levels.ts`; ten since the owner's note before launch that
+- **One panel says who this is** (`pages/address/head.tsx`, `pages/address/record.tsx`): the address whole,
+  what it is on Curate and since when, then a column for each thing it can do (submissions, challenges,
+  removals, jury seats) with how many, what came of them as a bar to scale with every outcome named, and
+  the badge it earned. A count opens the actions behind it.
+- **When it was active** is a column chart. The range opens on the shortest one that holds the whole
+  history, and is kept in `?range=` when another is picked.
+- **Every action, not the latest 120.** The page reads the whole history, so a figure, its tab and the rows
+  under it always agree. A row leads with the entry, then the address it is about, its list, what came
+  of it and when. The lists the address works on stand as chips where there is room, else in a menu.
+  Search, filters, page and range are all in the URL.
+- 20 actions to a page, 10 on a phone.
+- **Medals** (`components/curate/curator-medal.tsx`): each badge is a small faceted medal in the language of
+  the Kleros Verified seal, with its own outline and glyph: Librarian a hexagon and books (submissions),
+  Sheriff a shield and a star (challenges), Maintainer an octagon and a broom (removal requests), Juror on
+  Curate a round milled seal and the scales. Earned, it carries its level; unearned, it is recessed and
+  quiet.
+- **Levels** (`pages/address/levels.ts`; ten since the owner's note before launch that
   some curators had reached the top of five): ten per badge, earned from level 1. The owner fixed
   level 2 for two of them (Librarian at 5 submissions, Sheriff at 2 challenges); levels 3 to 5
   come from the indexers' own counts (Standard lists on Ethereum and Gnosis, the court index's
@@ -1114,86 +1022,57 @@ way (dashboard, Browse, registry pages, the profile, the landing page).
   and up to 10,000 drawn seats. "All chains" counts the mainnets only (Sepolia shows its own
   counts when picked). A badge's bar runs from its level's threshold to the next.
 
-  | Level | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 |
-  |---|---|---|---|---|---|---|---|---|---|---|
-  | Librarian (submissions) | 1 | 5 | 25 | 100 | 500 | 1,000 | 2,500 | 5,000 | 10,000 | 25,000 |
-  | Sheriff (challenges) | 1 | 2 | 5 | 20 | 50 | 100 | 250 | 500 | 1,000 | 2,500 |
-  | Maintainer (removal requests) | 1 | 2 | 10 | 25 | 100 | 200 | 500 | 1,000 | 2,000 | 5,000 |
-  | Juror on Curate (seats) | 1 | 5 | 10 | 25 | 100 | 200 | 500 | 1,000 | 2,000 | 5,000 |
+  | Level                         | 1   | 2   | 3   | 4   | 5   | 6     | 7     | 8     | 9      | 10     |
+  | ----------------------------- | --- | --- | --- | --- | --- | ----- | ----- | ----- | ------ | ------ |
+  | Librarian (submissions)       | 1   | 5   | 25  | 100 | 500 | 1,000 | 2,500 | 5,000 | 10,000 | 25,000 |
+  | Sheriff (challenges)          | 1   | 2   | 5   | 20  | 50  | 100   | 250   | 500   | 1,000  | 2,500  |
+  | Maintainer (removal requests) | 1   | 2   | 10  | 25  | 100 | 200   | 500   | 1,000 | 2,000  | 5,000  |
+  | Juror on Curate (seats)       | 1   | 5   | 10  | 25  | 100 | 200   | 500   | 1,000 | 2,000  | 5,000  |
 
-- **Earned badges lead the profile**: under the address, each earned medal (44px) with its name
-  and "Level N" under it, the count and the next level on hover and focus. On phones (520px and
-  below) the medals stand alone with their pips, so four fit on one line beside the avatar; the
-  names stay in the labels and the tooltips.
-- **The Badges card** lists all four the same way: the medal with its level, the name with a
-  "Level N" tag in the accent, what the next level asks for ("Level 3 at 25 submissions"), then
-  an LED bar of the count against it and the figure ("23 / 25"); at the top level, "Top level ·
-  25,000+ submissions", the count alone and a full bar; at level 0, "Not started". Its head counts
-  how many are earned. The juror row is the same by seats, with the record under its bar (disputes
-  drawn in, seats voted, still voting) and its tooltip on a dotted underline under the name, not a
-  help icon, which pushed the tag under the name.
-- On phones the Activity shows 8 actions to a page (20 elsewhere).
-- **The chart's range** (round 13): the dashboard's switch, the same four options from one list
-  (`RANGE_OPTIONS` in `pages/dashboard/view.ts`) and the same buckets: 30D by day, 6M and 1Y by
-  week, 3Y by month, each ending in the bucket that holds now, with the dashboard's legend ("Per
-  week · last year") over the series. It sits at the right of the chart's head and sets the chart
-  only: the figures, the challenge record and the badges stay all-time. A profile opens on 3Y (a
-  record, not a live feed), kept in `?range=` when another is picked. A range with no action
-  keeps the chart's height and says so; a list cut inside the range starts at the bucket after
-  the cut and names the dates it covers, keeping the cut bucket (marked partial) when fewer than
-  two buckets follow it or none of them holds a listed action. On the busiest profiles all 120
-  listed actions can fall in the bucket that holds now: the chart then draws the listed span in
-  the next finer unit (a month by weeks, a week by days, a day by hours), so neither the chart
-  nor its switch disappears; only when every listed action is from the last hour does it say so
-  in words. A chain with none of the listed actions says that in its muted line.
-- **Activity search** (round 11): Browse's pill search between the kind filter and the layout
-  control, 38px like their tracks; on its own line under them where the three do not fit, and
-  always on a phone. It runs in the browser over the actions already read; every word must match,
-  in the entry's name and identifying fields, the list's title and address, the entry ID, the
-  status with its case number, the other party or the chain. `?q=` keeps it beside the filter; a
-  new query starts again at page 1; Escape or the clear button empties it. The filter's counts
-  count matches and the footer adds 'matching "…"'. With no match one quiet state offers Clear
-  search (on a cut list it says the search reads the most recent actions only); with matches of
-  another kind only, it says how many and offers Show all actions.
 - **Quiet addresses.** An address with no action in scope gets no row of zeros and no boxed empty
-  state. A juror's figures row leads with Juror on Curate (seats, disputes drawn in, voted, still
-  voting above 0); a governor with no action gets no figures row, only identity and one muted line
-  (the Governed lists heading carries the count). The muted line says there is no submission,
+  state, only its identity and one muted line. The line says there is no submission,
   removal or challenge in scope and names what could not be read. The eyebrow and the document
   title name the address's roles across all chains ("Curator · Juror", "Governor"), or "Address"
   with none, and wait as a skeleton until the profile, the governance scan and the jury read have
   settled, so nothing shows and then relayouts.
-- **Governed lists as cards** (round 6): the profile's one Cards/Rows choice, shared with
-  Activity, applies to the governed lists too. A card is Browse's shape: logo, name, seal and kind;
-  chain and address; the court on its own lines; Entries large and the creation date at its foot;
-  the governor's controls under them. Three across at 1440.
-- **Governed rows.** Entries is the list's whole total, the same as the list header and Browse;
-  the facts sit in fixed figure columns so they align down the list, and the court wraps to a second
-  line rather than losing its end.
+- **Governed lists** are rows with the governor's controls. Entries is the list's whole total, the same as
+  the list header and Browse; the facts sit in fixed columns so they align down the list.
 
 ## Guide
 
 - **Two readers.** The guide teaches people how Curate works and hands builders the skill for
-  their agents (the footer's link reads "Guide & Skills"). The lifecycle stays the one featured
-  panel. The skill is offered in the hero, under the lede (23 Nov 2026: Fortunato and Marino found
-  it lost at the bottom), as a raised row: a spark mark on `primary-soft`, a "For AI agents"
-  label, one line and what the skill does, and one action, "Get the skill", which jumps to its
-  section. It copies nothing itself: the prompt is copied where it is shown.
+  their agents (the footer's link reads "Guide & Skills"). The skill is offered in the hero as one
+  row, "For AI agents", whose one action, "Get the skill", jumps to its section; the prompt is copied
+  where it is shown.
+- **A section is headed by its name in the side menu**, with one line under it. No numbers, no eyebrows.
 - **"Agents and skills" is the second section**, right after the lifecycle whose rules it follows.
-  Cross-references are made by id (`SeeLinks`), never by number, so the sections renumber freely.
+  Cross-references go by name (`SeeLinks`), so the sections can move freely.
 - **The skill is served from `public/skills/kleros-curate/`.** Its references redirect to
   kleros/kleros-skills (`public/_redirects`), except a copy kept here where upstream is wrong for
   this app: `verify-your-list.md`, whose Gnosis row upstream still names the list of lists Kleros
   replaced on 17 Nov 2026. `src/pages/guide/agent-files.test.ts` holds every agent file to the
   app's list-of-lists config; drop the copy once upstream names the current list.
 
+## Landing page
+
+`landing/index.html` and `public/landing/`: a static page under the app's own sky, palette and type. Its
+title, figures and rules for data are under Data rules. Labels are sentence case, sections are headed by
+what they are about, and the lists it names show their real logos. Under the hero it says who reads the
+lists, as the dashboard does (a unit test holds the two to the same logos and sources).
+
 # Do's and Don'ts
 
-- Do lead with a number or a visual; do label every drawing with its measure and window.
-- Do show deposits as total and say when they come back. The breakdown — base deposit against
-  arbitration — belongs in the dialog that signs the transaction, where the money is actually
-  committed, not on the page behind it: on the card it crowded out the thing a reader came for
-  (the bounty), and said twice what the button already says once.
+- Do lead with the entry, a number or a drawing; do label every drawing with its measure and period.
+- Do show deposits as a total and say when they come back. The breakdown belongs where the money is
+  committed: the submit page's panel and the dialog that signs.
+- Do show a whole address wherever somebody has to verify one.
+- Do say when a read failed, and offer to try again.
+- Do say who reads a list, with a source somebody can open. Don't name a product without one.
+- Do order what waits for a decision by what changed last; offer the deadline as a choice.
 - Don't stack panels inside panels; separate with space and hairlines.
-- Don't use grids as backgrounds, emoji, exclamation marks, hype words, thin editorial type,
-  decorative charts, or icon-in-a-colored-square tiles.
+- Don't put an outline around something that cannot be pressed.
+- Don't light what says nothing (see Light): no glowing text, no halo on a settled status, no second
+  lit panel.
+- Don't use gauges, grids as backgrounds, emoji, exclamation marks, hype
+  words, thin editorial type, decorative charts, or icon-in-a-coloured-square tiles.
+- Don't draw a generic icon where a real logo exists.

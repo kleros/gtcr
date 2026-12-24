@@ -1,107 +1,42 @@
-import React, {
-  useCallback,
-  useId,
-  useLayoutEffect,
-  useRef,
-  useState,
-} from 'react'
-import styled, { css } from 'styled-components'
+import React, { useId, useState } from 'react'
+import styled from 'styled-components'
 import type { ListLayout } from 'hooks/use-stored-layout'
+import Popover from 'components/ui/Popover'
 import Switch from 'components/ui/Switch'
 import { quietButton } from 'components/ui/kit-styles'
+import NetworkLogo from 'components/network-logo'
 import { useMediaQuery } from 'pages/guide/hooks'
 import {
-  SearchField,
   SegmentedControl,
   SelectMenu,
-  StatusDot,
+  VisuallyHidden,
   type SegmentOption,
   type SelectMenuOption,
-  type StatusTone,
 } from './primitives'
 import { CurateIcon } from './icons'
+import { TOOLBAR_NARROW, Toolbar, ToolbarEnd, ToolbarSearch } from './toolbar'
 import { NETWORK_OPTIONS, networkSummary } from './registry-shared-network'
 
 /*
- * Registry toolbar, on one line on desktop: search (with the shown/total
- * count at its end), the status menu (and the Network menu), "Export CSV",
- * the sensitive-content switch (the app's lit Switch), and sort and layout
- * as sliding segmented controls; on two lines (three on a tablet with long
- * choices) wherever one line cannot hold every control whole (linesNeeded).
- * Which layouts the track offers is the page's to say (`layoutOptions`): the
- * registry pages dropped Rows.
+ * What narrows and orders a list, under its views (view-tabs.tsx): the
+ * search, the networks, the export of what they leave, then the order and
+ * how it is shown: table or cards, and the cover over sensitive entries.
+ * Where the row has no room for those two they wait in Display.
  *
- * Round 6 ("display it more elegantly in a dropdown menu, starting from
- * 'All'"): the status filters were a row of multi-select chips on a line of
- * their own. They are one SelectMenu, "Status · All", one choice at a time,
- * each status led by its dot and followed by its count; under a hairline,
- * "Previously disputed", every entry that has been to court whatever its
- * status now, a way into the list's history rather than a status of its
- * own, led by a multicolour LED and carrying no count (round 7). Seven choices with their counts read better in a menu than in a rail
- * that scrolled on phones, and combining statuses was rarely what anyone
- * wanted.
+ * On a phone the search has a line of its own, and Display also holds the
+ * export. The order in the page is the order on screen at every width, so
+ * Tab never jumps back.
  *
- * On a list whose entries are rich addresses, a Network menu follows the
- * status menu (registry-shared-network.ts). It takes several networks at
- * once, so its rows carry checkboxes rather than the status menu's check.
- *
- * "Export CSV" sits next to the filters it follows, after the status and
- * network menus, a hairline pill as they are (Fortunato, 14 Dec: out of the
- * list header, "next to the filters", the search narrower to make room).
- * It saves every entry the filters and the search match, on every page
- * (use-registry-export.tsx).
+ * On a list whose entries are rich addresses there is a Network menu
+ * (registry-shared-network.ts), several at once. Where a view holds both
+ * submissions and removals, a menu splits the two.
  */
 
 const integer = new Intl.NumberFormat('en-US')
 
-/** Phones and the narrowest tablets: lines in the page's order (Bar). */
-const NARROW = '(max-width: 720px)'
-/** Wider: one line, or two or three where fewer cannot hold every control whole. */
-const WIDE = '(min-width: 721px)'
-
-/** The space between two controls on a line, wide. */
-const GAP = 10
-/* The search's width, wide: never under 220px (but while an open menu
-   holds the bar's lines); on one line at most 360px, the other controls
-   taking their full width first. */
-const SEARCH_MIN = 220
-const SEARCH_MAX = 360
-
-/** How many lines the toolbar takes, wide. */
-type Lines = 1 | 2 | 3
-
-/*
- * The fewest lines that hold every control whole: each at its own width (a
- * menu that more lines cut short counted at its full width), the search at
- * SEARCH_MIN, the gaps between them and the space before the switch at its
- * least (it gives way first). One line holds them all; two hold the search,
- * the filters and the export on the first; three put the search on a line
- * of its own. It measures the same however many lines the bar has, so it
- * never flips back and forth. Undefined until the bar is laid out. In
- * layout pixels: an entrance animation's transform changes nothing.
- */
-const linesNeeded = (bar: HTMLElement): Lines | undefined => {
-  const width = bar.offsetWidth
-  if (!width) return undefined
-  const scale = bar.getBoundingClientRect().width / width || 1
-  const items = [...bar.children] as HTMLElement[]
-  const widths = items.map((item) => {
-    const part = item.dataset.toolbar
-    if (part === 'search') return SEARCH_MIN
-    if (part === 'gap') return 0
-    const value = item.querySelector<HTMLElement>('[data-part="value"]')
-    const cut = value ? Math.max(0, value.scrollWidth - value.clientWidth) : 0
-    return item.getBoundingClientRect().width / scale + cut
-  })
-  const line = (from: number, to: number) =>
-    widths.slice(from, to).reduce((sum, w) => sum + w, 0) +
-    (to - from - 1) * GAP
-  // The bar's width is rounded to a pixel: one to spare.
-  const room = width - 1
-  if (line(0, items.length) <= room) return 1
-  const gap = items.findIndex((item) => item.dataset.toolbar === 'gap')
-  return line(0, gap) <= room ? 2 : 3
-}
+const NARROW = TOOLBAR_NARROW
+/** Room for the layout and the sensitive cover in the row itself. */
+const ROOMY = '(min-width: 1240px)'
 
 /*
  * "Export CSV": the hairline pill the status and network menus are (the
@@ -162,289 +97,73 @@ const ExportLabel = styled.span`
   }
 `
 
-/*
- * The export, the switch, the sort and the layout keep their own width
- * everywhere; only the search and the status and network menus (menuSlot)
- * give way.
- */
-const ExportSlot = styled.div``
+const DisplayButton = styled(ExportButton)`
+  &[aria-expanded='true'] {
+    border-color: color-mix(in srgb, var(--color-text) 26%, transparent);
+    background: var(--color-raised);
+  }
 
-/* At its least (220px), the count can leave its name too little room: the
-   name then ends in an ellipsis, as the menus' values would, not mid-word. */
-const Search = styled(SearchField)`
-  min-width: 0;
-  height: 40px;
-
-  input {
-    text-overflow: ellipsis;
+  @media ${NARROW} {
+    justify-content: center;
+    width: 38px;
+    padding: 0;
   }
 `
 
-const Count = styled.span`
-  flex: 0 0 auto;
-  color: var(--color-muted);
-  font-size: 12px;
-  line-height: 16px;
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
-`
-
-/*
- * A menu is never wider than its line: on a line too short for its value
- * (Bar), the value ends in an ellipsis rather than running past the edge.
- */
-const menuSlot = css`
-  min-width: 0;
-  max-width: 100%;
-`
-
-const StatusSlot = styled.div`
-  ${menuSlot}
-`
-
-const NetworkSlot = styled.div`
-  ${menuSlot}
-`
-
-/* The sensitive-content switch: the app's lit Switch, named by its label. */
-const SwitchField = styled.label`
+/* The switch in the row: its label, then the switch, as in Display. */
+const Sensitive = styled.label`
   display: inline-flex;
   align-items: center;
-  gap: 9px;
-  min-height: 32px;
-  padding: 0 4px;
+  gap: 8px;
+  min-height: 38px;
   color: var(--color-muted);
   font-size: var(--fs-small);
-  line-height: var(--lh-small);
-  font-weight: 500;
+  line-height: 18px;
   white-space: nowrap;
   cursor: pointer;
-  user-select: none;
-  transition: color var(--motion);
 
   &:hover {
     color: var(--color-text);
   }
 `
 
-/* The sort's and the layout's place. */
-const Slot = styled.div``
-
-/*
- * Wide, on one line: the space between the filters (and the export) and the
- * switch, 20px and whatever the search leaves at 360px. On more lines, and
- * on a phone (where a second one ends the sort's line), a line break.
- */
-const Spacer = styled.span`
-  display: none;
+const Options = styled.div`
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  width: min(272px, calc(100vw - 72px));
+  padding: 2px 0;
 `
 
-/*
- * A flex row whose controls keep the page's order, which is the order Tab
- * follows, so it wraps into lines that read in that order.
- *
- * Phones and the narrowest tablets: the search on a line of its own; the
- * status and network menus side by side where both fit whole, the network
- * menu on a line of its own where they do not; the sort and the layout; the
- * switch, and "Export CSV" at that line's end. The export keeps that place
- * on every list, so a Network menu that arrives with the list's columns
- * never takes its place (or the focus): it joins the status menu, or takes
- * a line of its own and moves the lines under it down.
- *
- * Wider, on as few lines as hold every control whole (linesNeeded), so
- * nothing there is cut short or squeezed:
- *
- * One line, every control at its own width; the search grows from 220px to
- * 360px, then the space before the switch takes the rest; in a tight fit
- * that space narrows first, from 40px to its two 10px gaps.
- *
- * Two lines, the search, the filters and the export, the search filling its
- * line; under them the switch at the start and the sort and the layout at
- * the end.
- *
- * Three lines (a tablet with long choices, under about 960px), the search
- * on a line of its own, then the filters and the export, then the switch,
- * the sort and the layout.
- *
- * Anywhere, a menu's value ends in an ellipsis only on a line too short to
- * hold it whole (wide, beside the other menu and the export; on a phone,
- * alone); the export never shrinks.
- */
-const Bar = styled.div<{ $lines: Lines }>`
+const Option = styled.div`
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  margin: 20px 0 16px;
+  justify-content: space-between;
+  gap: 4px 12px;
+  color: var(--color-text);
+  font-size: var(--fs-small);
+  line-height: var(--lh-small);
+  font-weight: 500;
 
-  @media ${NARROW} {
-    gap: 0 8px;
-
-    > ${Search} {
-      flex: 1 0 100%;
-    }
-
-    > ${StatusSlot}, > ${NetworkSlot} {
-      flex: 0 1 auto;
-      margin-top: 10px;
-    }
-
-    > ${Spacer} {
-      display: block;
-      flex: 0 0 100%;
-      height: 0;
-    }
-
-    > ${Slot} {
-      margin-top: 10px;
-    }
-
-    > ${Slot}[data-toolbar='sort'] {
-      margin-right: auto;
-    }
-
-    > ${SwitchField} {
-      margin: 10px auto 0 0;
-    }
-
-    > ${ExportSlot} {
-      margin-top: 10px;
-    }
+  > label {
+    display: contents;
+    cursor: pointer;
   }
 
-  @media ${WIDE} {
-    flex-wrap: nowrap;
-    gap: 0 ${GAP}px;
-
-    > ${Search} {
-      flex: 1 0 ${SEARCH_MIN}px;
-      max-width: ${SEARCH_MAX}px;
-    }
-
-    > ${StatusSlot},
-      > ${NetworkSlot},
-      > ${ExportSlot},
-      > ${SwitchField},
-      > ${Slot} {
-      flex: none;
-    }
-
-    > ${Spacer} {
-      display: block;
-      flex: 0 1 20px;
-      min-width: 0;
-      margin-right: auto;
-    }
+  > p {
+    flex: 1 0 100%;
+    margin: 0;
+    color: var(--color-muted);
+    font-size: 12px;
+    line-height: 17px;
+    font-weight: 400;
   }
 
-  ${({ $lines }) =>
-    $lines > 1 &&
-    css`
-      @media ${WIDE} {
-        flex-wrap: wrap;
-
-        > ${Search} {
-          max-width: none;
-        }
-
-        /* Their full width first, then the search takes the rest. */
-        > ${StatusSlot}, > ${NetworkSlot} {
-          flex: 1000 1 0px;
-          max-width: max-content;
-        }
-
-        /* A line of its own, with no height: the break. */
-        > ${Spacer} {
-          flex: 0 0 100%;
-          height: 0;
-          margin: 0;
-        }
-
-        > ${SwitchField} {
-          margin: 12px auto 0 0;
-        }
-
-        > ${Slot} {
-          margin-top: 12px;
-        }
-      }
-    `}
-
-  /* A menu open holds the bar's lines (measure): on one line or two, a pick
-     that would want another takes its room from the search (under 220px
-     for that while), not from a menu's value; the bar settles when the
-     menu closes. */
-  ${({ $lines }) =>
-    $lines < 3 &&
-    css`
-      @media ${WIDE} {
-        &:has([aria-expanded='true']) > ${Search} {
-          flex-basis: 0;
-        }
-      }
-    `}
-
-  ${({ $lines }) =>
-    $lines === 3 &&
-    css`
-      @media ${WIDE} {
-        > ${Search} {
-          flex-basis: 100%;
-        }
-
-        > ${StatusSlot}, > ${NetworkSlot}, > ${ExportSlot} {
-          margin-top: 12px;
-        }
-      }
-    `}
-
-  /* Phones: the layout switch keeps its icons only (names stay readable to
-     assistive tech). */
-  @media (max-width: 520px) {
-    [aria-label='Layout'] button {
-      gap: 0;
-      padding: 0 11px;
-      font-size: 0;
-    }
+  ${ExportButton} {
+    flex: 1 0 100%;
+    justify-content: center;
   }
-
-  /* The smallest phones: the export shares the switch's line only as its
-     icon, a 38px circle (its name stays readable to assistive tech). */
-  @media (max-width: 359px) {
-    ${ExportButton} {
-      gap: 0;
-      padding: 0 11px;
-      font-size: 0;
-    }
-  }
-`
-
-/* A status dot in the menu, with room for its halo. */
-const ChipDot = styled(StatusDot)`
-  margin: 0 2px 0 1px;
-`
-
-/*
- * "Previously disputed" has no single status, so its dot is every status
- * at once (round 7: "a multicolor led"): a conic of the four status hues
- * with a white core, haloed like a status dot. It carries no count.
- */
-const MultiLed = styled.span`
-  display: inline-block;
-  flex: 0 0 auto;
-  width: 8px;
-  height: 8px;
-  margin: 0 2px 0 1px;
-  border-radius: var(--radius-pill);
-  background:
-    radial-gradient(circle, rgba(255, 255, 255, 0.85) 0 18%, transparent 46%),
-    conic-gradient(
-      var(--status-registered),
-      var(--status-window),
-      var(--status-contested),
-      var(--status-off),
-      var(--status-registered)
-    );
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-text) 14%, transparent);
 `
 
 /**
@@ -457,63 +176,46 @@ const networkMenuValue = (networks: string[]): string => {
   return ''
 }
 
-/** One choice in the status menu. */
-export interface FilterChip {
-  key: string
-  label: string
-  tone?: StatusTone
-  checked: boolean
-  /** Its count, shown at the option's right end once known. */
-  count?: number
-  /** "1,000+" style: the count is a lower bound. */
-  countCapped?: boolean
-  /** A muted line under the label. */
-  hint?: string
-  /** Starts a new group under a hairline. */
-  divider?: boolean
-  /** Led by the multicolour LED (a choice across every status). */
-  led?: boolean
+const NETWORK_MENU: SelectMenuOption<string>[] = [
+  { value: 'all', label: 'All networks' },
+  ...NETWORK_OPTIONS.map((option, index) => ({
+    value: option.key,
+    label: option.name,
+    icon: <NetworkLogo network={option.key} size={18} />,
+    divider: index === 0,
+  })),
+]
+
+/** The two kinds of request a view can hold, told apart. */
+export interface RequestSplit {
+  value: 'all' | 'submissions' | 'removals'
+  submissions?: number
+  removals?: number
+  onChange: (value: 'all' | 'submissions' | 'removals') => void
 }
 
-/**
- * After a page change, the list's top (its toolbar) back in view: the pager
- * at the foot of a long list would otherwise leave the reader at the bottom
- * of the new rows. Only when the toolbar is out of view under the app bar
- * (html's scroll-padding-top, which scrollIntoView keeps clear too); instant
- * under reduced motion.
- */
-export const scrollToToolbar = (toolbar: HTMLElement | null) => {
-  if (!toolbar) return
-  const clearance =
-    Number.parseFloat(
-      getComputedStyle(document.documentElement).scrollPaddingTop,
-    ) || 0
-  if (toolbar.getBoundingClientRect().top >= clearance) return
-  const reduced = window.matchMedia?.(
-    '(prefers-reduced-motion: reduce)',
-  ).matches
-  toolbar.scrollIntoView({
-    behavior: reduced ? 'auto' : 'smooth',
-    block: 'start',
-  })
-}
+export type ListSort = 'newest' | 'oldest'
+
+const count = (value?: number) =>
+  value === undefined ? undefined : integer.format(value)
 
 export function RegistryToolbar<L extends ListLayout>({
   search,
   onSearch,
   placeholder,
-  chips,
-  onStatusChange,
+  found,
+  foundCapped = false,
+  total,
+  requests,
   sort,
   onSortChange,
+  oldestLabel = 'Oldest',
   layout,
   onLayoutChange,
   layoutOptions,
   nsfwFilter,
   onNsfwChange,
-  shown,
-  total,
-  totalCapped,
+  sensitiveHint,
   networks,
   onNetworkToggle,
   onExport,
@@ -523,24 +225,26 @@ export function RegistryToolbar<L extends ListLayout>({
   search: string
   onSearch: (value: string) => void
   placeholder: string
-  /** The status menu's choices after "All", in order. */
-  chips: FilterChip[]
-  /** A choice from the status menu: a chip's key, or "all". */
-  onStatusChange: (key: string) => void
-  sort: 'newest' | 'oldest'
-  onSortChange: (sort: 'newest' | 'oldest') => void
+  /** How many entries the search found; none while it runs. */
+  found?: number
+  /** There may be more than were found: "100+". */
+  foundCapped?: boolean
+  /** How many entries it looked through, where that is known. */
+  total?: number
+  /** Splits a view into submissions and removals; none where it has one. */
+  requests?: RequestSplit
+  sort: ListSort
+  onSortChange: (sort: ListSort) => void
+  /** What oldest first means here: "Closing soonest" among open requests. */
+  oldestLabel?: string
   layout: L
   onLayoutChange: (layout: L) => void
   /** The layouts this page offers, in the order the track shows them. */
   layoutOptions: SegmentOption<L>[]
   nsfwFilter: boolean
   onNsfwChange: (checked: boolean) => void
-  /** Entries shown; undefined while the list or its counts load. */
-  shown?: number
-  /** Entries the filters cover; undefined while unknown. */
-  total?: number
-  /** The total is a lower bound (a capped read): it reads "1,000+". */
-  totalCapped?: boolean
+  /** Which entries the cover is for. */
+  sensitiveHint: string
   /**
    * The chosen networks (CAIP-2 keys), on a list whose entries have one;
    * undefined hides the Network menu.
@@ -562,195 +266,175 @@ export function RegistryToolbar<L extends ListLayout>({
    */
   exportPending?: boolean
 }) {
-  const nsfwLabelId = useId()
-  // One choice at a time: the first checked key (an old link may carry
-  // several), or All.
-  const status = chips.find((chip) => chip.checked)?.key ?? 'all'
-  const statusOptions: SelectMenuOption<string>[] = [
-    { value: 'all', label: 'All' },
-    ...chips.map((chip) => ({
-      value: chip.key,
-      label: chip.label,
-      hint: chip.hint,
-      divider: chip.divider,
-      icon: chip.led ? (
-        <MultiLed aria-hidden />
-      ) : chip.tone ? (
-        <ChipDot $tone={chip.tone} aria-hidden />
-      ) : undefined,
-      count:
-        chip.count !== undefined && Number.isFinite(chip.count)
-          ? `${integer.format(chip.count)}${chip.countCapped ? '+' : ''}`
-          : undefined,
-    })),
-  ]
-  // Nothing is counted until both figures are known: a loading list never
-  // reads (or announces) "0 of 0".
-  const counted = shown !== undefined && total !== undefined
-  // The page's order is what Tab follows, so it is the order of the lines.
-  // Wide, on any number of lines, the switch sits between the filters (and
-  // the export) and the sort, as drawn. Narrow, it starts the last line,
-  // after the sort and the layout, or Tab would drop to it and climb back;
-  // the export ends that line, so it comes last.
+  const id = useId()
   const narrow = useMediaQuery(NARROW)
-  const withNetworks = !!networks && !!onNetworkToggle
-  const withExport = !!onExport
-  // Three lines until measured: that layout never runs past the edge.
-  const barRef = useRef<HTMLDivElement>(null)
-  const [lines, setLines] = useState<Lines>(3)
-  // The bar's width when it last counted its lines.
-  const countedWidth = useRef(0)
-  const measure = useCallback(() => {
-    const bar = barRef.current
-    if (!bar) return
-    // While one of its menus is open the bar keeps its lines, unless its
-    // own width changes: a pick that would want another line takes its room
-    // from the search instead (Bar), so the open menu stays on its line and
-    // the list under the bar stays where it is. It settles once the menu
-    // closes.
-    if (
-      bar.querySelector('[aria-expanded="true"]') &&
-      bar.offsetWidth === countedWidth.current
-    )
-      return
-    const needed = linesNeeded(bar)
-    if (needed === undefined) return
-    countedWidth.current = bar.offsetWidth
-    setLines(needed)
-  }, [])
-  // After every render, before the paint: a choice changes a menu's width.
-  useLayoutEffect(() => {
-    if (!narrow) measure()
-  })
-  // A resize, a zoom, a font that arrives after the first paint; a menu
-  // that closes.
-  useLayoutEffect(() => {
-    const bar = barRef.current
-    if (narrow || !bar) return
-    const resizes = new ResizeObserver(measure)
-    resizes.observe(bar)
-    for (const item of [...bar.children]) resizes.observe(item)
-    const menus = new MutationObserver(measure)
-    menus.observe(bar, { subtree: true, attributeFilter: ['aria-expanded'] })
-    return () => {
-      resizes.disconnect()
-      menus.disconnect()
-    }
-  }, [narrow, withNetworks, withExport, measure])
-  const networkOptions: SelectMenuOption<string>[] = [
-    { value: 'all', label: 'All networks' },
-    ...NETWORK_OPTIONS.map((option, index) => ({
-      value: option.key,
-      label: option.name,
-      divider: index === 0,
-    })),
+  const roomy = useMediaQuery(ROOMY)
+  const [displayOpen, setDisplayOpen] = useState(false)
+  const sorts: { value: ListSort; label: string }[] = [
+    { value: 'newest', label: 'Newest' },
+    { value: 'oldest', label: oldestLabel },
   ]
-  const sensitive = (
-    <SwitchField>
-      <Switch
-        size="small"
-        checked={nsfwFilter}
-        onChange={(checked) => onNsfwChange(checked)}
-        aria-labelledby={nsfwLabelId}
-      />
-      <span id={nsfwLabelId}>Hide sensitive content</span>
-    </SwitchField>
-  )
-  const exportControl = withExport && (
-    <ExportSlot>
-      <ExportButton
-        type="button"
-        // A press while it runs, or before the list is in, does nothing
-        // (the export runs once, with the list's name and columns).
-        onClick={exporting || exportPending ? undefined : onExport}
-        aria-disabled={exporting || exportPending}
-        aria-busy={exporting}
-      >
-        <CurateIcon name="download" size={14} />
-        <ExportLabel>
-          <span aria-hidden={!exporting}>Exporting…</span>
-          <span aria-hidden={exporting}>Export CSV</span>
-        </ExportLabel>
-      </ExportButton>
-    </ExportSlot>
-  )
-  return (
-    <Bar
-      ref={barRef}
-      role="region"
-      aria-label="Filters"
-      $lines={lines}
-      // How many lines the controls take, wide (a phone's follow its own
-      // order).
-      data-lines={narrow ? undefined : lines}
+  const exportControl = onExport && (
+    <ExportButton
+      type="button"
+      // A press while it runs, or before the list is in, does nothing
+      // (the export runs once, with the list's name and columns).
+      onClick={exporting || exportPending ? undefined : onExport}
+      aria-disabled={exporting || exportPending}
+      aria-busy={exporting}
     >
-      <Search data-toolbar="search">
-        <CurateIcon name="search" size={16} />
-        <input
-          aria-label={placeholder}
-          placeholder={placeholder}
-          value={search}
-          onChange={(event) => onSearch(event.currentTarget.value)}
+      <CurateIcon name="download" size={14} />
+      <ExportLabel>
+        <span aria-hidden={!exporting}>Exporting…</span>
+        <span aria-hidden={exporting}>Export CSV</span>
+      </ExportLabel>
+    </ExportButton>
+  )
+
+  return (
+    <Toolbar role="region" aria-label="Filters">
+      <ToolbarSearch
+        value={search}
+        onChange={onSearch}
+        placeholder={placeholder}
+        found={found}
+        foundCapped={foundCapped}
+        total={total}
+      />
+      {requests && (
+        <SelectMenu<RequestSplit['value']>
+          label="Requests"
+          value={requests.value}
+          options={[
+            { value: 'all', label: 'All' },
+            {
+              value: 'submissions',
+              label: 'Submissions',
+              count: count(requests.submissions),
+            },
+            {
+              value: 'removals',
+              label: 'Removals',
+              count: count(requests.removals),
+            },
+          ]}
+          onChange={requests.onChange}
         />
-        <Count
-          aria-live="polite"
-          title={counted ? 'Shown of total' : undefined}
-        >
-          {counted &&
-            `${integer.format(shown)} of ${integer.format(total)}${
-              totalCapped ? '+' : ''
-            }`}
-        </Count>
-      </Search>
-      <StatusSlot>
+      )}
+      {networks && onNetworkToggle && (
         <SelectMenu<string>
-          label="Status"
-          value={status}
-          options={statusOptions}
-          onChange={onStatusChange}
-          menuWidth={300}
+          label="Network"
+          value={networkMenuValue(networks)}
+          placeholder={networkSummary(networks)}
+          renderValue={() => networkSummary(networks)}
+          options={NETWORK_MENU}
+          checkedValues={networks.length === 0 ? ['all'] : networks}
+          onChange={onNetworkToggle}
+          menuWidth={260}
         />
-      </StatusSlot>
-      {withNetworks && (
-        <NetworkSlot>
-          <SelectMenu<string>
-            label="Network"
-            value={networkMenuValue(networks)}
-            placeholder={networkSummary(networks)}
-            renderValue={() => networkSummary(networks)}
-            options={networkOptions}
-            checkedValues={networks.length === 0 ? ['all'] : networks}
-            onChange={onNetworkToggle}
-            menuWidth={260}
-          />
-        </NetworkSlot>
       )}
       {!narrow && exportControl}
-      <Spacer data-toolbar="gap" aria-hidden />
-      {!narrow && sensitive}
-      <Slot data-toolbar="sort">
-        <SegmentedControl<'newest' | 'oldest'>
-          ariaLabel="Sort"
+      {narrow && (
+        <SelectMenu<ListSort>
+          label="Order"
+          hideLabel
           value={sort}
+          options={sorts}
           onChange={onSortChange}
-          options={[
-            { value: 'newest', label: 'Newest' },
-            { value: 'oldest', label: 'Oldest' },
-          ]}
+          menuWidth={180}
         />
-      </Slot>
-      <Slot>
-        <SegmentedControl<L>
-          ariaLabel="Layout"
-          value={layout}
-          onChange={onLayoutChange}
-          options={layoutOptions}
-        />
-      </Slot>
-      {narrow && <Spacer aria-hidden />}
-      {narrow && sensitive}
-      {narrow && exportControl}
-    </Bar>
+      )}
+      <ToolbarEnd>
+        {roomy && (
+          <Sensitive title={sensitiveHint}>
+            Hide sensitive
+            <Switch
+              size="small"
+              checked={nsfwFilter}
+              onChange={(checked) => onNsfwChange(checked)}
+              aria-label="Hide sensitive content"
+            />
+          </Sensitive>
+        )}
+        {!narrow && (
+          <SegmentedControl<ListSort>
+            ariaLabel="Order"
+            value={sort}
+            onChange={onSortChange}
+            options={sorts}
+          />
+        )}
+        {roomy ? (
+          <SegmentedControl<L>
+            ariaLabel="Layout"
+            value={layout}
+            onChange={onLayoutChange}
+            options={layoutOptions.map((option) => ({
+              ...option,
+              hideLabel: true,
+            }))}
+          />
+        ) : (
+          <Popover
+            trigger="click"
+            placement="bottomRight"
+            visible={displayOpen}
+            onVisibleChange={setDisplayOpen}
+            content={
+              <Options
+                id={`${id}-display`}
+                role="group"
+                aria-label="Display"
+                onBlur={(event) => {
+                  const { currentTarget, relatedTarget } = event
+                  // Tab past its last control closes it; a press inside, which
+                  // may focus nothing, does not.
+                  if (
+                    relatedTarget instanceof Node &&
+                    !currentTarget.contains(relatedTarget)
+                  )
+                    setDisplayOpen(false)
+                }}
+              >
+                <Option>
+                  <span aria-hidden>Layout</span>
+                  <SegmentedControl<L>
+                    ariaLabel="Layout"
+                    size="sm"
+                    value={layout}
+                    onChange={onLayoutChange}
+                    options={layoutOptions}
+                  />
+                </Option>
+                <Option>
+                  <label htmlFor={`${id}-sensitive`}>
+                    <span>Hide sensitive content</span>
+                    <Switch
+                      id={`${id}-sensitive`}
+                      size="small"
+                      checked={nsfwFilter}
+                      onChange={(checked) => onNsfwChange(checked)}
+                      aria-describedby={`${id}-sensitive-hint`}
+                    />
+                  </label>
+                  <p id={`${id}-sensitive-hint`}>{sensitiveHint}</p>
+                </Option>
+                {narrow && exportControl && <Option>{exportControl}</Option>}
+              </Options>
+            }
+          >
+            <DisplayButton
+              type="button"
+              aria-expanded={displayOpen}
+              aria-controls={displayOpen ? `${id}-display` : undefined}
+            >
+              <CurateIcon name="display" size={15} />
+              {narrow ? <VisuallyHidden>Display</VisuallyHidden> : 'Display'}
+            </DisplayButton>
+          </Popover>
+        )}
+      </ToolbarEnd>
+    </Toolbar>
   )
 }
 

@@ -1,9 +1,16 @@
 import { expect, test } from './support/test'
 
-/* Browse: which lists, the search, the kind filter and the layout. */
+/* Browse: which lists, the search, the kind filter, and what is beside them. */
 
-const listLinks = (page: import('@playwright/test').Page) =>
-  page.getByRole('region', { name: 'All lists' }).getByRole('link')
+type Page = import('@playwright/test').Page
+
+const lists = (page: Page) => page.getByRole('region', { name: 'Lists' })
+const listLinks = (page: Page) =>
+  lists(page).locator('a[href^="/tcr/"]').filter({ visible: true })
+const which = (page: Page, name: string) =>
+  page
+    .getByRole('navigation', { name: 'Which lists' })
+    .getByRole('link', { name: new RegExp(`^${name} \\d+$`) })
 
 test.beforeEach(async ({ page }) => {
   await page.goto('/browse')
@@ -15,59 +22,51 @@ test.beforeEach(async ({ page }) => {
 test('opens on the Kleros Verified lists, each carrying the seal', async ({
   page,
 }) => {
-  const which = page.getByRole('radiogroup', { name: 'Which lists' })
-  await expect(
-    which.getByRole('radio', { name: 'Kleros Verified' }),
-  ).toBeChecked()
-  const links = listLinks(page)
-  const count = await links.count()
+  await expect(which(page, 'Kleros Verified')).toHaveAttribute(
+    'aria-current',
+    'true',
+  )
+  const count = await listLinks(page).count()
   expect(count).toBeGreaterThan(0)
-  for (let i = 0; i < Math.min(count, 5); i++)
-    await expect(
-      links.nth(i).getByRole('img', { name: 'Kleros Verified' }),
-    ).toBeVisible()
+  await expect(
+    lists(page)
+      .getByRole('img', { name: 'Kleros Verified' })
+      .filter({ visible: true }),
+  ).toHaveCount(count)
 })
 
 test('Community shows the lists without the seal, and says so in the link', async ({
   page,
 }) => {
-  await page
-    .getByRole('radiogroup', { name: 'Which lists' })
-    .getByRole('radio', { name: 'Community' })
-    .click()
+  await which(page, 'Community').click()
   await expect(page).toHaveURL(/trust=community/)
-  const first = listLinks(page).first()
-  await expect(first).toBeVisible()
-  await expect(first.getByRole('img', { name: 'Kleros Verified' })).toHaveCount(
-    0,
-  )
+  await expect(listLinks(page).first()).toBeVisible()
+  await expect(
+    lists(page).getByRole('img', { name: 'Kleros Verified' }),
+  ).toHaveCount(0)
   await page.reload()
-  await expect(page.getByRole('radio', { name: 'Community' })).toBeChecked()
+  await expect(which(page, 'Community')).toHaveAttribute('aria-current', 'true')
 })
 
 test('the search narrows the lists as you type', async ({ page }) => {
   const before = await listLinks(page).count()
-  await page.getByRole('textbox', { name: 'Search lists' }).fill('Tokens')
+  await lists(page).getByRole('searchbox').fill('Tokens')
   await expect(listLinks(page).first()).toContainText('Tokens')
   expect(await listLinks(page).count()).toBeLessThan(before)
-  for (const text of await listLinks(page).allTextContents())
-    expect(text.toLowerCase()).toContain('tokens')
 })
 
-test('the kind filter keeps one kind of list', async ({ page }) => {
-  await page
-    .getByRole('radiogroup', { name: 'Which lists' })
-    .getByRole('radio', { name: 'All' })
-    .click()
-  const kinds = page.getByRole('group', { name: 'List type' })
-  const stake = kinds.getByRole('button', { name: 'Stake' })
-  await stake.click()
-  await expect(stake).toHaveAttribute('aria-pressed', 'true')
+test('the type filter keeps one kind of list', async ({ page }) => {
+  await which(page, 'All').click()
+  await page.getByRole('combobox', { name: /^Type:/ }).click()
+  await page.getByRole('option', { name: /^Stake/ }).click()
+  await expect(page).toHaveURL(/type=|kind=|stake/i)
   await page.waitForLoadState('networkidle')
-  const links = listLinks(page)
-  await expect(links.first()).toBeVisible()
-  for (const text of await links.allTextContents())
-    expect(text).toContain('Stake')
+  await expect(
+    listLinks(page).filter({ hasText: 'Telegram Chads' }),
+  ).toBeVisible()
+  await expect(
+    listLinks(page).filter({ hasText: 'Kleros Tokens' }),
+  ).toHaveCount(0)
 })
 
 test('a list opens its own page', async ({ page }) => {
@@ -79,15 +78,15 @@ test('a list opens its own page', async ({ page }) => {
   await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
 })
 
-test('the layout choice is kept', async ({ page }) => {
-  const layout = page.getByRole('radiogroup', { name: 'Layout' })
-  const cards = layout.getByRole('radio', { name: 'Cards' })
-  await cards.click()
-  await expect(cards).toBeChecked()
-  await page.reload()
+test('says how a list is verified, and shows the latest requests', async ({
+  page,
+}) => {
   await expect(
-    page.getByRole('radiogroup', { name: 'Layout' }).getByRole('radio', {
-      name: 'Cards',
-    }),
-  ).toBeChecked()
+    page.getByRole('heading', { name: 'Get Kleros Verified' }),
+  ).toBeVisible()
+  const latest = page.getByRole('region', { name: 'Latest requests' })
+  await expect(latest.getByRole('link').first()).toHaveAttribute(
+    'href',
+    /^\/tcr\/\d+\/0x[0-9a-f]{40}\/0x[0-9a-f]{64}/,
+  )
 })

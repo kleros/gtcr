@@ -38,14 +38,6 @@ export const formatDurationLong = (seconds: number): string => {
 export const secondsUntil = (deadline: number, now?: number): number =>
   deadline - (now ?? Math.floor(Date.now() / 1000))
 
-/** "2d 4h left" / "ended 3h ago". */
-export const formatTimeLeft = (deadline: number, now?: number): string => {
-  const delta = secondsUntil(deadline, now)
-  return delta >= 0
-    ? `${formatDuration(delta)} left`
-    : `ended ${formatDuration(-delta)} ago`
-}
-
 /** "3h ago", "2d ago"; "just now" under a minute. */
 export const formatAgo = (timestamp: number, now?: number): string => {
   const delta = (now ?? Math.floor(Date.now() / 1000)) - timestamp
@@ -53,19 +45,29 @@ export const formatAgo = (timestamp: number, now?: number): string => {
   return `${formatDuration(delta)} ago`
 }
 
-const absoluteFormatter = new Intl.DateTimeFormat('en-GB', {
-  day: 'numeric',
-  month: 'short',
-  year: 'numeric',
+/**
+ * How long ago in one unit, for a column read down: "just now", "12 min ago",
+ * "3 hours ago", "29 days ago", "10 months ago", "2 years ago".
+ */
+export const formatAgoRough = (timestamp: number, now: number): string => {
+  const delta = now - timestamp
+  const ago = (count: number, unit: string) =>
+    `${count} ${unit}${count === 1 ? '' : 's'} ago`
+  if (delta < MINUTE) return 'just now'
+  if (delta < HOUR) return `${Math.floor(delta / MINUTE)} min ago`
+  if (delta < DAY) return ago(Math.floor(delta / HOUR), 'hour')
+  const days = Math.floor(delta / DAY)
+  if (days < 60) return ago(days, 'day')
+  if (days < 365) return ago(Math.min(11, Math.floor(days / 30)), 'month')
+  return ago(Math.floor(days / 365), 'year')
+}
+
+const timeFormatter = new Intl.DateTimeFormat('en-GB', {
   hour: '2-digit',
   minute: '2-digit',
   timeZone: 'UTC',
-  hour12: false,
+  hourCycle: 'h23',
 })
-
-/** "22 Oct 2026, 08:30 UTC" */
-export const formatAbsolute = (timestamp: number): string =>
-  `${absoluteFormatter.format(new Date(timestamp * 1000))} UTC`
 
 const dateFormatter = new Intl.DateTimeFormat('en-GB', {
   day: 'numeric',
@@ -77,6 +79,13 @@ const dateFormatter = new Intl.DateTimeFormat('en-GB', {
 /** "22 Oct 2026" */
 export const formatDate = (timestamp: number): string =>
   dateFormatter.format(new Date(timestamp * 1000))
+
+/**
+ * "22 Oct 2026, 08:30 UTC". The two halves are joined here: asked for both at
+ * once, Safari writes "22 Oct 2026 at 08:30".
+ */
+export const formatAbsolute = (timestamp: number): string =>
+  `${formatDate(timestamp)}, ${timeFormatter.format(new Date(timestamp * 1000))} UTC`
 
 /** Share of a window elapsed, clamped to [0, 1]. */
 export const windowProgress = (

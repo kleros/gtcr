@@ -27,7 +27,7 @@ import { getChainById } from 'config/chains'
 import { isKlerosArbitrator } from 'config/tcr-addresses'
 import { PERMANENT_REGISTRY_QUERY } from 'utils/graphql'
 import { fetchMetaEvidenceFile } from 'utils/meta-evidence-guard'
-import { formatDuration, formatDurationLong } from 'utils/time'
+import { formatDurationLong } from 'utils/time'
 import { linkValueParams } from 'components/curate/registry-shared-action-link'
 import {
   SubmitPage,
@@ -187,13 +187,11 @@ const DepositSubmitPage = ({
         key: 'base',
         label: 'Base deposit',
         amount: baseAmount,
-        tone: 'primary',
       },
       {
         key: 'cost',
         label: 'Arbitration cost',
         amount: costAmount,
-        tone: 'faint',
       },
     ],
     amountText: total,
@@ -202,16 +200,15 @@ const DepositSubmitPage = ({
         ? {
             seconds,
             label: 'Challenge period',
-            endLabel: 'Ends',
-            noneText:
-              'No challenge period: the request can be executed right away.',
+            endLabel: 'Ends about',
+            noneText: 'None: the request can be executed right away',
           }
         : undefined,
     outcomes: [
       {
         key: 'clear',
         tone: 'registered',
-        title: 'No challenge',
+        title: 'If nobody challenges it',
         status: 'Registered',
         figure: `${total} back`,
         note: 'when the request is executed',
@@ -219,7 +216,7 @@ const DepositSubmitPage = ({
       {
         key: 'challenged',
         tone: 'contested',
-        title: 'If challenged',
+        title: 'If somebody does',
         status: 'Challenged',
         note: kleros
           ? 'Kleros jurors check it against the policy'
@@ -252,13 +249,6 @@ const DepositSubmitPage = ({
         ],
       },
     ],
-    status: {
-      label: 'Submitted',
-      detail:
-        seconds !== undefined && seconds > 0
-          ? `${formatDuration(seconds)} to challenge`
-          : undefined,
-    },
   }
 
   const lowBalance = submissionDeposit
@@ -295,14 +285,21 @@ const DepositSubmitPage = ({
       lede={
         seconds === undefined
           ? undefined
-          : `If your ${itemName} follows the list's policy, it is accepted and your deposit comes back.`
-      }
-      ledeMeta={
-        seconds === undefined
-          ? undefined
-          : seconds > 0
-            ? `Challenge period · ${formatDurationLong(seconds)}`
-            : 'No challenge period'
+          : (policy) =>
+              seconds > 0 ? (
+                <>
+                  If your {itemName} follows the {policy}, it can be accepted
+                  after {formatDurationLong(seconds)}, and your deposit then
+                  comes back. If it does not, a challenge can cost you the
+                  deposit.
+                </>
+              ) : (
+                <>
+                  This list has no challenge period: your {itemName} can be
+                  accepted right away, and your deposit then comes back. Read
+                  the {policy} first.
+                </>
+              )
       }
       columns={columns}
       initialValues={linkValues}
@@ -549,13 +546,11 @@ const PermanentSubmitPage = () => {
         key: 'stake',
         label: 'Stake, locked while listed',
         amount: stakeAmount,
-        tone: 'primary',
       },
       {
         key: 'cost',
         label: 'Arbitration deposit',
         amount: costAmount,
-        tone: 'faint',
       },
     ],
     amountText: `${stake} + ${cost}`,
@@ -564,25 +559,25 @@ const PermanentSubmitPage = () => {
         ? {
             seconds: submissionSeconds,
             label: 'Submission period',
-            endLabel: 'Accepted',
-            noneText: 'No submission period: it is accepted right away.',
+            endLabel: 'Accepted about',
+            noneText: 'None: it is accepted right away',
           }
         : undefined,
     outcomes: [
       {
         key: 'clear',
         tone: 'registered',
-        title: 'No challenge',
+        title: 'If nobody challenges it',
         status: 'Accepted',
-        figure: `${stake} + ${cost} locked`,
+        figure: [stake, cost],
         note: withdrawingPeriod
-          ? `both come back when you withdraw; withdrawing takes ${withdrawingPeriod}`
-          : 'both come back when you withdraw',
+          ? `both stay locked and come back when you withdraw, which takes ${withdrawingPeriod}`
+          : 'both stay locked and come back when you withdraw',
       },
       {
         key: 'challenged',
         tone: 'contested',
-        title: 'If challenged',
+        title: 'If somebody does',
         status: 'Disputed',
         note: 'possible any time while listed, even while withdrawing',
         children: [
@@ -611,13 +606,6 @@ const PermanentSubmitPage = () => {
         ],
       },
     ],
-    status: {
-      label: 'Pending',
-      detail:
-        submissionSeconds !== undefined && submissionSeconds > 0
-          ? `${formatDuration(submissionSeconds)} until accepted`
-          : undefined,
-    },
   }
 
   const lowStake =
@@ -696,14 +684,13 @@ const PermanentSubmitPage = () => {
       lede={
         tokenLoading
           ? undefined
-          : `If your ${itemName} follows the list's policy, it stays listed, and your stake and arbitration deposit come back when you withdraw.`
-      }
-      ledeMeta={
-        submissionSeconds !== undefined &&
-        Number.isFinite(submissionSeconds) &&
-        submissionSeconds > 0
-          ? `Submission period · ${formatDurationLong(submissionSeconds)}`
-          : undefined
+          : (policy) => (
+              <>
+                While your {itemName} follows the {policy}, it stays listed, and
+                your stake and arbitration deposit come back when you withdraw
+                it. If it does not, a challenge can cost you both.
+              </>
+            )
       }
       columns={columns}
       initialValues={linkValues}

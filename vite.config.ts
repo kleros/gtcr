@@ -136,6 +136,7 @@ const requireEsmBuilds = (): Plugin => ({
 
 const ROUTE_PRELOADS: { pattern: string; pages: string[] }[] = [
   { pattern: '^/$', pages: ['src/pages/dashboard/index.tsx'] },
+  { pattern: '^/review/?$', pages: ['src/pages/review/index.tsx'] },
   { pattern: '^/browse/?$', pages: ['src/pages/browse/index.tsx'] },
   { pattern: '^/address/[^/]+/?$', pages: ['src/pages/address/index.tsx'] },
   { pattern: '^/guide/?$', pages: ['src/pages/guide/index.tsx'] },
@@ -198,9 +199,11 @@ const routePreload = (origins: string[]): Plugin => {
         const chunks = Object.values(bundle).filter(
           (output) => output.type === 'chunk',
         )
+        // The chunk that holds the page: not always its own (facadeModuleId),
+        // since the bundler may put a module others share in with it.
         const bySource = (source: string) =>
-          chunks.find(
-            (output) => output.facadeModuleId === resolve(root, source),
+          chunks.find((output) =>
+            output.moduleIds.includes(resolve(root, source)),
           )
         // A chunk and every chunk it imports, as the browser would load it.
         const closure = (fileName: string, into = new Set<string>()) => {

@@ -17,6 +17,7 @@
     "0x1cfd452eb369a7b9475b07d1457dd1d0500fd788",
     "0x1f030f9657f8d87a5883a2586a2dd115fa9d071f",
     "0x20881b01ba2b8af95cc190aa3dee384720b7fef7",
+    "0x2238f3720fd0483d2863ed4294447f7dabf7f1db",
     "0x22a6da63aba2552a174110cbc89dde7a4a62d55f",
     "0x2380fc15ba9e9ec91873568ed53ad6567c876064",
     "0x245bd6b5d8f494df8256ae44737a1e5d59769ab4",
@@ -44,6 +45,7 @@
     "0x55df6e87c5c0d279b9de68ffc15cdefcc24d2bef",
     "0x58240b320f77b7370eeee87e8f0fb90eb1518a89",
     "0x5e42579ed5857acd58c5fe7c246b49f8ecb8f16c",
+    "0x5f2b9e32360c6d809426c883b4c5ebb2039cd1b7",
     "0x5fc96c182bb7e0413c08e8e03e9d7efc6cf0b099",
     "0x62bf8b205853fa6473061dc93b380e51e56a969c",
     "0x6687c671980e65ebd722b9146fc61e2471558dd6",
@@ -109,796 +111,396 @@
       "chainId": 100,
       "url": "https://cdn.kleros.link/ipfs/QmVKWuHM1ZkLYWTGwQ2Jpo4A3XitsTijVJkxDjok8Qgkfx/curate-rewards-2022-04.json",
       "total": "99999990000000000000000",
-      "paid": [
-        65,
-        9,
-        99,
-        7,
-        97,
-        75,
-        72,
-        14,
-        28
-      ]
+      "paid": [67, 9, 101, 7, 99, 77, 74, 14, 29]
     },
     {
       "period": "2022-05",
       "chainId": 100,
       "url": "https://cdn.kleros.link/ipfs/QmeRBrqSRebySJqQR4eVJ76aLYKPV9K9Vr5hxqo13ZvCo2/curate-rewards-2022-05.json",
       "total": "99999950000000000000000",
-      "paid": [
-        52,
-        38,
-        14,
-        12
-      ]
+      "paid": [54, 39, 14, 12]
     },
     {
       "period": "2022-06",
       "chainId": 100,
       "url": "https://cdn.kleros.link/ipfs/QmWhXeuTvqNxv4bX5iSNomnHdWEpwCUTbhVX5kStpz9GVU/curate-rewards-2022-06.json",
       "total": "97999996000000000000000",
-      "paid": [
-        100,
-        38,
-        28,
-        52,
-        14
-      ]
+      "paid": [102, 39, 29, 54, 14]
     },
     {
       "period": "2022-07",
       "chainId": 100,
       "url": "https://cdn.kleros.link/ipfs/QmbTpPJDvY72q5aFqgXEa9o6pA5jLVzEMaCkBjKHVP5q9W/curate-rewards-2022-07.json",
       "total": "100000000000000000000000",
-      "paid": [
-        38,
-        28,
-        100
-      ]
+      "paid": [39, 29, 102]
     },
     {
       "period": "2022-08",
       "chainId": 100,
       "url": "https://cdn.kleros.link/ipfs/QmU4ggCv1nLAejukAugLgSpZHs6G3NZ7QVUPhB6nMQ8zqK/curate-rewards-2022-08.json",
       "total": "100000000000000000000000",
-      "paid": [
-        74,
-        38,
-        100,
-        28,
-        52
-      ]
+      "paid": [76, 39, 102, 29, 54]
     },
     {
       "period": "2022-09",
       "chainId": 100,
       "url": "https://cdn.kleros.link/ipfs/QmSSvzBkJUVkQ1Cnc87RmTbPMyYgbcYEsCrVqm819phsM8/curate-rewards-2022-09.json",
       "total": "100000000000000000000000",
-      "paid": [
-        28,
-        38,
-        100
-      ]
+      "paid": [29, 39, 102]
     },
     {
       "period": "2022-10",
       "chainId": 100,
       "url": "https://cdn.kleros.link/ipfs/QmVV7TRWgXeH1bGq2D74Gxn9aURFAdZYfhPPi4e9itiRz4/curate-rewards-2022-10.json",
       "total": "100000000000000000000000",
-      "paid": [
-        38,
-        28,
-        100
-      ]
+      "paid": [39, 29, 102]
     },
     {
       "period": "2022-11",
       "chainId": 100,
       "url": "https://cdn.kleros.link/ipfs/QmTk59vWeSG32R7UU1ixnGSTazKct63WqtRa87BwkV7Mda/curate-rewards-2022-11.json",
       "total": "100000000000000000000000",
-      "paid": [
-        38,
-        28,
-        100
-      ]
+      "paid": [39, 29, 102]
     },
     {
       "period": "2022-12",
       "chainId": 100,
       "url": "https://cdn.kleros.link/ipfs/QmNbCxArdLeStnGtZyQiJuM94nvAWr72bUmfJaDQ8NAEbq/curate-rewards-2022-12.json",
       "total": "100000000000000000000000",
-      "paid": [
-        28,
-        100,
-        38,
-        97
-      ]
+      "paid": [29, 102, 39, 99]
     },
     {
       "period": "2023-01",
       "chainId": 100,
       "url": "https://cdn.kleros.link/ipfs/QmSMqdcHkaHG8brLGw1oXSpeYKXvEZzAFULaNkwCQe732m/curate-rewards-2023-01.json",
       "total": "100000000000000000000000",
-      "paid": [
-        100,
-        28,
-        38,
-        50
-      ]
+      "paid": [102, 29, 39, 52]
     },
     {
       "period": "2023-02",
       "chainId": 100,
       "url": "https://cdn.kleros.link/ipfs/QmU8h2ReuTvhjC7t2B2y2yjugDgoZa8wBPN87BC35TG6yj/curate-rewards-2023-02.json",
       "total": "100000000000000000000000",
-      "paid": [
-        38,
-        46,
-        28,
-        14,
-        89
-      ]
+      "paid": [39, 48, 29, 14, 91]
     },
     {
       "period": "2023-03",
       "chainId": 100,
       "url": "https://cdn.kleros.link/ipfs/QmY1Y8tvTu3NX9CdGeW7CTNCfgkgYNvvmzprHLwscPL6WV/curate-rewards-2023-03.json",
       "total": "100000000000000000000000",
-      "paid": [
-        28,
-        38,
-        89,
-        46
-      ]
+      "paid": [29, 39, 91, 48]
     },
     {
       "period": "2023-04",
       "chainId": 100,
       "url": "https://cdn.kleros.link/ipfs/QmSvbeyWJ86RJudmpJEurBnpJjkV7fJcHCLJxmsdyqwSuH/curate-rewards-2023-04.json",
       "total": "100000000000000000000000",
-      "paid": [
-        28,
-        38,
-        89,
-        46
-      ]
+      "paid": [29, 39, 91, 48]
     },
     {
       "period": "2023-05",
       "chainId": 100,
       "url": "https://cdn.kleros.link/ipfs/QmV9We83y5miyuEettYHinFABYYvac8iTLiFqvip4qcUi7/curate-rewards-2023-05.json",
       "total": "100000000000000000000000",
-      "paid": [
-        63,
-        38,
-        46,
-        28,
-        89
-      ]
+      "paid": [65, 39, 48, 29, 91]
     },
     {
       "period": "2023-06",
       "chainId": 100,
       "url": "https://cdn.kleros.link/ipfs/QmSKjF933XESrnSUnjH28RyqDyu4BdS9EdXCyLNX4Q4VEA/curate-rewards-2023-06.json",
       "total": "100000000000000000000000",
-      "paid": [
-        63,
-        28,
-        89,
-        46
-      ]
+      "paid": [65, 29, 91, 48]
     },
     {
       "period": "2023-09",
       "chainId": 100,
       "url": "https://cdn.kleros.link/ipfs/QmWPS76SSAdi62kAB3HEFV8RLkwtM5A1CJiPryUSmiN885/curate-rewards-2023-09.json",
       "total": "300000000000000000000000",
-      "paid": [
-        70,
-        27,
-        19,
-        89,
-        51,
-        54,
-        56,
-        6,
-        66,
-        88,
-        28,
-        90,
-        76
-      ]
+      "paid": [72, 28, 20, 91, 53, 56, 58, 6, 68, 90, 29, 92, 78]
     },
     {
       "period": "2023-10",
       "chainId": 100,
       "url": "https://cdn.kleros.link/ipfs/QmNz5GBRBQF5X6X95MnMyMRNebV4C51dxfKebH3hqZf2Wc/curate-rewards-2023-10.json",
       "total": "300000000000000000000000",
-      "paid": [
-        89,
-        97,
-        3,
-        16,
-        59,
-        56,
-        88,
-        20,
-        28,
-        18,
-        76
-      ]
+      "paid": [91, 99, 3, 17, 61, 58, 90, 21, 29, 19, 78]
     },
     {
       "period": "2023-11",
       "chainId": 100,
       "url": "https://cdn.kleros.link/ipfs/QmcbAJUgomMkrnEJnP6TZcEmCtsfP8kz7g5ixZVmgxTxLB/curate-rewards-2023-11.json",
       "total": "300000000000000000000000",
-      "paid": [
-        89,
-        3,
-        31,
-        82,
-        59,
-        39,
-        28,
-        8,
-        76
-      ]
+      "paid": [91, 3, 32, 84, 61, 40, 29, 8, 78]
     },
     {
       "period": "2023-12",
       "chainId": 100,
       "url": "https://cdn.kleros.link/ipfs/QmarqfHgGzjSuBsm5rdWRc1NCRk2i8t9ke2m1BXCdZM2yY/curate-rewards-2023-12.json",
       "total": "300000000000000000000000",
-      "paid": [
-        86,
-        95,
-        3,
-        31,
-        59,
-        17,
-        28,
-        8
-      ]
+      "paid": [88, 97, 3, 32, 61, 18, 29, 8]
     },
     {
       "period": "2024-01",
       "chainId": 100,
       "url": "https://cdn.kleros.link/ipfs/QmSLaJLgCrQryRENKMGviZWNnTbaMFNmtwk5ijyAFjd6ZZ/curate-rewards-2024-01.json",
       "total": "299999980000000000000000",
-      "paid": [
-        86,
-        46,
-        17,
-        3,
-        61,
-        31,
-        82,
-        59,
-        32,
-        20,
-        28,
-        8,
-        76
-      ]
+      "paid": [88, 48, 18, 3, 63, 32, 84, 61, 33, 21, 29, 8, 78]
     },
     {
       "period": "2024-02",
       "chainId": 100,
       "url": "https://cdn.kleros.link/ipfs/QmZKmzKgA5DbGjQac7j4LXadrRqtUbgKzN8n8HKSC2Vimm/curate-rewards-2024-02.json",
       "total": "267000000000000000000000",
-      "paid": [
-        86,
-        46,
-        17,
-        5,
-        3,
-        82,
-        59,
-        57,
-        33,
-        60,
-        32,
-        28,
-        8
-      ]
+      "paid": [88, 48, 18, 5, 3, 84, 61, 59, 34, 62, 33, 29, 8]
     },
     {
       "period": "2024-03",
       "chainId": 100,
       "url": "https://cdn.kleros.link/ipfs/QmYvPT4S9iT64PqV79VyjCGJSr3RzcTwKgZ3E7M2LHCojE/curate-rewards-2024-03.json",
       "total": "300000000000000000000000",
-      "paid": [
-        46,
-        5,
-        97,
-        98,
-        82,
-        59,
-        60,
-        32,
-        85,
-        28
-      ]
+      "paid": [48, 5, 99, 100, 84, 61, 62, 33, 87, 29]
     },
     {
       "period": "2024-04",
       "chainId": 100,
       "url": "https://cdn.kleros.link/ipfs/QmaKNuhHaosY1Ju7hXvbvY4UzoepHR75RcLJcPxf3J26nA/curate-rewards-2024-04.json",
       "total": "300000000000000000000000",
-      "paid": [
-        0,
-        46,
-        1,
-        10,
-        69,
-        82,
-        59,
-        60,
-        32,
-        28,
-        2
-      ]
+      "paid": [0, 48, 1, 10, 71, 84, 61, 62, 33, 29, 2]
     },
     {
       "period": "2024-05",
       "chainId": 100,
       "url": "https://cdn.kleros.link/ipfs/QmZEhbQaoWytg2K4qPrDPZQQtvbvbUWzCigNHeU2S69cjf/curate-rewards-2024-05.json",
       "total": "299999990000000000000000",
-      "paid": [
-        80,
-        0,
-        46,
-        84,
-        29,
-        59,
-        24,
-        34,
-        60,
-        32,
-        28,
-        47,
-        2
-      ]
+      "paid": [82, 0, 48, 86, 30, 61, 25, 35, 62, 33, 29, 49, 2]
     },
     {
       "period": "2024-06",
       "chainId": 100,
       "url": "https://cdn.kleros.link/ipfs/QmNPc45XauTZHxqJmp45MYZSNCRWcLeex6PxnpS18cpNbd/curate-rewards-2024-06.json",
       "total": "300000000000000000000000",
-      "paid": [
-        0,
-        46,
-        96,
-        60,
-        32,
-        28
-      ]
+      "paid": [0, 48, 98, 62, 33, 29]
     },
     {
       "period": "2024-07",
       "chainId": 100,
       "url": "https://cdn.kleros.link/ipfs/QmTxrAPbqqpMNExjPThvTXPJhKSzNmLLfpDG1NhsGove9j/curate-rewards-2024-07.json",
       "total": "300000000000000000000000",
-      "paid": [
-        82,
-        0,
-        46,
-        37,
-        32,
-        28
-      ]
+      "paid": [84, 0, 48, 38, 33, 29]
     },
     {
       "period": "2024-08",
       "chainId": 100,
       "url": "https://cdn.kleros.link/ipfs/Qmcv3M9sSrFdnv4HvAwomUWmf1JzkXKDdBZZC23mZ17dv1/curate-rewards-2024-08.json",
       "total": "300000000000000000000000",
-      "paid": [
-        46,
-        62,
-        60,
-        32,
-        49,
-        28,
-        78
-      ]
+      "paid": [48, 64, 62, 33, 51, 29, 80]
     },
     {
       "period": "2024-09",
       "chainId": 100,
       "url": "https://cdn.kleros.link/ipfs/QmdccFDCai4bnGE6Q9kCR2pBdzUdDoAdbBxoxJFJNaAqJ9/curate-rewards-2024-09.json",
       "total": "298000000000000000000000",
-      "paid": [
-        28,
-        46
-      ]
+      "paid": [29, 48]
     },
     {
       "period": "2024-10",
       "chainId": 100,
       "url": "https://cdn.kleros.link/ipfs/QmP5uxGUJagd7XLbxPypPSYzuExHcnU7EL2Ej5puMweZ5f/curate-rewards-2024-10.json",
       "total": "435644310000000000000000",
-      "paid": [
-        82,
-        59,
-        46,
-        23,
-        28
-      ]
+      "paid": [84, 61, 48, 24, 29]
     },
     {
       "period": "2024-11",
       "chainId": 100,
       "url": "https://cdn.kleros.link/ipfs/QmT9jsUdHFVZibkxfCmdFB3Term55N9bLE8BZJaU33TQQG/curate-rewards-2024-11.json",
       "total": "359994000000000000000000",
-      "paid": [
-        82,
-        0,
-        46,
-        60,
-        28
-      ]
+      "paid": [84, 0, 48, 62, 29]
     },
     {
       "period": "2024-12",
       "chainId": 100,
       "url": "https://cdn.kleros.link/ipfs/QmYska678vnoAJqPRUa5VtzDBDmPJtNU5sG1VKYd8d2WWm/curate-rewards-2024-12.json",
       "total": "346662000000000000000000",
-      "paid": [
-        82,
-        0,
-        11,
-        46,
-        28
-      ]
+      "paid": [84, 0, 11, 48, 29]
     },
     {
       "period": "2025-01",
       "chainId": 100,
       "url": "https://cdn.kleros.link/ipfs/QmP794DovKwWpR2TSX9VxgELEwEgsHUA6Dbm7ayuDFsL19/curate-rewards-2025-01.json",
       "total": "345662000000000000000000",
-      "paid": [
-        82,
-        0,
-        11,
-        45,
-        46
-      ]
+      "paid": [84, 0, 11, 47, 48]
     },
     {
       "period": "2025-02",
       "chainId": 100,
       "url": "https://cdn.kleros.link/ipfs/Qma4ZRoP5kNyDHTrhUWeKn4MLRvcBvMxstZF6iaekpPSNt/curate-rewards-2025-02.json",
       "total": "348328000000000000000000",
-      "paid": [
-        82,
-        0,
-        11,
-        46,
-        28,
-        91
-      ]
+      "paid": [84, 0, 11, 48, 29, 93]
     },
     {
       "period": "2025-03",
       "chainId": 100,
       "url": "https://cdn.kleros.link/ipfs/Qma1MNTusZJTBcQKKEjrT3j1qDfHAXG9K4MgF324VMY1cL/curate-rewards-2025-03.json",
       "total": "366660000000000000000000",
-      "paid": [
-        82,
-        0,
-        59,
-        11,
-        46
-      ]
+      "paid": [84, 0, 61, 11, 48]
     },
     {
       "period": "2025-04",
       "chainId": 100,
       "url": "https://cdn.kleros.link/ipfs/QmTHS4H15DX1h1NRxW5zPAD6cavxEMeCXJNHirpEsCDK4r/curate-rewards-2025-04.json",
       "total": "366660000000000000000000",
-      "paid": [
-        82,
-        0,
-        11,
-        43,
-        46
-      ]
+      "paid": [84, 0, 11, 45, 48]
     },
     {
       "period": "2025-05",
       "chainId": 100,
       "url": "https://cdn.kleros.link/ipfs/QmSn37qaf71EHgmqNFXGvXksHADZQ4w5tMPsMiCPBEUads/curate-rewards-2025-05.json",
       "total": "366660000000000000000000",
-      "paid": [
-        82,
-        11,
-        46
-      ]
+      "paid": [84, 11, 48]
     },
     {
       "period": "2025-06",
       "chainId": 100,
       "url": "https://cdn.kleros.link/ipfs/QmbtuFTtE2FF1FYRVLdsZ2NE31AmjobRiRRwFFPsmGFdUG/curate-rewards-2025-06.json",
       "total": "366660000000000000000000",
-      "paid": [
-        11,
-        41,
-        46,
-        21,
-        67,
-        26
-      ]
+      "paid": [11, 42, 48, 22, 69, 27]
     },
     {
       "period": "2025-07",
       "chainId": 100,
       "url": "https://cdn.kleros.link/ipfs/QmeBbuwqs52p9qDq1RU2Tv1PqSduMNZ5Lixznut1U6VD2N/curate-rewards-2025-07.json",
       "total": "366660000000000000000000",
-      "paid": [
-        0,
-        46,
-        11,
-        41,
-        40,
-        26
-      ]
+      "paid": [0, 48, 11, 42, 41, 27]
     },
     {
       "period": "2025-08",
       "chainId": 100,
       "url": "https://cdn.kleros.link/ipfs/QmVbH11js5YjYQ6XQiXt29A4ZTztXegmsLFyKSVUKap3i9/curate-rewards-2025-08.json",
       "total": "316660000000000000000000",
-      "paid": [
-        0,
-        46,
-        40,
-        49,
-        26,
-        59,
-        11,
-        41,
-        32
-      ]
+      "paid": [0, 48, 41, 51, 27, 61, 11, 42, 33]
     },
     {
       "period": "2025-09",
       "chainId": 100,
       "url": "https://cdn.kleros.link/ipfs/QmRmcAzXTtkcdjcPFVWX84ugjjoqvRnEixcseWJQQWLSn1/curate-rewards-2025-09.json",
       "total": "265000000000000000000000",
-      "paid": [
-        87,
-        46,
-        40,
-        44,
-        41,
-        48,
-        28
-      ]
+      "paid": [89, 48, 41, 46, 42, 50, 29]
     },
     {
       "period": "2025-10",
       "chainId": 100,
       "url": "https://cdn.kleros.link/ipfs/QmQLisium8YGX18crp4w1UPBcEcgcY5jkbfTwBZT9CzWFi/curate-rewards-2025-10.json",
       "total": "325000000000000000000000",
-      "paid": [
-        87,
-        83,
-        40,
-        46,
-        81,
-        77,
-        26,
-        60,
-        93,
-        48,
-        67,
-        42,
-        94,
-        44,
-        30,
-        41
-      ]
+      "paid": [89, 85, 41, 48, 83, 79, 27, 62, 95, 50, 69, 43, 96, 46, 31, 42]
     },
     {
       "period": "2025-11",
       "chainId": 100,
       "url": "https://cdn.kleros.link/ipfs/Qmdo39iNm9pMS9QaxcCHACb2FeTpAEqKvd6P9YZ7rN8581/curate-rewards-2025-11.json",
       "total": "295500000000000000000000",
-      "paid": [
-        0,
-        87,
-        83,
-        40,
-        44,
-        81,
-        41,
-        60,
-        48
-      ]
+      "paid": [0, 89, 85, 41, 46, 83, 42, 62, 50]
     },
     {
       "period": "2025-12",
       "chainId": 100,
       "url": "https://cdn.kleros.link/ipfs/QmafXPUvz3tUuQicnqmxAq7vn7PnCCeuoNZ8Cvgfwudwop/curate-rewards-2025-12.json",
       "total": "343000000000000000000000",
-      "paid": [
-        87,
-        83,
-        42,
-        40,
-        44,
-        41,
-        48,
-        22,
-        0
-      ]
+      "paid": [89, 85, 43, 41, 46, 42, 50, 23, 0]
     },
     {
       "period": "2026-01",
       "chainId": 100,
       "url": "https://cdn.kleros.link/ipfs/QmNWtK3zYCffvBb8chacEMYvN9ERiZFSEi4BDiSkXVwhXM/curate-rewards-2026-01.json",
       "total": "351000000000000000000000",
-      "paid": [
-        87,
-        83,
-        42,
-        40,
-        44,
-        92,
-        60,
-        35,
-        48
-      ]
+      "paid": [89, 85, 43, 41, 46, 94, 62, 36, 50]
     },
     {
       "period": "2026-02",
       "chainId": 100,
       "url": "https://cdn.kleros.link/ipfs/QmZz38j3Ly6hJEQJQQpMvH1wJXGFsGYuE5mab6wX9hwR3L/curate-rewards-2026-02.json",
       "total": "291210000000000000000000",
-      "paid": [
-        87,
-        83,
-        42,
-        40,
-        44,
-        26,
-        24,
-        35
-      ]
+      "paid": [89, 85, 43, 41, 46, 27, 25, 36]
     },
     {
       "period": "2026-03",
       "chainId": 100,
       "url": "https://cdn.kleros.link/ipfs/QmcgTZCxLmVz2fQQZrFZDTdimjVaLSZLCSwHPU3TFEioiG/curate-rewards-2026-03.json",
       "total": "312563880000000000000000",
-      "paid": [
-        87,
-        42,
-        83,
-        40,
-        44,
-        26,
-        41,
-        35,
-        28,
-        79
-      ]
+      "paid": [89, 43, 85, 41, 46, 27, 42, 36, 29, 81]
     },
     {
       "period": "2026-04",
       "chainId": 100,
       "url": "https://cdn.kleros.link/ipfs/QmeHmg4Zdf4fFbAyJs86ZQfJ8PbH2LF3b8tuJ32gHFTan4/curate-rewards-2026-04.json",
       "total": "272812800000000000000000",
-      "paid": [
-        87,
-        83,
-        42,
-        40,
-        24,
-        41,
-        68,
-        35,
-        28
-      ]
+      "paid": [89, 85, 43, 41, 25, 42, 70, 36, 29]
     },
     {
       "period": "2026-05",
       "chainId": 100,
       "url": "https://cdn.kleros.link/ipfs/QmZJKf2HHcej4hqVu5vxaQJVyWWrNE1k8GnuTf4qsdhreX/curate-rewards-2026-05.json",
       "total": "322947040000000000000000",
-      "paid": [
-        87,
-        83,
-        42,
-        40,
-        15,
-        35,
-        53
-      ]
+      "paid": [89, 85, 43, 41, 15, 36, 55]
     },
     {
       "period": "2026-06",
       "chainId": 100,
       "url": "https://cdn.kleros.link/ipfs/QmQ4syYsMTmEmX5yHWpp6XYsr7gjb44ZS9FfBctPCtEjD9/curate-rewards-2026-06.json",
       "total": "318128257000000000000000",
-      "paid": [
-        15,
-        87,
-        83,
-        35,
-        81,
-        59,
-        42
-      ]
+      "paid": [15, 89, 85, 36, 83, 61, 43]
     },
     {
       "period": "2026-07",
       "chainId": 100,
       "url": "https://cdn.kleros.link/ipfs/Qmcs8YncEQrCNZnHovmBfyofc3awCKxMVkQ9cCryc19EyR/curate-rewards-2026-07.json",
       "total": "312052311842986141367885",
-      "paid": [
-        15,
-        87,
-        83,
-        35,
-        81,
-        42
-      ]
+      "paid": [15, 89, 85, 36, 83, 43]
     },
     {
       "period": "2026-08",
       "chainId": 100,
       "url": "https://cdn.kleros.link/ipfs/QmVR5mkkRmNh6XvccmbaLQLszwDjCD8edzBKCXptBcAsbp/curate-rewards-2026-08.json",
       "total": "290310907761178255911733",
-      "paid": [
-        15,
-        87,
-        25,
-        83,
-        35,
-        73,
-        64,
-        71
-      ]
+      "paid": [15, 89, 26, 85, 36, 75, 66, 73]
     },
     {
       "period": "2026-09",
       "chainId": 100,
       "url": "https://cdn.kleros.link/ipfs/QmQDj5WVMLvGEQ9hy1Khh1HJ1Tv677ZDwBAceYvio2T3Mn/curate-rewards-2026-09.json",
       "total": "301298629851559168631808",
-      "paid": [
-        87,
-        71,
-        15,
-        25,
-        83,
-        36,
-        73,
-        64,
-        13
-      ]
+      "paid": [89, 73, 15, 26, 85, 37, 75, 66, 13]
     },
     {
       "period": "2026-10",
       "chainId": 100,
       "url": "https://cdn.kleros.link/ipfs/QmfQQUJEetmqgkTDxbtYQ2XSnR2SVzwstJxHgHV4UNhe9M/curate-rewards-2026-10.json",
       "total": "331421861696305094283609",
-      "paid": [
-        71,
-        15,
-        4,
-        87,
-        58,
-        55,
-        25,
-        83,
-        60,
-        64,
-        36
-      ]
+      "paid": [73, 15, 4, 89, 60, 57, 26, 85, 62, 66, 37]
+    },
+    {
+      "period": "2026-11",
+      "chainId": 100,
+      "url": "https://cdn.kleros.link/ipfs/QmRRxDki2wRZ7vEiXyiZuviCcS8ThkRPHwnySVtUnEyddu/curate-rewards-2026-11.json",
+      "total": "304761613372285182575654",
+      "lists": {
+        "Address Tags": {
+          "total": "99999999999999999999859",
+          "curators": 7
+        },
+        "Domains": {
+          "total": "99999999999999999999826",
+          "curators": 4
+        },
+        "Kleros Tokens": {
+          "total": "38261613372285182576000",
+          "curators": 3
+        },
+        "atq": {
+          "total": "66499999999999999999969",
+          "curators": 2
+        }
+      },
+      "paid": [15, 89, 4, 26, 16, 44, 60, 85, 13, 37]
     }
   ]
 }

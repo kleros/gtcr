@@ -2,7 +2,7 @@ import React from 'react'
 import styled from 'styled-components'
 import type { BigNumber } from 'ethers'
 import { formatAbsolute, formatDuration } from 'utils/time'
-import { Button, Chip, Label, Small, Stack } from './primitives'
+import { Button, Label, Small, Stack, Tag } from './primitives'
 import { LaneBar, type LaneRun } from './lane-bar'
 import { sideHue } from './dispute-jury'
 import { sharePercent, type FundingSide } from './appeal-funding-sides'
@@ -136,7 +136,7 @@ const SideColumn = ({
       <SideHead>
         <Name>
           {title(side.name)}
-          {side.role && <Chip>{side.role}</Chip>}
+          {side.role && <Tag>{side.role}</Tag>}
         </Name>
         <Share>{percent}%</Share>
       </SideHead>

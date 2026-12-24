@@ -60,16 +60,13 @@ export const SECTIONS: GuideSectionLink[] = [
   { id: 'sources', label: 'Sources' },
 ]
 
-export const sectionNumber = (id: string): string =>
-  String(SECTIONS.findIndex((section) => section.id === id) + 1).padStart(
-    2,
-    '0',
-  )
+export const sectionLabel = (id: string): string =>
+  SECTIONS.find((section) => section.id === id)?.label ?? ''
 
 export interface GuideStep {
   title: string
   body: string
-  /** Sections that say more, linked by number after the body. */
+  /** Sections that say more, linked by name after the body. */
   see?: string[]
 }
 
@@ -297,7 +294,7 @@ export const LEGEND: { group: string; items: LegendItem[] }[] = [
       {
         tone: 'contested',
         label: 'Challenged',
-        detail: 'jurors deciding',
+        detail: 'in court',
         meaning: 'A dispute is open in Kleros Court.',
         codes: [STANDARD_STATUS.CHALLENGED],
       },
@@ -369,7 +366,7 @@ export const LEGEND: { group: string; items: LegendItem[] }[] = [
       {
         tone: 'contested',
         label: 'Disputed',
-        detail: 'jurors deciding',
+        detail: 'in court',
         meaning: 'A challenge is in court.',
         codes: [STAKE_STATUS.DISPUTED],
       },

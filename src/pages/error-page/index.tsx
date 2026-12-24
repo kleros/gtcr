@@ -5,7 +5,7 @@ import React, {
   useRef,
   useState,
 } from 'react'
-import styled, { keyframes } from 'styled-components'
+import styled from 'styled-components'
 import { ErrorBoundaryContext } from 'react-error-boundary'
 import useDocumentHead from 'hooks/use-document-head'
 import { CurateIcon } from 'components/curate/icons'
@@ -19,9 +19,9 @@ import {
 import { reveal } from 'components/curate/motion/reveal'
 
 /*
- * Error page: one centred moment. The code is the display figure, rising
- * out of a horizon of light; one line says what happened (the caller's
- * message, if it has one, sits quietly under it); one action leads home. A
+ * Error page: one centred moment. The code is the display figure; one line
+ * says what happened (the caller's message, if it has one, sits quietly
+ * under it); one action leads home. A
  * 404 also names the path that was asked for, so the reader can see a typo.
  *
  * As the app's crash screen (an error boundary's fallback) the way home
@@ -31,21 +31,6 @@ import { reveal } from 'components/curate/motion/reveal'
  * The page names itself in the document title, and a 4xx page (nothing to
  * find at this URL) asks search engines not to index it while it is shown.
  */
-
-const rise = keyframes`
-  from { opacity: 0; transform: translateY(62%); }
-  to { opacity: 1; transform: none; }
-`
-
-const dawn = keyframes`
-  from { opacity: 0; transform: translateX(-50%) scaleY(0.4); }
-  to { opacity: 1; transform: translateX(-50%) scaleY(1); }
-`
-
-const draw = keyframes`
-  from { opacity: 0; transform: scaleX(0); }
-  to { opacity: 1; transform: scaleX(1); }
-`
 
 /*
  * The stage fills the viewport between what sits above it (the app bar) and
@@ -73,151 +58,19 @@ const Moment = styled.div`
   max-width: 620px;
   text-align: center;
 
-  > *:not([data-digits]) {
+  > * {
     ${reveal}
   }
 `
 
-/*
- * The code stands on a horizon of light: the digits rise out of a bright
- * hairline, and a soft dawn spreads up behind them from it. Local light,
- * not a page background.
- */
-const CodeStage = styled.div`
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  width: 100%;
-  margin-bottom: 22px;
-`
-
-const Dawn = styled.span`
-  position: absolute;
-  bottom: 0;
-  left: 50%;
-  z-index: -1;
-  width: min(820px, 160vw);
-  height: max(150%, 180px);
-  background: radial-gradient(
-    50% 72% at 50% 100%,
-    color-mix(in srgb, var(--aurora-b) 38%, transparent),
-    color-mix(in srgb, var(--color-primary) 12%, transparent) 52%,
-    transparent 78%
-  );
-  transform-origin: 50% 100%;
-  pointer-events: none;
-  animation: ${dawn} 1400ms var(--ease-out) 200ms both;
-
-  /* Narrow: the light keeps to the content and fades out at its sides, so it
-     never runs into the screen edge or ends in a hard cut along the horizon. */
-  @media (max-width: 720px) {
-    width: 100%;
-    -webkit-mask-image: linear-gradient(
-      90deg,
-      transparent,
-      #000 22%,
-      #000 78%,
-      transparent
-    );
-    mask-image: linear-gradient(
-      90deg,
-      transparent,
-      #000 22%,
-      #000 78%,
-      transparent
-    );
-  }
-
-  @media (prefers-reduced-motion: reduce) {
-    animation: none;
-    transform: translateX(-50%);
-  }
-`
-
-const Horizon = styled.span<{ $gap?: boolean }>`
-  position: relative;
-  display: block;
-  margin-top: ${({ $gap }) => ($gap ? '22px' : '0')};
-  width: min(560px, 92%);
-  height: 1px;
-  background: linear-gradient(
-    90deg,
-    transparent,
-    color-mix(in srgb, var(--aurora-b) 80%, transparent) 24%,
-    color-mix(in srgb, var(--aurora-a) 70%, var(--color-primary)) 50%,
-    color-mix(in srgb, var(--aurora-b) 80%, transparent) 76%,
-    transparent
-  );
-  animation: ${draw} 1000ms var(--ease-out) 80ms both;
-
-  /* The hot core of the line, where the light is strongest. */
-  &::before {
-    content: '';
-    position: absolute;
-    top: -0.5px;
-    left: 30%;
-    right: 30%;
-    height: 2px;
-    border-radius: var(--radius-pill);
-    /* Hot is white on the dark stages, the saturated accent on light. */
-    background: linear-gradient(
-      90deg,
-      transparent,
-      ${({ theme }) =>
-        theme.name === 'light' ? 'var(--color-primary)' : 'var(--color-text)'},
-      transparent
-    );
-    box-shadow: 0 0 16px 2px
-      color-mix(in srgb, var(--aurora-b) 70%, transparent);
-  }
-
-  /* A little light spilling below the horizon. */
-  &::after {
-    content: '';
-    position: absolute;
-    top: 1px;
-    left: 10%;
-    right: 10%;
-    height: 56px;
-    background: radial-gradient(
-      50% 100% at 50% 0%,
-      color-mix(in srgb, var(--aurora-b) 16%, transparent),
-      transparent
-    );
-    pointer-events: none;
-  }
-
-  @media (prefers-reduced-motion: reduce) {
-    animation: none;
-  }
-`
-
 const Code = styled.p`
-  display: flex;
-  justify-content: center;
-  margin: 0;
-  padding: 0 0.04em;
+  margin: 0 0 6px;
   color: var(--color-text);
   font-family: var(--font-display);
-  font-size: clamp(112px, 15vw + 40px, 232px);
-  line-height: 0.76;
+  font-size: clamp(88px, 9vw + 32px, 152px);
+  line-height: 0.9;
   font-weight: 500;
-  letter-spacing: -0.06em;
-  /* Nothing shows below the horizon: the digits rise out of it. */
-  clip-path: inset(-40% -10% 0 -10%);
-
-  span[aria-hidden] {
-    display: inline-block;
-    animation: ${rise} 1100ms var(--ease-out) both;
-    animation-delay: calc(var(--d, 0) * 110ms + 260ms);
-  }
-
-  @media (prefers-reduced-motion: reduce) {
-    span[aria-hidden] {
-      animation: none;
-    }
-  }
+  letter-spacing: -0.05em;
 `
 
 const Eyebrow = styled.span`
@@ -432,45 +285,26 @@ const ErrorPage = ({
   useDocumentHead(`${heading} | Kleros Curate`)
   useNoIndex(/^4\d\d$/.test(shownCode))
 
-  // Under a numeric code the words follow the digits as they rise.
-  let index = numeric ? 4 : 0
+  let index = 0
   const next = () => ({ ['--i' as string]: index++ })
 
   return (
     <Stage ref={stageRef} style={stageStyle}>
       <Moment>
         {numeric ? (
-          <CodeStage data-digits>
-            <Dawn aria-hidden />
-            <Code>
-              <Unseen>Error {shownCode}</Unseen>
-              {shownCode.split('').map((digit, position) => (
-                <span
-                  key={position}
-                  aria-hidden
-                  style={{ ['--d' as string]: position }}
-                >
-                  {digit}
-                </span>
-              ))}
-            </Code>
-            <Horizon aria-hidden />
-          </CodeStage>
+          <Code style={next()}>
+            <Unseen>Error </Unseen>
+            {shownCode}
+          </Code>
         ) : (
           <Eyebrow style={next()}>
             <StatusDot $tone={tone} aria-hidden />
             <Label $tone="text">{shownCode}</Label>
           </Eyebrow>
         )}
-        {numeric ? (
-          <Title style={next()}>{heading}</Title>
-        ) : (
-          <CodeStage style={next()}>
-            <Dawn aria-hidden />
-            <Title $display>{heading}</Title>
-            <Horizon $gap aria-hidden />
-          </CodeStage>
-        )}
+        <Title $display={!numeric} style={next()}>
+          {heading}
+        </Title>
         {body && <Message style={next()}>{body}</Message>}
         {path && path !== '/' && (
           <Path title={path} style={next()}>

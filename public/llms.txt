@@ -5,9 +5,10 @@ Kleros Curate is the verification layer for policy-driven token-curated registri
 ## Primary URLs
 
 - Dashboard: https://curate.kleros.io/
+- Review every open request before its challenge period ends: https://curate.kleros.io/review
 - Browse registries by chain, kind and standing: https://curate.kleros.io/browse
 - Guide & Skills: https://curate.kleros.io/guide
-- Address profiles: https://curate.kleros.io/address/{walletAddress}
+- What the lists say about an address, and what it did on Curate: https://curate.kleros.io/address/{walletAddress}
 - Registry pages: https://curate.kleros.io/tcr/{chainId}/{registryAddress}
 - Submit an entry: https://curate.kleros.io/tcr/{chainId}/{registryAddress}/submit
 - Item detail pages: https://curate.kleros.io/tcr/{chainId}/{registryAddress}/{itemID}

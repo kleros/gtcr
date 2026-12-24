@@ -48,15 +48,30 @@ interface RpcEndpoint {
   batch: boolean
 }
 
+/**
+ * One more public node per chain, asked last. The chains' default public
+ * endpoint can refuse a whole network for a while (Ethereum's answered every
+ * anonymous read with 429 when this was added), and with the Alchemy key
+ * missing or refused it was the only one left.
+ */
+const LAST_RESORT: Record<number, string> = {
+  [mainnet.id]: 'https://ethereum-rpc.publicnode.com',
+  [gnosis.id]: 'https://gnosis-rpc.publicnode.com',
+  [sepolia.id]: 'https://ethereum-sepolia-rpc.publicnode.com',
+}
+
 const getOrderedRpcEndpoints = (chainId: number): RpcEndpoint[] => {
   const publicUrl = SUPPORTED_CHAINS.find((c) => Number(c.id) === chainId)
     ?.rpcUrls.default.http[0]
   const alchemyUrl = getAlchemyRpcUrl(chainId)
   const publicEndpoint = publicUrl ? [{ url: publicUrl, batch: false }] : []
   const alchemyEndpoint = alchemyUrl ? [{ url: alchemyUrl, batch: true }] : []
+  const lastResort = LAST_RESORT[chainId]
+    ? [{ url: LAST_RESORT[chainId], batch: false }]
+    : []
   return chainId === gnosis.id
-    ? [...publicEndpoint, ...alchemyEndpoint]
-    : [...alchemyEndpoint, ...publicEndpoint]
+    ? [...publicEndpoint, ...alchemyEndpoint, ...lastResort]
+    : [...alchemyEndpoint, ...publicEndpoint, ...lastResort]
 }
 
 /** The same endpoints as the transports, in the same order, as bare URLs. */

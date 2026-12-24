@@ -6,7 +6,7 @@ import ExternalLinkWarning from './external-link-warning'
 
 /*
  * A link shown in a dense place (rows, tables, cards): the domain in the
- * link colour, the path quieter, cut at 50 characters. Opening it always
+ * link colour, the path quieter, cut where its cell ends. Opening it always
  * goes through the leaving-the-site confirmation.
  */
 
@@ -58,7 +58,9 @@ const StyledA = styled.a`
   }
 `
 
-const truncateUrl = (url: string, maxLength = 50) => {
+/* The cell cuts a long link where its own room ends; this only keeps an
+   endless one out of the page. */
+const truncateUrl = (url: string, maxLength = 160) => {
   if (!url || url.length <= maxLength) return url
   return `${url.substring(0, maxLength)}…`
 }
@@ -86,7 +88,10 @@ const TruncatedLink = ({ url }: TruncatedLinkProps) => {
     setWarningVisible(false)
   }
 
-  const shown = truncateUrl(url.replace(/^https?:\/\//i, ''))
+  // The domain, then its path; the slash a bare domain ends with says nothing.
+  const shown = truncateUrl(
+    url.replace(/^https?:\/\//i, '').replace(/^([^/]+)\/$/, '$1'),
+  )
   const cut = shown.indexOf('/')
   const host = cut < 0 ? shown : shown.slice(0, cut)
   const rest = cut < 0 ? '' : shown.slice(cut)

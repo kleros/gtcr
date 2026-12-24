@@ -11,9 +11,8 @@ import styled from 'styled-components'
  * bottom bar: the status on top, the one action (with its amount) full
  * width under it. Wider, it floats as a slim bar centred above the bottom
  * edge: the status on the left, the action at its natural width on the
- * right. A frosted surface either way, so the page reads through as it
- * scrolls; with no action to offer there is nothing to keep in reach, so
- * the wide bar is not drawn at all.
+ * right. With no action to offer (a settled entry) there is nothing to keep
+ * in reach, so no bar is drawn at any width.
  *
  * It shows only while the card's own action (its action button, or the
  * case panel's action group, which takes the card's id in court) is not at
@@ -37,7 +36,7 @@ const ABOVE_FOOTER = 12
 /** Where the bar floats rather than spanning the bottom edge. */
 const WIDE = '(min-width: 1001px)'
 
-const Bar = styled.div<{ $hidden: boolean; $empty: boolean }>`
+const Bar = styled.div<{ $hidden: boolean }>`
   position: fixed;
   right: 0;
   bottom: 0;
@@ -49,15 +48,8 @@ const Bar = styled.div<{ $hidden: boolean; $empty: boolean }>`
   padding: 12px 16px calc(12px + env(safe-area-inset-bottom));
   border-top: 1px solid var(--glass-border);
   border-radius: 18px 18px 0 0;
-  /* A solid fill first: a browser without color-mix() (iOS before 16.2,
-     Chrome before 111) drops the next line and keeps this one. */
   background: var(--color-surface);
-  background: color-mix(in srgb, var(--color-surface) 84%, transparent);
-  box-shadow:
-    inset 0 1px 0 var(--glass-highlight),
-    var(--shadow-overlay);
-  backdrop-filter: blur(var(--blur)) saturate(140%);
-  -webkit-backdrop-filter: blur(var(--blur)) saturate(140%);
+  box-shadow: var(--shadow-overlay);
   /* Riding on the footer (--lift > 0): a slab of its own, rounded all round. */
   &[data-lifted] {
     bottom: calc(var(--lift, 0px) + ${ABOVE_FOOTER}px);
@@ -81,7 +73,6 @@ const Bar = styled.div<{ $hidden: boolean; $empty: boolean }>`
   /* Wide: a slim floating bar, centred, transform kept for the slide. It
      rises by --lift, the part of the footer on screen (useBarPlacement). */
   @media (min-width: 1001px) {
-    display: ${({ $empty }) => ($empty ? 'none' : 'flex')};
     &,
     &[data-lifted] {
       bottom: calc(16px + var(--lift, 0px));
@@ -104,8 +95,29 @@ const Bar = styled.div<{ $hidden: boolean; $empty: boolean }>`
   }
 `
 
+const StatusLine = styled.div`
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 16px;
+  min-width: 0;
+`
+
+/* What a won challenge pays: the button beside it says what one takes. */
+const Earn = styled.span`
+  flex: 0 0 auto;
+  color: var(--color-text);
+  font-size: var(--fs-small);
+  line-height: var(--lh-small);
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+`
+
+/* The status ring is drawn 2px past its line: room for it inside the clip. */
 const StatusSlot = styled.div`
   min-width: 0;
+  margin-left: -2px;
+  padding-left: 2px;
   overflow: hidden;
   text-overflow: ellipsis;
 `
@@ -221,10 +233,13 @@ const useBarPlacement = (
 
 export const StickyActionBar = ({
   status,
+  earn,
   action,
   evidence = false,
 }: {
   status: React.ReactNode
+  /** The bounty with its unit, while a challenge is open. */
+  earn?: string
   action: React.ReactNode
   /**
    * The action is "Add evidence", which the evidence composer repeats: the
@@ -235,20 +250,26 @@ export const StickyActionBar = ({
   const wide = useWide()
   const bar = useRef<HTMLDivElement>(null)
   const aside = useBarPlacement(bar, evidence, wide)
+  if (!action) return null
   return (
-    <Bar
-      ref={bar}
-      role="region"
-      aria-label="Entry actions"
-      $hidden={aside}
-      $empty={!action}
-      aria-hidden={aside || undefined}
-      // React 18 passes unknown attributes through as strings.
-      {...(aside ? { inert: '' } : {})}
-    >
-      <StatusSlot>{status}</StatusSlot>
-      {action}
-    </Bar>
+    <>
+      <Bar
+        ref={bar}
+        role="region"
+        aria-label="Entry actions"
+        $hidden={aside}
+        aria-hidden={aside || undefined}
+        // React 18 passes unknown attributes through as strings.
+        {...(aside ? { inert: '' } : {})}
+      >
+        <StatusLine>
+          <StatusSlot>{status}</StatusSlot>
+          {earn && <Earn>Earn {earn}</Earn>}
+        </StatusLine>
+        {action}
+      </Bar>
+      <Spacer aria-hidden />
+    </>
   )
 }
 
@@ -264,10 +285,5 @@ const Spacer = styled.div`
     display: none;
   }
 `
-
-/** Keeps the page's end clear for the bottom bar when it rides on the footer. */
-export const StickyActionBarSpacer = (
-  props: React.HTMLAttributes<HTMLDivElement>,
-) => <Spacer aria-hidden {...props} />
 
 export default StickyActionBar

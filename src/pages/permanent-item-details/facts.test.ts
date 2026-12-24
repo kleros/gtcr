@@ -392,7 +392,7 @@ describe('stakeCaseState', () => {
 
   it('waits on the jurors while they decide', () => {
     expect(stateFor({}, STATUS_CODE.DISPUTED, END)).toEqual({
-      heading: 'Jurors are deciding',
+      heading: 'The case is open',
       awaitingCourt: true,
     })
   })

@@ -3,15 +3,14 @@ import { useQuery } from '@tanstack/react-query'
 import { gql } from 'graphql-request'
 import { STALE_TIME } from 'consts'
 import { useGraphqlBatcher } from 'contexts/graphql-batcher'
-import { CONTRACT_STATUS, SUBGRAPH_RULING } from 'utils/item-status'
+import { SUBGRAPH_RULING } from 'utils/item-status'
 
 /*
- * What the Standard registry page's challenge figures are drawn from: every
- * challenge raised on the list, by what it did to the entry. A Standard entry
- * lives through requests, so the figures come from the challenges themselves
- * rather than from the per-list counters (DESIGN.md, Data rules: those
- * drift). The read is one page of the newest challenges, so at the cap every
- * figure is a lower bound and the page says what it was counted from.
+ * What a Standard list's challenge figures are drawn from: every challenge
+ * raised on it, and who won. They come from the challenges themselves rather
+ * than from the per-list counters (DESIGN.md, Data rules: those drift). The
+ * read is one page of the newest challenges, so at the cap every figure is a
+ * lower bound and the page says what it was counted from.
  */
 
 /** Challenges read in one page; the tally reads "n+" at this many. */
@@ -24,7 +23,6 @@ const STANDARD_SUMMARY_QUERY = gql`
       where: { registry_id: { _eq: $registryId }, disputed: { _eq: true } }
       order_by: [{ challengeTime: desc }]
     ) {
-      requestType
       resolved
       disputeOutcome
     }
@@ -32,48 +30,34 @@ const STANDARD_SUMMARY_QUERY = gql`
 `
 
 interface RawChallenge {
-  requestType: string
   resolved: boolean
   disputeOutcome?: string | null
 }
 
 export interface StandardSummary {
-  /** Every challenge on the list, by what it did to the entry. */
   challenges: {
-    total: number
-    offList: number
-    onList: number
+    /** Challenges the court has decided. */
+    decided: number
+    /** Decided for the challenger; jurors who refused to rule are for nobody. */
+    won: number
     inCourt: number
     /** The page cap was reached: the counts are a lower bound ("n+"). */
     capped: boolean
   }
 }
 
-const isRemoval = (requestType: string) =>
-  requestType === CONTRACT_STATUS.REMOVAL_REQUESTED
-
-const tallyChallenges = (
+export const tallyChallenges = (
   challenges: RawChallenge[],
 ): StandardSummary['challenges'] => {
-  const tally = {
-    total: challenges.length,
-    offList: 0,
-    onList: 0,
-    inCourt: 0,
+  const decided = challenges.filter((challenge) => challenge.resolved)
+  return {
+    decided: decided.length,
+    won: decided.filter(
+      (challenge) => challenge.disputeOutcome === SUBGRAPH_RULING.REJECT,
+    ).length,
+    inCourt: challenges.length - decided.length,
     capped: challenges.length >= CHALLENGE_CAP,
   }
-  challenges.forEach((challenge) => {
-    if (!challenge.resolved) {
-      tally.inCourt += 1
-      return
-    }
-    // Accepted means the requester won: a registration lands the entry on
-    // the list, a removal takes it off.
-    const accepted = challenge.disputeOutcome === SUBGRAPH_RULING.ACCEPT
-    if (accepted === isRemoval(challenge.requestType)) tally.offList += 1
-    else tally.onList += 1
-  })
-  return tally
 }
 
 /**

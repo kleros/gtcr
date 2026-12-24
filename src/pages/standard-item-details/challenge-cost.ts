@@ -60,6 +60,7 @@ export const useChallengeCost = ({
     address: changed ? request?.arbitrator : undefined,
     arbitratorExtraData: changed ? request?.arbitratorExtraData : undefined,
     library,
+    typed: false,
   })
 
   if (!changed)

@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useId, useRef, useState } from 'react'
 import styled, { css } from 'styled-components'
 import { CurateIcon } from 'components/curate/icons'
-import { ctaFill, litEdgeBackground, litThumb } from 'components/ui/kit-styles'
+import { primaryButton, raisedThumb } from 'components/ui/kit-styles'
 import { reveal } from 'components/curate/motion/reveal'
 import {
   Button,
@@ -571,25 +571,8 @@ const Fill = styled.span`
   inset: 0 auto 0 0;
   width: calc(var(--progress, 0) * 100%);
   border-radius: inherit;
-  background: linear-gradient(90deg, var(--aurora-b), var(--color-primary));
-  box-shadow: 0 0 14px color-mix(in srgb, var(--color-primary) 70%, transparent);
+  background: var(--color-primary);
   transition: width 900ms ${EASE_OUT};
-
-  /* The live head: the brightest point is where the wizard is now. */
-  &::after {
-    content: '';
-    position: absolute;
-    top: 50%;
-    right: -4px;
-    width: 8px;
-    height: 8px;
-    border-radius: var(--radius-pill);
-    background: var(--color-primary);
-    box-shadow:
-      0 0 0 4px color-mix(in srgb, var(--color-primary) 22%, transparent),
-      0 0 16px var(--color-primary);
-    transform: translateY(-50%);
-  }
 
   @media (prefers-reduced-motion: reduce) {
     transition: none;
@@ -642,10 +625,7 @@ const NodeButton = styled.button`
   border-radius: var(--radius);
 
   &:hover span[data-marker] {
-    transform: translateY(-1px);
-    box-shadow:
-      0 0 0 5px color-mix(in srgb, var(--color-primary) 14%, transparent),
-      0 8px 20px -10px var(--color-primary);
+    border-color: var(--color-primary);
   }
 
   &:hover span[data-title] {
@@ -664,17 +644,10 @@ const markerTone: Record<FactoryGroupStatus, ReturnType<typeof css>> = {
     background: var(--color-surface);
     color: var(--color-primary);
   `,
-  /* The step in hand: the primary glass and its lit edge, never a flat fill. */
+  /* The step in hand: the accent, lit like the main button. */
   active: css`
-    --edge-angle: 210deg;
-    border-color: transparent;
-    border-width: var(--edge-width, 1px);
-    background: ${litEdgeBackground(ctaFill)};
-    color: var(--cta-ink);
-    box-shadow:
-      inset 0 1px 0 var(--cta-highlight),
-      0 0 0 6px var(--color-primary-soft),
-      0 10px 28px -8px var(--cta-glow);
+    ${primaryButton}
+    box-shadow: 0 0 18px -2px var(--glow);
   `,
   complete: css`
     border-color: color-mix(in srgb, var(--color-primary) 45%, transparent);
@@ -897,6 +870,7 @@ const SubTabs = styled.ol`
 `
 
 const SubTab = styled.button<{ $state: SubTabState }>`
+  position: relative;
   display: inline-flex;
   align-items: center;
   gap: 6px;
@@ -922,9 +896,8 @@ const SubTab = styled.button<{ $state: SubTabState }>`
   ${({ $state }) =>
     $state === 'current'
       ? css`
-          /* The current step sits on the selectors' lit thumb. */
-          position: relative;
-          ${litThumb}
+          /* The current step sits on the selectors' thumb. */
+          ${raisedThumb}
           color: var(--color-text);
         `
       : $state === 'done' || $state === 'reached'
@@ -1114,7 +1087,7 @@ export const FactoryStepPanel = ({
                     onClick={holdRepeatSubmit}
                   >
                     Back to review
-                    <CurateIcon name="submit" size={14} />
+                    <CurateIcon name="arrow" size={14} />
                   </Button>
                 ) : (
                   !isLast && (
@@ -1126,7 +1099,7 @@ export const FactoryStepPanel = ({
                       onClick={holdRepeatSubmit}
                     >
                       Next
-                      <CurateIcon name="submit" size={14} />
+                      <CurateIcon name="arrow" size={14} />
                     </Button>
                   )
                 )}

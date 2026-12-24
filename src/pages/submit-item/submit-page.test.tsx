@@ -1,8 +1,10 @@
 import React from 'react'
 import { fireEvent, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { describe, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { renderWithProviders } from 'test/render'
+import { readContractFacts } from 'utils/contract-facts'
+import { request } from 'utils/indexer-request'
 import {
   SubmitPage,
   type SubmitPageProps,
@@ -11,14 +13,13 @@ import {
 import { buildInitialValues } from './form'
 import { draftKey, saveDraft } from './draft'
 
-/*
- * The submit form keeps a draft for its tab (draft.ts): leaving the page by
- * any route, or reloading it, never loses what was typed. Each render below
- * is the page opening; unmounting it is the page being left.
- */
-
 vi.mock('@reown/appkit/react', () => ({
   useAppKitState: () => ({ open: false }),
+}))
+vi.mock('utils/indexer-request', () => ({ request: vi.fn() }))
+vi.mock('utils/contract-facts', async (load) => ({
+  ...(await load<typeof import('utils/contract-facts')>()),
+  readContractFacts: vi.fn(),
 }))
 vi.mock('@kleros/kleros-app', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@kleros/kleros-app')>()),
@@ -39,7 +40,6 @@ const TERMS: SubmitTerms = {
   parts: [],
   amountText: '1 xDAI',
   outcomes: [],
-  status: { label: 'Submitted' },
 }
 
 const props = (overrides: Partial<SubmitPageProps> = {}): SubmitPageProps => ({
@@ -47,7 +47,7 @@ const props = (overrides: Partial<SubmitPageProps> = {}): SubmitPageProps => ({
   registryTitle: 'Address Tags',
   itemName: 'tag',
   chainId: 100,
-  lede: 'If your tag follows the list’s policy, it is accepted.',
+  lede: (policy) => <>If your tag follows the {policy}, it is accepted.</>,
   columns: COLUMNS,
   initialValues: BLANK,
   terms: TERMS,
@@ -85,6 +85,11 @@ const typeAndLeave = async (
   unmount()
 }
 
+/*
+ * The submit form keeps a draft for its tab (draft.ts): leaving the page by
+ * any route, or reloading it, never loses what was typed. Each render below
+ * is the page opening; unmounting it is the page being left.
+ */
 describe('Submit page: the draft', () => {
   it('opens with what was typed after the page was left, and says so', async () => {
     await typeAndLeave({ Name: 'Kleros' })
@@ -236,5 +241,205 @@ describe('Submit page: the draft', () => {
     expect(field('Name')).toHaveValue('Kleros')
     fireEvent.blur(field('Name'))
     expect(restoredNote()).not.toBeInTheDocument()
+  })
+})
+
+/* What stands between a visitor and a deposit they would lose. */
+describe('Submit page: before the deposit', () => {
+  const button = () =>
+    screen.getAllByRole('button', { name: 'Submit a tag · 1 xDAI' })[0]
+
+  it('puts the policy in the first sentence', () => {
+    open({
+      policyURI:
+        '/ipfs/QmarLK8MmtshY7tRPqh7TXFLLqFprAhE4KqDXHkP1ppydN/policy.pdf',
+    })
+    const [first] = screen.getAllByRole('link', { name: 'listing policy' })
+    expect(first.closest('p')).toHaveTextContent(
+      'If your tag follows the listing policy, it is accepted.',
+    )
+    expect(first).toHaveAttribute('target', '_blank')
+  })
+
+  it('names the list it submits to', () => {
+    open()
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(
+      'Submit a tag to Address Tags',
+    )
+    expect(
+      screen.getByRole('link', { name: 'Back to the list' }),
+    ).toHaveAttribute('href', LIST)
+  })
+
+  it('goes to the first field that is missing, and sends nothing', async () => {
+    const user = userEvent.setup()
+    const onSubmit = vi.fn<SubmitPageProps['onSubmit']>(async () => {})
+    open({ onSubmit })
+    await user.type(field('Name'), 'Kleros')
+    await user.click(button())
+
+    await waitFor(() => expect(field('Website')).toHaveFocus())
+    expect(field('Website')).toHaveAccessibleDescription('Required.')
+    expect(field('Name')).not.toHaveAttribute('aria-invalid')
+    expect(onSubmit).not.toHaveBeenCalled()
+  })
+
+  it('sends nothing while the wallet still blocks it, Enter included', async () => {
+    const user = userEvent.setup()
+    const onSubmit = vi.fn<SubmitPageProps['onSubmit']>(async () => {})
+    open({
+      onSubmit,
+      initialValues: ENTRY,
+      gate: { blocker: 'Checking your xDAI balance…' },
+    })
+    expect(button()).toBeDisabled()
+    await user.type(field('Name'), '{Enter}')
+    expect(onSubmit).not.toHaveBeenCalled()
+  })
+})
+
+/* The address's own answers, while the entry can still be put right. */
+describe('Submit page: one press, one entry', () => {
+  const LISTS = [
+    { label: 'Address', type: 'GTCR address', isIdentifier: true },
+  ] as Column[]
+  const slowChecks = {
+    deployedWithStandardFactory: () =>
+      new Promise<boolean>((resolve) => setTimeout(() => resolve(true), 60)),
+    deployedWithPermanentFactory: async () => true,
+  }
+  const listPage = (overrides: Partial<SubmitPageProps>) =>
+    props({
+      columns: LISTS,
+      initialValues: ['0x66260c69d03837016d88c9877e61e08ef74c59f2'],
+      factoryChecks: slowChecks,
+      ...overrides,
+    })
+  const press = () =>
+    fireEvent.click(screen.getAllByRole('button', { name: /^Submit a tag/ })[0])
+
+  it('sends once when pressed again while the form is being checked', async () => {
+    const onSubmit = vi.fn(async () => {})
+    renderWithProviders(<SubmitPage {...listPage({ onSubmit })} />)
+    press()
+    await new Promise((resolve) => setTimeout(resolve, 20))
+    press()
+    await waitFor(() => expect(onSubmit).toHaveBeenCalled())
+    await new Promise((resolve) => setTimeout(resolve, 150))
+    expect(onSubmit).toHaveBeenCalledTimes(1)
+  })
+
+  it('sends nothing when the wallet starts blocking it meanwhile', async () => {
+    const onSubmit = vi.fn(async () => {})
+    const { rerender } = renderWithProviders(
+      <SubmitPage {...listPage({ onSubmit })} />,
+    )
+    press()
+    rerender(
+      <SubmitPage
+        {...listPage({ onSubmit, gate: { blocker: 'Not enough xDAI' } })}
+      />,
+    )
+    await new Promise((resolve) => setTimeout(resolve, 200))
+    expect(onSubmit).not.toHaveBeenCalled()
+  })
+})
+
+describe('Submit page: what the contract says', () => {
+  const ADDRESS = '0x66260C69d03837016d88c9877e61e08Ef74C59F2'
+  const TOKEN = [
+    { label: 'Address', type: 'rich address', isIdentifier: true },
+    { label: 'Name', type: 'text', isIdentifier: true },
+    { label: 'Symbol', type: 'text' },
+    { label: 'Decimals', type: 'number' },
+  ] as Column[]
+  const DAI = { isContract: true, name: 'Dai', symbol: 'DAI', decimals: 18 }
+
+  beforeEach(() => {
+    vi.mocked(readContractFacts).mockReset().mockResolvedValue(DAI)
+    vi.mocked(request).mockResolvedValue({ duplicates: [] })
+  })
+
+  it('offers a token’s answers, and fills only what is empty', async () => {
+    const user = userEvent.setup()
+    open({ columns: TOKEN })
+    await user.type(field('Name'), 'Dai Stablecoin')
+    await user.type(field('Address'), ADDRESS)
+    expect(
+      await screen.findByText(/^Found on Ethereum: Dai \(DAI\), 18 decimals/),
+    ).toBeVisible()
+    expect(field('Symbol')).toHaveValue('')
+
+    await user.click(screen.getByRole('button', { name: 'Fill these in' }))
+    expect(field('Symbol')).toHaveValue('DAI')
+    expect(field('Decimals')).toHaveValue('18')
+    expect(field('Name')).toHaveValue('Dai Stablecoin')
+    expect(
+      screen.queryByRole('button', { name: 'Fill these in' }),
+    ).not.toBeInTheDocument()
+
+    // The name may be right to differ: it is said, and left as it is.
+    expect(screen.getByText(/^The contract says “Dai”\./)).toBeVisible()
+    await user.click(screen.getByRole('button', { name: 'Use it' }))
+    expect(field('Name')).toHaveValue('Dai')
+    expect(screen.queryByText(/^The contract says/)).not.toBeInTheDocument()
+  })
+
+  it('takes the network and the address from an explorer’s link', async () => {
+    const user = userEvent.setup()
+    open({ columns: TOKEN })
+    await user.click(field('Address'))
+    await user.paste(`https://basescan.org/token/${ADDRESS}`)
+    expect(field('Address')).toHaveValue(ADDRESS)
+    expect(await screen.findByText(/^Found on Base:/)).toBeVisible()
+    expect(readContractFacts).toHaveBeenCalledWith(8453, ADDRESS)
+  })
+
+  it('asks about the network when nothing is at the address', async () => {
+    vi.mocked(readContractFacts).mockResolvedValue({ isContract: false })
+    const user = userEvent.setup()
+    open({ columns: TOKEN })
+    await user.type(field('Address'), ADDRESS)
+    expect(
+      await screen.findByText(
+        'No contract at this address on Ethereum. Is it the right network?',
+      ),
+    ).toBeVisible()
+    expect(
+      screen.queryByRole('button', { name: 'Fill these in' }),
+    ).not.toBeInTheDocument()
+  })
+
+  it('says so when a token’s contract does not answer like one', async () => {
+    vi.mocked(readContractFacts).mockResolvedValue({ isContract: true })
+    const user = userEvent.setup()
+    open({ columns: TOKEN })
+    await user.type(field('Address'), ADDRESS)
+    expect(
+      await screen.findByText(
+        'The contract gives no name, symbol and decimals',
+      ),
+    ).toBeVisible()
+  })
+
+  it('never passes off a read that failed as a check', async () => {
+    vi.mocked(readContractFacts).mockRejectedValueOnce(new Error('down'))
+    const user = userEvent.setup()
+    open({ columns: TOKEN })
+    await user.type(field('Address'), ADDRESS)
+    expect(
+      await screen.findByText(/^Ethereum did not answer/),
+    ).toHaveTextContent('so this address is not checked')
+    await user.click(screen.getByRole('button', { name: 'Try again' }))
+    expect(await screen.findByText(/^Found on Ethereum/)).toBeVisible()
+  })
+
+  it('names the chain a chain id stands for', async () => {
+    const user = userEvent.setup()
+    open({
+      columns: [{ label: 'EVM Chain ID', type: 'number' }] as Column[],
+    })
+    await user.type(field('EVM Chain ID'), '43114')
+    expect(screen.getByText('Avalanche C-Chain')).toBeVisible()
   })
 })

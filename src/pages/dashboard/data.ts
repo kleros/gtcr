@@ -1,5 +1,6 @@
 import { gql } from 'graphql-request'
 import type { QueryFunctionContext } from '@tanstack/react-query'
+import { describeEntry, oneLine } from 'utils/entry-name'
 import { request } from 'utils/indexer-request'
 import { NETWORKS } from 'config/networks'
 import { subgraphUrl, subgraphUrlPermanent } from 'config/tcr-addresses'
@@ -29,7 +30,7 @@ import {
   TrustStatus,
   UnchallengedRow,
 } from './types'
-import { openWindows, rangeStart, rowsPlaced, windowsPending } from './view'
+import { rangeStart, windowsPending } from './view'
 import { keptRead } from './saved-load'
 import { readChallengePeriods } from './challenge-windows'
 import { readTokens } from './tokens'
@@ -62,8 +63,6 @@ const VERIFIED_PAGE_SIZE = 500
 const OPEN_REQUEST_LIMIT = 1000
 /** Unchallenged requests read per chain for the cards (the count is separate). */
 const UNCHALLENGED_CARD_LIMIT = 40
-/** Cards read per chain for the requests whose window closes soonest. */
-const CLOSING_SOON_LIMIT = 24
 /** Ruling cards (with the entry's identifiers) read per chain with the load. */
 const DECIDED_CARD_LIMIT = 8
 /** Resolved disputes read per page for the all-time ledger. */
@@ -110,7 +109,10 @@ const LREGISTRY_FIELDS = `
   registrationMetaEvidence {
     uri
   }
-  requests(limit: 1, order_by: [{ submissionTime: asc }]) {
+  firstRequest: requests(limit: 1, order_by: [{ submissionTime: asc }]) {
+    submissionTime
+  }
+  lastRequest: requests(limit: 1, order_by: [{ submissionTime: desc }]) {
     submissionTime
   }
 `
@@ -139,6 +141,7 @@ const STANDARD_ITEM_PREVIEW = `
       label
       value
       isIdentifier
+      itemType
     }
   }
 `
@@ -430,6 +433,7 @@ const PERMANENT_CHALLENGE_CARDS_QUERY = gql`
             label
             value
             isIdentifier
+            type
           }
         }
         registry {
@@ -451,6 +455,9 @@ const PERMANENT_DASHBOARD_QUERY = gql`
       numberOfDisputed
       submissionMinDeposit
       submissionPeriod
+      lastEntry: items(first: 1, orderBy: createdAt, orderDirection: desc) {
+        createdAt
+      }
       arbitrationSettings(first: 1, orderBy: timestamp, orderDirection: desc) {
         arbitratorExtraData
         metaEvidenceURI
@@ -472,6 +479,7 @@ const PERMANENT_DASHBOARD_QUERY = gql`
             label
             value
             isIdentifier
+            type
           }
         }
         registry {
@@ -493,6 +501,7 @@ const PERMANENT_DASHBOARD_QUERY = gql`
             label
             value
             isIdentifier
+            type
           }
         }
         registry {
@@ -519,6 +528,7 @@ const PERMANENT_DASHBOARD_QUERY = gql`
             label
             value
             isIdentifier
+            type
           }
         }
         registry {
@@ -545,6 +555,7 @@ const PERMANENT_DASHBOARD_QUERY = gql`
             label
             value
             isIdentifier
+            type
           }
         }
         registry {
@@ -647,6 +658,8 @@ interface DashboardRequestRow {
 interface PermanentRegistryRow extends SubgraphRegistry {
   submissionMinDeposit?: string
   createdAt?: string | number
+  /** Its newest entry, when it has one. */
+  lastEntry?: { createdAt?: string | number }[]
 }
 
 /** A permanent submission row. */
@@ -784,46 +797,30 @@ export const buildActivityHref = (
     : `/tcr/${chainId}/${registryAddress}`
 
 /*
- * A preview value longer than a row can show is cut, which keeps the saved
- * load small. A bare hex value is the exception, up to a 64-byte key (130
- * characters with its 0x): the row shortens it from both ends, like an
- * address (board-rows.tsx, readableIdentifier), and that needs its real
- * tail. Cut here, a 48-byte BLS key reached the row ending in "..." and was
- * printed raw and clipped at its end, the one identifier on the board that
- * did not read like the others.
+ * A value longer than a row can show is cut, which keeps the saved load
+ * small. An address, a hash, a link or a file's path is kept whole: cut, it
+ * would be another value.
  */
-const WHOLE_HEX = /^(0x)?[0-9a-f]{1,128}$/i
+const LONGEST_VALUE = 120
 
-const cleanPreviewValue = (value: unknown): string => {
-  const text = String(value ?? '').trim()
-  if (!text) return ''
-  if (text.startsWith('/ipfs/') || text.startsWith('ipfs://'))
-    return 'IPFS file'
-  if (text.length > 92 && !WHOLE_HEX.test(text))
-    return `${text.slice(0, 89)}...`
-  return text
+const entryValue = (value: unknown): string => {
+  const text = oneLine(value == null ? '' : String(value))
+  return text.length > LONGEST_VALUE && /\s/.test(text)
+    ? `${text.slice(0, LONGEST_VALUE - 1)}…`
+    : text
 }
 
-/**
- * The two fields that name an entry: its identifiers first (the indexer
- * returns the fields sorted by label, so a list's "Address" would otherwise
- * name it before its "Name"), and a bare IPFS file only when nothing else
- * has a value. The sort is stable, so the label order breaks ties.
- */
-const previewProps = (props?: any[]): { label: string; value: string }[] => {
-  const rank = (prop: { value: string; identifier: boolean }) =>
-    (prop.identifier ? 0 : 2) + (prop.value === 'IPFS file' ? 1 : 0)
-  return (props ?? [])
-    .map((prop) => ({
-      label: String(prop?.label || 'Field'),
-      value: cleanPreviewValue(prop?.value),
+/** What a card says of its entry, from the fields either indexer returned. */
+const entryOf = (props?: any[] | null): DashboardActivity['entry'] =>
+  describeEntry(
+    (props ?? []).map((prop) => ({
+      label: oneLine(prop?.label),
+      value: entryValue(prop?.value),
+      // The Curate indexer's name for the column's type, then the subgraphs'.
+      type: String(prop?.itemType ?? prop?.type ?? ''),
       identifier: Boolean(prop?.isIdentifier),
-    }))
-    .filter((prop) => prop.value)
-    .sort((a, b) => rank(a) - rank(b))
-    .slice(0, 2)
-    .map(({ label, value }) => ({ label, value }))
-}
+    })),
+  )
 
 /**
  * Court outcome of a resolved dispute. Ruling Accept favors the requester,
@@ -882,7 +879,7 @@ const requestToActivity = (
       kindHint,
     ),
     itemID,
-    previewProps: previewProps(requestEntity.item?.props),
+    entry: entryOf(requestEntity.item?.props),
     actor: normalizeAddress(requestEntity.requester),
     secondaryActor: normalizeAddress(requestEntity.challenger),
     kind: outcome
@@ -927,7 +924,7 @@ const permanentSubmissionToActivity = (
     registryTitle:
       registry?.title || registryTitle(registryAddress, null, 'permanent'),
     itemID: submission.item?.itemID,
-    previewProps: previewProps(submission.item?.metadata?.props),
+    entry: entryOf(submission.item?.metadata?.props),
     actor: normalizeAddress(submission.submitter),
     kind: 'submission',
     status: 'Stake submission',
@@ -962,7 +959,7 @@ const permanentChallengeToActivity = (
     registryTitle:
       registry?.title || registryTitle(registryAddress, null, 'permanent'),
     itemID: challenge.item?.itemID,
-    previewProps: previewProps(challenge.item?.metadata?.props),
+    entry: entryOf(challenge.item?.metadata?.props),
     actor: normalizeAddress(challenge.challenger),
     // The other side, the entry's submitter, when the query read it.
     secondaryActor: challenge.item?.submitter
@@ -1137,8 +1134,8 @@ const normalizeEnvio = (payload: any, chainId: number): NormalizedChain => {
         toNumber(registry.numberOfChallengedClearing),
       // Envio does not expose registry deployment time. The first request is
       // the closest indexed creation signal available for legacy registries.
-      createdAt: toNumber(registry.requests?.[0]?.submissionTime),
-      lastActivityAt: 0,
+      createdAt: toNumber(registry.firstRequest?.[0]?.submissionTime),
+      lastActivityAt: toNumber(registry.lastRequest?.[0]?.submissionTime),
       trustStatus: verifiedAddresses.has(address) ? 'verified' : 'unverified',
     })
   }
@@ -1270,7 +1267,7 @@ const normalizePermanent = (
           registry.arbitrationSettings?.[0]?.arbitratorExtraData,
         metaEvidenceURI: registry.arbitrationSettings?.[0]?.metaEvidenceURI,
         createdAt: toNumber(registry.createdAt),
-        lastActivityAt: toNumber(registry.createdAt),
+        lastActivityAt: toNumber(registry.lastEntry?.[0]?.createdAt),
         trustStatus: verifiedRegistryAddresses.has(address)
           ? ('verified' as TrustStatus)
           : ('unverified' as TrustStatus),
@@ -2316,51 +2313,24 @@ const withBudget = <T>(promise: Promise<T>, ms: number): Promise<T | null> => {
 }
 
 /**
- * One chain's challenge windows: each list's period read on chain, then the
- * cards of the requests whose window closes soonest. A period that did not
- * load is left out, never guessed; the cards are read only when every
- * request on the chain could be placed, so their order is exact.
+ * One chain's challenge windows: each list's period, read on chain. A period
+ * that did not load is left out, never guessed.
  */
 const readChainWindows = async (
   chainId: number,
   rows: UnchallengedRow[],
-): Promise<{
-  periods: Record<string, number>
-  closingSoon?: DashboardActivity[]
-}> => {
+): Promise<Record<string, number>> => {
   const read = await readChallengePeriods(
     chainId,
     rows.map((row) => row.registry),
   ).catch(() => new Map<string, number>())
-  const periods = Object.fromEntries(read)
-  if (!rowsPlaced(rows, periods)) return { periods }
-  const soonest = openWindows(rows, periods, Math.floor(Date.now() / 1000))
-    .slice(0, CLOSING_SOON_LIMIT)
-    .map(({ row }) => row)
-  if (soonest.length === 0) return { periods, closingSoon: [] }
-  const payload = await safeRequest<any>(
-    subgraphUrl[chainId],
-    ENVIO_REQUEST_CARDS_QUERY,
-    {
-      standardIds: soonest.map((row) => row.id),
-    },
-  )
-  if (!payload) return { periods }
-  const cards = new Map<string, DashboardActivity>()
-  for (const row of (payload.standard ?? []) as DashboardRequestRow[])
-    cards.set(String(row.id), requestToActivity(row, 'standard'))
-  return {
-    periods,
-    closingSoon: soonest
-      .map((row) => cards.get(row.id))
-      .filter((card): card is DashboardActivity => !!card),
-  }
+  return Object.fromEntries(read)
 }
 
 /**
  * A second try at the challenge windows a load could not place (a slow or
  * failing node), outside the load's time budget: reads the chains still
- * missing a period or their closing-soon cards and returns the data with
+ * missing a period and returns the data with
  * them filled in. Periods read before come from the read cache.
  */
 export const completeChallengeWindows = async (
@@ -2373,19 +2343,16 @@ export const completeChallengeWindows = async (
   const next: DashboardData = {
     ...data,
     challengePeriods: { ...data.challengePeriods },
-    closingSoon: { ...data.closingSoon },
   }
   await Promise.all(
     chains.map(async (chainId) => {
-      const placed = await readChainWindows(
-        chainId,
-        data.unchallengedRows[chainId] ?? [],
-      )
       next.challengePeriods[chainId] = {
         ...data.challengePeriods[chainId],
-        ...placed.periods,
+        ...(await readChainWindows(
+          chainId,
+          data.unchallengedRows[chainId] ?? [],
+        )),
       }
-      if (placed.closingSoon) next.closingSoon[chainId] = placed.closingSoon
     }),
   )
   return next
@@ -2587,14 +2554,11 @@ export const loadDashboardData = async ({
   const windows = await windowsRead
   const unchallengedRows: DashboardData['unchallengedRows'] = {}
   const challengePeriods: DashboardData['challengePeriods'] = {}
-  const closingSoon: DashboardData['closingSoon'] = {}
   chains.forEach((chainId, index) => {
     const envio = envioResults[index]
     if (envio) unchallengedRows[chainId] = envio.unchallengedRows
-    const placed = windows[index]
-    if (!placed) return
-    challengePeriods[chainId] = placed.periods
-    if (placed.closingSoon) closingSoon[chainId] = placed.closingSoon
+    const periods = windows[index]
+    if (periods) challengePeriods[chainId] = periods
   })
 
   return {
@@ -2611,7 +2575,6 @@ export const loadDashboardData = async ({
     unchallengedCount,
     unchallengedRows,
     challengePeriods,
-    closingSoon,
     decided: newestFirst(allResults.flatMap((result) => result.decided)),
     rulings,
     rulingsCapped,

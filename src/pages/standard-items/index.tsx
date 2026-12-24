@@ -23,20 +23,21 @@ import { useAttachment } from 'hooks/use-attachment'
 import { WalletContext } from 'contexts/wallet-context'
 import { StandardTCRViewContext } from 'contexts/standard-tcr-view-context'
 import { useGraphqlBatcher } from 'contexts/graphql-batcher'
+import { wonOfDecided } from 'utils/percent'
 import { STANDARD_ITEMS_QUERY } from 'utils/graphql'
 import { STANDARD_DISPUTED_BEFORE_QUERY } from 'utils/graphql/standard-items'
 import {
   FILTER_KEYS,
   searchStrToFilterObjStandard,
-  selectStatusFilter,
   updateStandardFilter,
 } from 'utils/filters'
-import { DISPUTE_STATUS, STATUS_CODE } from 'utils/item-status'
+import { STATUS_CODE } from 'utils/item-status'
 import { parseIpfs, storedFileUrl } from 'utils/ipfs-parse'
 import { sanitizeItemFile } from 'utils/item-file-guard'
 import { formatDurationLong } from 'utils/time'
 import { getAddressPage } from 'utils/network-utils'
-import { capitalizeFirstLetter } from 'utils/string'
+import { asSentence, capitalizeFirstLetter } from 'utils/string'
+import { unnamedTitle } from 'utils/page-title'
 import { truncateAtWord } from 'utils/truncate-at-word'
 import { klerosAddresses } from 'config/tcr-addresses'
 import useSeerMarketsData from 'components/custom-registries/seer/use-seer-markets-data'
@@ -53,28 +54,25 @@ import {
 import { CurateIcon } from 'components/curate/icons'
 import { CuratorAddress } from 'components/curate/chrome-address'
 import { ListGovernance } from 'components/curate/list-governance'
-import {
-  likePattern,
-  standardExportScope,
-} from 'components/curate/registry-export'
+import { standardExportScope } from 'components/curate/registry-export'
 import { useRegistryExport } from 'components/curate/use-registry-export'
-import { reveal } from 'components/curate/motion/reveal'
 import {
   courtPhrase,
   RegistryHeader,
+  type RegistryFact,
   type RegistryParameter,
-  type RegistryStat,
 } from 'components/curate/registry-header'
+import { RegistryToolbar } from 'components/curate/registry-toolbar'
+import { scrollToToolbar } from 'components/curate/toolbar'
+import { ViewTabs } from 'components/curate/view-tabs'
 import {
-  RegistryToolbar,
-  scrollToToolbar,
-  type FilterChip,
-} from 'components/curate/registry-toolbar'
+  viewOf,
+  withFilters,
+  type ListView,
+} from 'components/curate/list-views'
 import {
   listHasNetworks,
-  networkPrefixes,
   networksFrom,
-  standardNetworkWhere,
   withNetworkToggled,
 } from 'components/curate/registry-shared-network'
 import {
@@ -85,17 +83,14 @@ import {
 import { standardEntryStatus } from 'components/curate/entry-status'
 import type { ExplainerStep } from 'components/curate/explainer'
 import {
+  RegistryEmpty,
   RegistryListSkeleton,
-  RegistryStandardEmpty,
 } from 'components/curate/registry-standard-states'
 import {
   CHALLENGE_CAP,
   useStandardSummary,
 } from 'components/curate/registry-standard-summary'
-import {
-  REGISTRY_LAYOUT_OPTIONS,
-  useRegistryLayout,
-} from 'components/curate/registry-shared-layout'
+import { useRegistryLayout } from 'components/curate/registry-shared-layout'
 import { useRegistryVerified } from 'components/curate/registry-shared-verified'
 import {
   LIST_OF_LISTS_ADDRESS_LABEL,
@@ -109,7 +104,23 @@ import {
   listSearchFrom,
   withListSearch,
 } from 'components/curate/registry-shared-search'
+import { MAINNET_CHAIN_IDS } from 'pages/dashboard/view'
 import ErrorPage from '../error-page'
+import {
+  readIndexedItem,
+  settledAt,
+  type IndexedItem,
+  type IndexedRequest,
+} from './indexed-item'
+import { openNote } from './open-note'
+import {
+  ITEMS_PER_PAGE,
+  SEARCH_LIMIT,
+  SEARCH_MIN,
+  pageFrom,
+  standardItemsVariables,
+  standardItemsWhere,
+} from './query'
 import {
   LIST_FILE_FAILED,
   LIST_LOAD_FAILED,
@@ -117,25 +128,21 @@ import {
 } from '../error-page/copy'
 
 /*
- * Standard Curate registry page (/tcr/:chainId/:tcrAddress): the header panel
- * (identity, the one action with its exact deposit, under it "Update list
- * parameters" for the list's governor alone, the counts, and two gauges —
- * the share of entries registered, and what the challenges did to them),
- * the toolbar (URL filters with each status's count), then the entries
- * in the remembered layout, each with its status and time left. A page or
- * filter change keeps the current rows and counts (dimmed) until the next
- * page lands, so nothing flashes or counts up again.
+ * A Standard list's page (/tcr/:chainId/:tcrAddress): what the list is and
+ * the one action with its exact deposit, then its entries by what can be
+ * done about them (the tabs, each with its count), what narrows and orders
+ * them, and the entries in the remembered layout, each with its status and
+ * the time left. Everything that chooses entries is in the URL. A page or
+ * filter change keeps the current rows (dimmed) until the next ones land, so
+ * nothing flashes.
  */
 
 export const NSFW_FILTER_KEY = 'NSFW_FILTER_KEY'
-export const ITEMS_PER_PAGE = 40
 /**
  * The "Previously disputed" count reads at most this many ids; a read that
  * fills it is a lower bound ("1,000+") and the pages run on past it.
  */
 const DISPUTED_BEFORE_LIMIT = 1000
-/** Whole-list search results shown at once (the indexer's keyword match). */
-const SEARCH_LIMIT = 100
 
 /** Every entry the registry counters know of. */
 const counterTotal = (counters: RegistryCounters) =>
@@ -155,39 +162,6 @@ const HIDDEN_STATUS_CODES = new Set<number>([
   STATUS_CODE.CROWDFUNDING_WINNER,
 ])
 
-/** A dispute round exactly as the subgraph returns it (numbers as strings). */
-interface RawRound {
-  appealPeriodStart: string
-  appealPeriodEnd: string
-  ruling: string
-  hasPaidRequester: boolean
-  hasPaidChallenger: boolean
-  amountPaidRequester: string
-  amountPaidChallenger: string
-}
-
-/** A request exactly as the subgraph returns it. */
-interface RawRequest {
-  disputed: boolean
-  disputeID: string
-  submissionTime: string
-  resolved: boolean
-  deposit: string
-  rounds: RawRound[]
-}
-
-/** A standard item exactly as the subgraph returns it, before decoding. */
-interface RawStandardItem {
-  status: string
-  data: string
-  requests: RawRequest[]
-  props?: V2Field[]
-  itemID?: string
-  decodedData?: unknown[]
-  mergedData?: V2Field[]
-  [key: string]: unknown
-}
-
 interface RegistryCounters {
   numberOfAbsent: string
   numberOfRegistered: string
@@ -199,7 +173,7 @@ interface RegistryCounters {
 
 interface StandardItemsResult {
   lregistry?: RegistryCounters | null
-  litems?: RawStandardItem[]
+  litems?: IndexedItem[]
 }
 
 interface SeerMarket {
@@ -217,6 +191,9 @@ interface SeerMarket {
 /** A badges list's note, where other lists have their submit button. */
 const BADGES_RETIRED =
   'Badges are retired: this badges list takes no new entries in Curate.'
+
+/** In place of the fields of an entry whose file is missing or unreadable. */
+const ENTRY_UNREAD = 'This entry’s file could not be read.'
 
 const SEER_MARKET_LABEL = 'Market name'
 const SEER_OUTCOMES_LABEL = 'Outcomes'
@@ -327,15 +304,6 @@ const SrOnly = styled.span`
   white-space: nowrap;
 `
 
-/* The empty state's way out: a ghost button with a hairline, not a fill. */
-const GhostButton = styled(Button)`
-  border-color: var(--glass-border);
-`
-
-const Toolbar = styled.div`
-  ${reveal}
-`
-
 /* While the next page or filter loads, the current rows stay and dim. */
 const Entries = styled.section`
   margin-top: 0;
@@ -349,14 +317,26 @@ const Entries = styled.section`
   }
 `
 
+const Views = styled.div`
+  margin-top: 18px;
+`
+
+/* What the open requests are worth, under what narrows them. */
+const Stakes = styled.p`
+  margin: -2px 0 14px;
+  color: var(--color-muted);
+  font-size: var(--fs-small);
+  line-height: var(--lh-small);
+  text-wrap: pretty;
+`
+
 const Footer = styled.div`
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  justify-content: flex-end;
+  justify-content: space-between;
   gap: 12px 16px;
-  margin-top: 18px;
-  ${reveal}
+  margin-top: 16px;
 `
 
 const Items = () => {
@@ -380,8 +360,7 @@ const Items = () => {
   const governor = tcrViewContext?.governor
   const openAttachment = useAttachment()
   const now = useNow()
-  // A remembered choice wins; the fallback follows the viewport on arrival.
-  const [layout, setLayout] = useRegistryLayout('entries')
+  const { layout, setLayout, layoutOptions } = useRegistryLayout('entries')
   const nativeSymbol = useNativeCurrency()
   const trust = useRegistryVerified(chainId, tcrAddress)
 
@@ -419,18 +398,8 @@ const Items = () => {
   const { graphqlBatcher } = useGraphqlBatcher()
 
   const queryOptions = searchStrToFilterObjStandard(search)
-  const {
-    oldestFirst,
-    page,
-    absent,
-    registered,
-    submitted,
-    removalRequested,
-    challengedSubmissions,
-    challengedRemovals,
-    disputedBefore,
-  } = queryOptions
-  const orderDirection = oldestFirst ? 'asc' : 'desc'
+  const { oldestFirst, page, disputedBefore } = queryOptions
+  const registryId = tcrAddress?.toLowerCase()
 
   // The Network menu, on a list whose first identifier is a rich address. A
   // link's networks apply while the columns load (no second read once they
@@ -443,93 +412,20 @@ const Items = () => {
   const askedNetworks = networksFrom(search)
   const networks = listColumns && !hasNetworks ? [] : askedNetworks
   const networkKey = networks.join(',')
-  const networkWhere = useMemo(
-    () => standardNetworkWhere(networkPrefixes(networkKey.split(','))),
-    [networkKey],
+  // Rebuilt only when the URL or the networks it may use change.
+  const itemsWhere = useMemo(
+    () =>
+      standardItemsWhere({
+        registry: registryId,
+        filters: searchStrToFilterObjStandard(search),
+        networks: networkKey ? networkKey.split(',') : [],
+      }),
+    [registryId, search, networkKey],
   )
-
-  const itemsWhere = useMemo(() => {
-    // Build conditions array for multi-select support
-    const conditions = []
-
-    if (absent) conditions.push({ status: { _eq: 'Absent' } })
-    if (registered) conditions.push({ status: { _eq: 'Registered' } })
-    if (submitted)
-      conditions.push({
-        status: { _eq: 'RegistrationRequested' },
-        disputed: { _eq: false },
-      })
-    if (removalRequested)
-      conditions.push({
-        status: { _eq: 'ClearingRequested' },
-        disputed: { _eq: false },
-      })
-    if (challengedSubmissions)
-      conditions.push({
-        status: { _eq: 'RegistrationRequested' },
-        disputed: { _eq: true },
-      })
-    if (challengedRemovals)
-      conditions.push({
-        status: { _eq: 'ClearingRequested' },
-        disputed: { _eq: true },
-      })
-
-    // "Previously disputed": any of the entry's requests went to court,
-    // whatever its status now.
-    const history = disputedBefore
-      ? { requests: { disputed: { _eq: true } } }
-      : {}
-
-    // The chosen networks: a clause of their own beside the statuses (two
-    // `_or`s cannot share one object, so they meet under `_and`).
-    const network = networkWhere ?? {}
-
-    // No filters selected - return all items
-    if (conditions.length === 0)
-      return {
-        registry_id: { _eq: tcrAddress?.toLowerCase() },
-        ...history,
-        ...network,
-      }
-
-    // Single filter - no need for _or
-    if (conditions.length === 1)
-      return {
-        registry_id: { _eq: tcrAddress?.toLowerCase() },
-        ...history,
-        ...conditions[0],
-        ...network,
-      }
-
-    // Multiple filters - use _or clause
-    if (networkWhere && '_or' in networkWhere)
-      return {
-        registry_id: { _eq: tcrAddress?.toLowerCase() },
-        ...history,
-        _and: [{ _or: conditions }, networkWhere],
-      }
-    return {
-      registry_id: { _eq: tcrAddress?.toLowerCase() },
-      ...history,
-      _or: conditions,
-      ...network,
-    }
-  }, [
-    networkWhere,
-    disputedBefore,
-    absent,
-    challengedRemovals,
-    challengedSubmissions,
-    registered,
-    removalRequested,
-    submitted,
-    tcrAddress,
-  ])
 
   // The registry-wide counters, kept across a refetch that comes back
   // without them, for this registry only.
-  const countersKey = `${chainId}:${tcrAddress?.toLowerCase()}`
+  const countersKey = `${chainId}:${registryId}`
   const lastCounters = useRef<{ key: string; value: RegistryCounters }>()
 
   /*
@@ -543,20 +439,18 @@ const Items = () => {
       ? counterTotal(lastCounters.current.value)
       : undefined
   const wholeListSearch =
-    searchTerm.length >= 2 &&
+    searchTerm.length >= SEARCH_MIN &&
     (knownTotal === undefined || knownTotal > ITEMS_PER_PAGE)
 
   const queryVariables = useMemo(
-    () => ({
-      offset: wholeListSearch ? 0 : (Number(page) - 1) * ITEMS_PER_PAGE,
-      limit: wholeListSearch ? SEARCH_LIMIT : ITEMS_PER_PAGE,
-      order_by: [{ latestRequestSubmissionTime: orderDirection }],
-      where: wholeListSearch
-        ? { ...itemsWhere, keywords: { _ilike: likePattern(searchTerm) } }
-        : itemsWhere,
-      registryId: tcrAddress?.toLowerCase(),
-    }),
-    [page, orderDirection, itemsWhere, tcrAddress, wholeListSearch, searchTerm],
+    () =>
+      standardItemsVariables({
+        registry: registryId,
+        filters: { page, oldestFirst },
+        where: itemsWhere,
+        term: wholeListSearch ? searchTerm : undefined,
+      }),
+    [page, oldestFirst, itemsWhere, registryId, wholeListSearch, searchTerm],
   )
 
   const itemsQuery = useQuery({
@@ -574,7 +468,7 @@ const Items = () => {
     // until the next one lands; another registry never inherits it.
     placeholderData: (previous, previousQuery) =>
       (previousQuery?.queryKey[1] as { registryId?: string } | undefined)
-        ?.registryId === tcrAddress?.toLowerCase()
+        ?.registryId === registryId
         ? previous
         : undefined,
   })
@@ -591,43 +485,30 @@ const Items = () => {
       ? lastCounters.current.value
       : undefined)
 
-  /** The registry's live counters, one per status filter. */
-  const counts = useMemo(() => {
+  /** The list's live counters, by the status filter each one counts. */
+  const counts = useMemo((): Record<string, number> | undefined => {
     if (!counters) return undefined
-    const absentCount = Number(counters.numberOfAbsent)
-    const registeredCount = Number(counters.numberOfRegistered)
-    const submittedCount = Number(counters.numberOfRegistrationRequested)
-    const removalCount = Number(counters.numberOfClearingRequested)
-    const challengedSubmissionCount = Number(
-      counters.numberOfChallengedRegistrations,
-    )
-    const challengedRemovalCount = Number(counters.numberOfChallengedClearing)
-    const inCourt = challengedSubmissionCount + challengedRemovalCount
-    const openRequests = submittedCount + removalCount + inCourt
     return {
-      absent: absentCount,
-      registered: registeredCount,
-      submitted: submittedCount,
-      removalRequested: removalCount,
-      challengedSubmissions: challengedSubmissionCount,
-      challengedRemovals: challengedRemovalCount,
-      inCourt,
-      openRequests,
-      total: absentCount + registeredCount + openRequests,
+      absent: Number(counters.numberOfAbsent),
+      registered: Number(counters.numberOfRegistered),
+      submitted: Number(counters.numberOfRegistrationRequested),
+      removalRequested: Number(counters.numberOfClearingRequested),
+      challengedSubmissions: Number(counters.numberOfChallengedRegistrations),
+      challengedRemovals: Number(counters.numberOfChallengedClearing),
     }
   }, [counters])
+  const listTotal = counters && counterTotal(counters)
 
-  // How many entries have been to court at least once: the list's size
-  // under the status menu's "Previously disputed" (which shows no count),
-  // read only while that choice is on.
+  // How many entries have been to court at least once, read only while that
+  // view is open.
   const disputedBeforeQuery = useQuery({
-    queryKey: ['standardDisputedBefore', chainId, tcrAddress?.toLowerCase()],
+    queryKey: ['standardDisputedBefore', chainId, registryId],
     queryFn: (): Promise<{ litems?: { itemID: string }[] }> =>
       graphqlBatcher.fetch({
         id: crypto.randomUUID(),
         document: STANDARD_DISPUTED_BEFORE_QUERY,
         variables: {
-          registryId: tcrAddress?.toLowerCase(),
+          registryId,
           limit: DISPUTED_BEFORE_LIMIT,
         },
         chainId: chainId!,
@@ -641,56 +522,100 @@ const Items = () => {
     disputedBeforeCount !== undefined &&
     disputedBeforeCount >= DISPUTED_BEFORE_LIMIT
 
-  /**
-   * Entries the current filters cover: all of them, or the selected sum;
-   * undefined while unknown (never 0 for a count still loading).
-   */
-  const itemCount = useMemo((): number | undefined => {
-    // The counters do not split by network: a lower bound from the pages.
-    if (networkKey) return undefined
-    if (disputedBefore) return disputedBeforeCount
-    if (!counts) return undefined
-    const hasAnyFilter =
-      absent ||
-      registered ||
-      submitted ||
-      removalRequested ||
-      challengedSubmissions ||
-      challengedRemovals
-    if (!hasAnyFilter) return counts.total
-    // Submitted and challenged submissions are disjoint (unchallenged vs
-    // challenged), as are the two removal counters, so the sum is exact.
-    let sum = 0
-    if (absent) sum += counts.absent
-    if (registered) sum += counts.registered
-    if (submitted) sum += counts.submitted
-    if (removalRequested) sum += counts.removalRequested
-    if (challengedSubmissions) sum += counts.challengedSubmissions
-    if (challengedRemovals) sum += counts.challengedRemovals
-    return sum
-  }, [
-    absent,
-    registered,
-    submitted,
-    removalRequested,
-    challengedSubmissions,
-    challengedRemovals,
-    counts,
-    disputedBefore,
-    disputedBeforeCount,
-    networkKey,
-  ])
+  /* ---------- The views ---------- */
 
-  // Every challenge raised on the list, for the header's court and challenge
-  // figures. It is a read of its own: the counters hold no challenges.
+  // Every challenge raised on the list, for the tabs and the header. It is a
+  // read of its own: the counters hold no challenges.
   const {
     summary,
     loading: summaryLoading,
     failed: summaryFailed,
   } = useStandardSummary({ chainId, registryId: tcrAddress })
-  // The one summary the header's gauge and its "In court" both read: a
-  // failed read is no summary at all, never a stale figure.
-  const liveSummary = summaryFailed ? undefined : summary
+  // A failed read is no summary at all, never a stale figure.
+  const challenges = summaryFailed ? undefined : summary?.challenges
+
+  // The counters do not split by network: with networks chosen no view shows
+  // a count. Two statuses never overlap, so a view's count is their sum.
+  const countOf = (filters: string[]) =>
+    counts && !networkKey
+      ? filters.reduce((sum, filter) => sum + (counts[filter] ?? 0), 0)
+      : undefined
+  const views: ListView[] = [
+    {
+      key: 'all',
+      label: 'All',
+      filters: [],
+      count: networkKey ? undefined : listTotal,
+    },
+    {
+      key: 'open',
+      label: 'Open requests',
+      filters: ['submitted', 'removalRequested'],
+      tone: 'window',
+      count: countOf(['submitted', 'removalRequested']),
+      hint: 'Requests nobody has challenged yet',
+    },
+    {
+      // Counted from the challenges themselves where they were read: the
+      // counters drift (DESIGN.md, Data rules).
+      key: 'court',
+      label: 'In court',
+      filters: ['challengedSubmissions', 'challengedRemovals'],
+      tone: 'contested',
+      count: networkKey
+        ? undefined
+        : (challenges?.inCourt ??
+          (summaryLoading
+            ? undefined
+            : countOf(['challengedSubmissions', 'challengedRemovals']))),
+      hint: 'Challenged, and not settled yet',
+    },
+    {
+      key: 'registered',
+      label: 'Registered',
+      filters: ['registered'],
+      tone: 'registered',
+      count: countOf(['registered']),
+    },
+    {
+      key: 'absent',
+      label: 'Rejected or removed',
+      filters: ['absent'],
+      tone: 'off',
+      count: countOf(['absent']),
+    },
+    {
+      key: 'history',
+      label: 'Previously disputed',
+      filters: [FILTER_KEYS.DISPUTED_BEFORE],
+      hint: 'Every entry that has been to court, whatever its status now',
+    },
+  ]
+  const {
+    view,
+    filters: statusFilters,
+    mixed,
+  } = viewOf(views, (filter) => !!queryOptions[filter])
+  const searchOf = (target: ListView) =>
+    withFilters(search, views, target.filters)
+
+  // An old link may mix two views: it is narrowed to the first, so the tab
+  // and the entries agree.
+  const narrowed = mixed ? withFilters(search, views, statusFilters) : undefined
+  useEffect(() => {
+    if (narrowed !== undefined)
+      navigate({ search: narrowed }, { replace: true })
+  }, [narrowed, navigate])
+
+  /** Entries the filters leave; undefined while unknown, never 0 for that. */
+  const itemCount = networkKey
+    ? // The counters do not split by network: the pages say how many.
+      undefined
+    : disputedBefore
+      ? disputedBeforeCount
+      : statusFilters.length === 0
+        ? listTotal
+        : countOf(statusFilters)
 
   // A failed refetch keeps the rows already on screen (react-query keeps
   // its data): only a read with nothing to show fails the page.
@@ -703,67 +628,15 @@ const Items = () => {
     // if the user paginated/filtered before it resolved.
     let stale = false
 
-    const addDecodedFields = (items: RawStandardItem[]) =>
-      items.map((item: RawStandardItem) => ({
+    const addDecodedFields = (items: IndexedItem[]) =>
+      items.map((item) => ({
         ...item,
         decodedData: item.props?.map(({ value }) => value) || [],
         mergedData: item.props || [],
       }))
 
-    const transformItems = (items: RawStandardItem[]) =>
-      items.map((item: RawStandardItem) => {
-        const {
-          disputed,
-          disputeID,
-          submissionTime,
-          rounds,
-          resolved,
-          deposit,
-        } = item.requests[0] ?? {}
-
-        const {
-          appealPeriodStart,
-          appealPeriodEnd,
-          ruling,
-          hasPaidRequester,
-          hasPaidChallenger,
-          amountPaidRequester,
-          amountPaidChallenger,
-        } = rounds[0] ?? {}
-
-        const currentRuling =
-          ruling === 'None' ? 0 : ruling === 'Accept' ? 1 : 2
-        const disputeStatus = !disputed
-          ? DISPUTE_STATUS.WAITING
-          : resolved
-            ? DISPUTE_STATUS.SOLVED
-            : Number(appealPeriodEnd) > Date.now() / 1000
-              ? DISPUTE_STATUS.APPEALABLE
-              : DISPUTE_STATUS.WAITING
-
-        return {
-          ...item,
-          ID: item.itemID,
-          itemID: item.itemID,
-          disputeStatus,
-          disputed,
-          resolved,
-          decodedData: item.decodedData,
-          mergedData: item.mergedData,
-          disputeID,
-          deposit,
-          submissionTime: BigNumber.from(submissionTime),
-          hasPaid: [false, hasPaidRequester, hasPaidChallenger],
-          currentRuling,
-          appealStart: BigNumber.from(appealPeriodStart),
-          appealEnd: BigNumber.from(appealPeriodEnd),
-          amountPaid: [
-            BigNumber.from(0),
-            BigNumber.from(amountPaidRequester),
-            BigNumber.from(amountPaidChallenger),
-          ],
-        }
-      })
+    const transformItems = (items: IndexedItem[]) =>
+      items.map((item) => readIndexedItem(item, Date.now() / 1000))
 
     // Render items immediately with whatever data the subgraph has.
     const itemsWithDecoded = addDecodedFields(data.litems ?? [])
@@ -783,9 +656,9 @@ const Items = () => {
             if (i.decodedData.length === 0)
               try {
                 const response = await fetch(parseIpfs(i.data))
-                if (!response.ok) return i
+                if (!response.ok) return { ...i, unread: true }
                 const item = sanitizeItemFile(await response.json())
-                if (!item) return i
+                if (!item) return { ...i, unread: true }
                 const mergedData = item.columns.map((column: Column) => ({
                   label: column.label,
                   description: column.description,
@@ -798,7 +671,7 @@ const Items = () => {
                 )
                 return { ...i, mergedData, decodedData, props: mergedData }
               } catch {
-                return i
+                return { ...i, unread: true }
               }
 
             return i
@@ -871,15 +744,9 @@ const Items = () => {
     // The indexer's answer is already the search. Until it lands, the
     // previous page stands in, so it is filtered like any page.
     const searchAnswered = wholeListSearch && !searchPending
-    return [...items]
-      .filter((item) => searchAnswered || itemMatchesSearch(item, itemSearch))
-      .sort(({ tcrData: tcrDataA }, { tcrData: tcrDataB }) => {
-        // Display items with pending requests first.
-        if (!tcrDataA || !tcrDataB) return 0 // Handle errored TCRs.
-        if (!tcrDataA.resolved && tcrDataB.resolved) return -1
-        if (tcrDataA.resolved && !tcrDataB.resolved) return 1
-        return 0
-      })
+    return items.filter(
+      (item) => searchAnswered || itemMatchesSearch(item, itemSearch),
+    )
   }, [itemSearch, items, wholeListSearch, searchPending])
 
   // A ?action= link (someone sent here with the values to submit) opens
@@ -937,11 +804,7 @@ const Items = () => {
     metadata?.tcrDescription ??
     metadata?.description ??
     metaEvidence?.description
-  const normalizedDescription = tcrDescription
-    ? tcrDescription[tcrDescription.length - 1] === '.'
-      ? tcrDescription
-      : `${tcrDescription}.`
-    : ''
+  const normalizedDescription = asSentence(tcrDescription)
   const rawItemName = metadata?.itemName ?? metaEvidence?.itemName
   const rawItemNamePlural =
     metadata?.itemNamePlural ?? metaEvidence?.itemNamePlural
@@ -954,7 +817,7 @@ const Items = () => {
 
   const fullSeoTitle = tcrTitle
     ? `${tcrTitle} | Kleros Curate`
-    : 'Kleros Curate'
+    : unnamedTitle('List', tcrAddress)
   const fullSeoMetaDescription = metadata
     ? `Explore the ${tcrTitle} list on Kleros Curate: ${normalizedDescription}`
     : 'Explore curated lists on Kleros Curate.'
@@ -1032,49 +895,25 @@ const Items = () => {
     submissionBase && arbitration
       ? `${submissionBase} base deposit + ${arbitration} arbitration cost`
       : undefined
-  const rejectedOrRemoved = counts ? integer.format(counts.absent) : undefined
 
-  /*
-   * "In court" is the disputes open on this list right now, counted from the
-   * list's own challenges (DESIGN.md, Data rules: the per-list counters
-   * drift and are not trusted for it), so this stat and the gauge beside it
-   * print one figure from one source. It reads "n+" when that read
-   * stopped at its page cap, and waits for the read rather than flashing a
-   * counter it would then correct; a failed read leaves the counter, the
-   * only figure left.
-   */
-  const inCourtStat = liveSummary
-    ? `${integer.format(liveSummary.challenges.inCourt)}${
-        liveSummary.challenges.capped && liveSummary.challenges.inCourt > 0
-          ? '+'
-          : ''
-      }`
-    : summaryLoading
-      ? undefined
-      : counts && integer.format(counts.inCourt)
-
-  /*
-   * The list's live work leads, because it is what a reader can act on: the
-   * open requests are the headline figure, in the window blue, and the total
-   * the list holds follows. A list with nothing open has no live work to
-   * lead with, so that figure is not printed at all and the total takes the
-   * headline back. While the counts are still loading the slot is kept, so
-   * the headline does not change identity under the reader.
-   */
-  const openRequests = counts?.openRequests
-  const leadWithOpen = !counts || openRequests !== 0
-  const entriesStat: RegistryStat = {
-    label: 'Entries',
-    value: counts && integer.format(counts.total),
-  }
-  const openStat: RegistryStat = {
-    label: 'Open requests',
-    value: counts && integer.format(counts.openRequests),
-    tone: 'window',
-  }
-  const stats: RegistryStat[] = leadWithOpen
-    ? [openStat, entriesStat, { label: 'In court', value: inCourtStat }]
-    : [entriesStat, { label: 'In court', value: inCourtStat }]
+  // What the header says that is not a count: how long a challenge can come,
+  // and how often one was right, each once it is known.
+  const facts: RegistryFact[] = [
+    ...(challengePeriod
+      ? [{ label: 'Challenge period', value: challengePeriod }]
+      : []),
+    ...(challenges && challenges.decided > 0
+      ? [
+          {
+            label: 'Challengers won',
+            value: wonOfDecided(challenges.won, challenges.decided),
+            title: challenges.capped
+              ? `Of the newest ${integer.format(CHALLENGE_CAP)} challenges, those the court has decided`
+              : 'Of the challenges the court has decided',
+          },
+        ]
+      : []),
+  ]
 
   const parameters: RegistryParameter[] = [
     {
@@ -1100,11 +939,6 @@ const Items = () => {
     {
       label: 'Governor',
       value: governor ? <CuratorAddress address={governor} /> : undefined,
-    },
-    {
-      label: 'Rejected or removed',
-      value: rejectedOrRemoved,
-      hint: 'Included in the Entries count',
     },
   ]
 
@@ -1167,92 +1001,35 @@ const Items = () => {
       }
     : undefined
 
-  // The status menu (round 6): All, then each status with its dot and its
-  // live count from the registry counters, listed first, then the open
-  // requests, then the challenged ones, the rejected and removed last; and
-  // under a hairline, every entry that has been to court. The counters do
-  // not split by network: with networks chosen the menu shows no counts.
-  const chipCounts = networkKey ? undefined : counts
-  const chips: FilterChip[] = [
-    {
-      key: 'registered',
-      label: 'Registered',
-      count: chipCounts?.registered,
-      tone: 'registered',
-      checked: !!registered,
-    },
-    {
-      key: 'submitted',
-      label: 'Submitted',
-      count: chipCounts?.submitted,
-      tone: 'window',
-      checked: !!submitted,
-    },
-    {
-      key: 'removalRequested',
-      label: 'Removal requested',
-      count: chipCounts?.removalRequested,
-      tone: 'window',
-      checked: !!removalRequested,
-    },
-    {
-      key: 'challengedSubmissions',
-      label: 'Challenged submissions',
-      count: chipCounts?.challengedSubmissions,
-      tone: 'contested',
-      checked: !!challengedSubmissions,
-    },
-    {
-      key: 'challengedRemovals',
-      label: 'Challenged removals',
-      count: chipCounts?.challengedRemovals,
-      tone: 'contested',
-      checked: !!challengedRemovals,
-    },
-    {
-      key: 'absent',
-      label: 'Rejected or removed',
-      count: chipCounts?.absent,
-      tone: 'off',
-      checked: !!absent,
-    },
-    {
-      key: FILTER_KEYS.DISPUTED_BEFORE,
-      label: 'Previously disputed',
-      hint: 'Every entry that has been to court, whatever its status now',
-      led: true,
-      divider: true,
-      checked: !!disputedBefore,
-    },
-  ]
-  const setStatus = (value: string) =>
-    navigate({
-      search: selectStatusFilter({
-        prevQuery: search,
-        keys: chips.map((chip) => chip.key),
-        value,
-      }),
-    })
-
-  // The menu shows one status, the first checked; an old link may carry
-  // several. The link is narrowed to that one, so the list agrees with it.
-  const checkedStatuses = chips.filter((chip) => chip.checked)
-  const shownStatus =
-    checkedStatuses.length > 1 ? checkedStatuses[0].key : undefined
-  const statusKeys = chips.map((chip) => chip.key).join(',')
-  useEffect(() => {
-    if (!shownStatus) return
-    navigate(
-      {
-        search: selectStatusFilter({
-          prevQuery: search,
-          keys: statusKeys.split(','),
-          value: shownStatus,
-        }),
-      },
-      { replace: true },
-    )
-  }, [shownStatus, statusKeys, search, navigate])
+  // Where a view holds both kinds of request, a menu splits them; and it
+  // shows whenever a link has already narrowed the view to one of the two.
+  const [submissionKey, removalKey] =
+    view.filters.length === 2 ? view.filters : []
+  const requests =
+    submissionKey &&
+    (statusFilters.length === 1 ||
+      (!!counts?.[submissionKey] && !!counts[removalKey]))
+      ? {
+          value:
+            statusFilters.length === 2
+              ? ('all' as const)
+              : statusFilters[0] === submissionKey
+                ? ('submissions' as const)
+                : ('removals' as const),
+          submissions: countOf([submissionKey]),
+          removals: countOf([removalKey]),
+          onChange: (value: 'all' | 'submissions' | 'removals') =>
+            navigate({
+              search: withFilters(
+                search,
+                views,
+                value === 'all'
+                  ? view.filters
+                  : [value === 'submissions' ? submissionKey : removalKey],
+              ),
+            }),
+        }
+      : undefined
 
   const setFilter = (filter: string, checked: boolean) =>
     navigate({
@@ -1284,7 +1061,8 @@ const Items = () => {
     return hasSeerMarkets
       ? [
           ...base,
-          { label: SEER_MARKET_LABEL, type: 'text' },
+          // It names the entry, so it leads the row; the address follows.
+          { label: SEER_MARKET_LABEL, type: 'text', isIdentifier: true },
           { label: SEER_OUTCOMES_LABEL, type: 'text' },
         ]
       : base
@@ -1318,6 +1096,8 @@ const Items = () => {
           label: SEER_MARKET_LABEL,
           value: market.marketName,
           type: 'text',
+          // It names the entry, where the list itself has only an address.
+          isIdentifier: true,
         })
         // Every Seer market has an "Invalid result" outcome; like the Seer
         // details block, the list shows only the real answers.
@@ -1362,7 +1142,8 @@ const Items = () => {
         id,
         href: `/tcr/${chainId}/${tcrAddress}/${id}`,
         fields,
-        status,
+        // A settled entry says since when.
+        status: status && { ...status, since: settledAt(item.tcrData) },
         openListTo,
         verified,
         hidden,
@@ -1370,6 +1151,9 @@ const Items = () => {
           ? () => setRevealed((prev) => new Set(prev).add(id))
           : undefined,
         outLinks,
+        problem: (item.tcrData as { unread?: boolean }).unread
+          ? ENTRY_UNREAD
+          : undefined,
       }
     })
   }, [
@@ -1448,7 +1232,7 @@ const Items = () => {
     !visibleItems ||
     !timestamp ||
     !challengePeriodDuration
-  const pageNumber = Number(page) || 1
+  const pageNumber = pageFrom(page)
   const pageItemCount = items?.length ?? 0
   // A total unknown (its read failed) or capped is a lower bound: what the
   // pages so far prove, and a full page offers one more, as on Stake. While
@@ -1472,27 +1256,8 @@ const Items = () => {
   const pageScopedSearch = pagerTotal > ITEMS_PER_PAGE && !wholeListSearch
   const searchCapped = wholeListSearch && pageItemCount >= SEARCH_LIMIT
   const networkActive = networks.length > 0
-  // Totals the pages prove rather than a counter: a capped "Previously
-  // disputed" read, or a network choice the counters cannot split.
-  const totalIsFloor = disputedBeforeCapped || networkActive
-  const filtersActive = !!(
-    networkActive ||
-    disputedBefore ||
-    absent ||
-    registered ||
-    submitted ||
-    removalRequested ||
-    challengedSubmissions ||
-    challengedRemovals
-  )
-  const hasStatusFilter = !!(
-    absent ||
-    registered ||
-    submitted ||
-    removalRequested ||
-    challengedSubmissions ||
-    challengedRemovals
-  )
+  const filtersActive =
+    networkActive || !!disputedBefore || statusFilters.length > 0
   // The last page, when the total is exact.
   const pageCount = countIsFloor ? 0 : Math.ceil(itemCount / ITEMS_PER_PAGE)
   const plural = capitalizeFirstLetter(itemNamePlural)
@@ -1504,7 +1269,11 @@ const Items = () => {
       return networkActive
         ? `No ${itemName} on ${where} has been to court.`
         : `No ${itemName} on this list has been to court.`
-    if (hasStatusFilter)
+    if (view.key === 'open')
+      return networkActive
+        ? `No ${itemName} on ${where} has an open request right now.`
+        : `Every ${itemName} has been accepted or decided. New requests show up here.`
+    if (statusFilters.length > 0)
       return networkActive
         ? `No ${itemName} on ${where} has this status right now.`
         : `No ${itemName} has this status right now.`
@@ -1525,14 +1294,14 @@ const Items = () => {
             ? `The last page is ${integer.format(pageCount)}.`
             : undefined,
         action: (
-          <GhostButton
+          <Button
             type="button"
-            $variant="ghost"
+            $variant="secondary"
             $size="sm"
             onClick={() => goToPage(1)}
           >
             Go to page 1
-          </GhostButton>
+          </Button>
         ),
       }
     if (searching)
@@ -1544,14 +1313,14 @@ const Items = () => {
             ? 'Some listed entries can be missing from search.'
             : undefined,
         action: (
-          <GhostButton
+          <Button
             type="button"
-            $variant="ghost"
+            $variant="secondary"
             $size="sm"
             onClick={filtersActive ? clearFilters : () => setItemSearch('')}
           >
             {filtersActive ? 'Clear filters' : 'Clear search'}
-          </GhostButton>
+          </Button>
         ),
       }
     if (filtersActive)
@@ -1559,21 +1328,21 @@ const Items = () => {
         title: `No ${itemNamePlural} match`,
         line: emptyFilterLine(),
         action: (
-          <GhostButton
+          <Button
             type="button"
-            $variant="ghost"
+            $variant="secondary"
             $size="sm"
             onClick={clearFilters}
           >
             Clear filters
-          </GhostButton>
+          </Button>
         ),
       }
     // A badges list takes no entries (BADGES_RETIRED, in the header): no
     // invitation to submit, and no button that could not.
-    if (counts?.total === 0 && !onPrimary)
+    if (listTotal === 0 && !onPrimary)
       return { title: `No ${itemNamePlural} yet` }
-    if (counts?.total === 0)
+    if (listTotal === 0)
       return {
         title: `No ${itemNamePlural} yet`,
         line: 'Be the first to submit one.',
@@ -1590,6 +1359,41 @@ const Items = () => {
       }
     return { title: `No ${itemNamePlural} to show` }
   })()
+
+  // Over the open requests: what a challenge takes and what it pays.
+  const stakes =
+    view.key === 'open'
+      ? openNote({
+          deposits: (visibleItems ?? []).map(
+            ({ tcrData }) =>
+              (tcrData.requests?.[0] as IndexedRequest | undefined)?.deposit,
+          ),
+          challenge: [
+            ...(counts?.submitted && statusFilters.includes('submitted')
+              ? [submissionChallengeDeposit]
+              : []),
+            ...(counts?.removalRequested &&
+            statusFilters.includes('removalRequested')
+              ? [removalChallengeDeposit]
+              : []),
+          ],
+          jurors: isKlerosArbitrator,
+          format: (amount) => formatAmount(amount, nativeSymbol),
+        })
+      : undefined
+
+  // Which of the entries this page holds, and of how many.
+  const firstShown = (pageNumber - 1) * ITEMS_PER_PAGE + 1
+  const range =
+    !listLoading && !searching && pageItemCount > 0 && !countLoading
+      ? `${integer.format(firstShown)}–${integer.format(pageReach)} of ${
+          countIsFloor
+            ? pageItemCount === ITEMS_PER_PAGE
+              ? `at least ${integer.format(Math.max(itemCount ?? 0, pageReach))}`
+              : integer.format(pageReach)
+            : integer.format(Math.max(itemCount, pageReach))
+        } ${itemNamePlural}`
+      : undefined
 
   return (
     <Page>
@@ -1611,7 +1415,6 @@ const Items = () => {
         listOfLists={trust.listOfLists}
         kind="standard"
         itemName={itemName}
-        itemNamePlural={itemNamePlural}
         primaryLabel={`Submit ${itemName}`}
         primaryAmount={
           submissionDeposit ? (
@@ -1625,21 +1428,15 @@ const Items = () => {
         depositNote={connectedList ? BADGES_RETIRED : undefined}
         policyURI={fileURI}
         onOpenPolicy={onOpenPolicy}
-        stats={stats}
-        registeredCount={counts?.registered}
-        totalCount={counts?.total}
-        // The challenges gauge reads the same tally "In court" above it does,
-        // and carries the cap that tally is read under.
-        challenges={
-          liveSummary && {
-            offList: liveSummary.challenges.offList,
-            onList: liveSummary.challenges.onList,
-            inCourt: liveSummary.challenges.inCourt,
-            scope: liveSummary.challenges.capped
-              ? `the newest ${integer.format(CHALLENGE_CAP)} challenges`
-              : undefined,
-          }
+        review={
+          counts && chainId && MAINNET_CHAIN_IDS.includes(chainId)
+            ? {
+                href: `/review?list=${chainId}:${registryId}`,
+                count: counts.submitted + counts.removalRequested,
+              }
+            : undefined
         }
+        facts={facts}
         parameters={parameters}
         // Keyed under the kind's old name, so readers keep their open state.
         explainerId={`registry-light-${tcrAddress.toLowerCase()}`}
@@ -1668,47 +1465,38 @@ const Items = () => {
         }
       />
 
-      <Toolbar ref={toolbarRef} style={{ ['--i' as string]: 1 }}>
+      <Views ref={toolbarRef}>
+        <ViewTabs views={views} current={view.key} searchOf={searchOf} />
         <RegistryToolbar
           search={itemSearch}
           onSearch={setItemSearch}
           placeholder={`Search ${itemNamePlural}`}
-          chips={chips}
-          onStatusChange={setStatus}
+          // Not until the answer is in: a search never reads "0" while it runs.
+          found={listLoading || searchPending ? undefined : visibleItems.length}
+          foundCapped={wholeListSearch && pageItemCount >= SEARCH_LIMIT}
+          total={wholeListSearch && !networkKey ? view.count : undefined}
+          requests={requests}
           networks={hasNetworks ? networks : undefined}
           onNetworkToggle={(key) =>
             navigate({ search: withNetworkToggled(search, key) })
           }
           sort={oldestFirst ? 'oldest' : 'newest'}
           onSortChange={(sort) => setFilter('oldestFirst', sort === 'oldest')}
+          // Every request of a list has the same time: the oldest ends first.
+          oldestLabel={view.key === 'open' ? 'Closing soonest' : 'Oldest'}
           layout={layout}
           onLayoutChange={setLayout}
-          layoutOptions={REGISTRY_LAYOUT_OPTIONS}
+          layoutOptions={layoutOptions}
           nsfwFilter={nsfwFilterOn}
           onNsfwChange={toggleNSFWFilter}
-          // Unknown (not "0 of 0") until the list and its counts are in.
-          shown={listLoading ? undefined : visibleItems?.length}
-          total={
-            listLoading
-              ? undefined
-              : searching && !wholeListSearch
-                ? pageItemCount
-                : totalIsFloor
-                  ? Math.max(itemCount ?? 0, pageReach)
-                  : itemCount
-          }
-          totalCapped={
-            // A short page past the cap ends the list: that total is exact.
-            totalIsFloor &&
-            pageItemCount === ITEMS_PER_PAGE &&
-            !(searching && !wholeListSearch)
-          }
+          sensitiveHint={`Challenged, rejected and removed ${itemNamePlural} stay covered until you open them.`}
           onExport={chainId && tcrAddress ? onExport : undefined}
           exporting={exporting}
           // The file takes the list's name and columns from its MetaEvidence.
           exportPending={metaEvidence?.address !== tcrAddress}
         />
-      </Toolbar>
+        {stakes && !listLoading && <Stakes>{stakes}</Stakes>}
+      </Views>
 
       <Entries
         aria-label={plural}
@@ -1718,7 +1506,7 @@ const Items = () => {
         {listLoading ? (
           <RegistryListSkeleton layout={layout} />
         ) : entries.length === 0 ? (
-          <RegistryStandardEmpty
+          <RegistryEmpty
             title={emptyView.title}
             line={emptyView.line}
             action={emptyView.action}
@@ -1733,23 +1521,27 @@ const Items = () => {
             itemNamePlural={itemNamePlural}
           />
         )}
-        {searchCapped && (
-          <Footer style={{ ['--i' as string]: 2 }}>
-            <Small $muted as="p" style={{ margin: 0 }}>
+        {searchCapped ? (
+          <Footer>
+            <Small $muted>
               The first {integer.format(SEARCH_LIMIT)} matches. A longer search
               narrows them down.
             </Small>
           </Footer>
-        )}
-        {showPagination && (
-          <Footer style={{ ['--i' as string]: 2 }}>
-            <Pagination
-              total={pagerTotal}
-              current={pageNumber}
-              pageSize={ITEMS_PER_PAGE}
-              onChange={goToPage}
-            />
-          </Footer>
+        ) : (
+          (range || showPagination) && (
+            <Footer>
+              <Small $muted>{range}</Small>
+              {showPagination && (
+                <Pagination
+                  total={pagerTotal}
+                  current={pageNumber}
+                  pageSize={ITEMS_PER_PAGE}
+                  onChange={goToPage}
+                />
+              )}
+            </Footer>
+          )
         )}
       </Entries>
     </Page>

@@ -43,9 +43,10 @@ those is not Kleros Verified.
 ## Useful Routes
 
 - `/` dashboard.
+- `/review` every request that can still be challenged, on every registry; `?entry=:chainId/:registryAddress/:itemID` opens one.
 - `/browse` registries by chain, kind and standing.
 - `/guide` human and agent guide.
-- `/address/:address` public curator/governor profile.
+- `/address/:address` every entry on a Standard list that names the address, then its curator/governor record.
 - `/tcr/:chainId/:registryAddress` registry page.
 - `/tcr/:chainId/:registryAddress/submit` submit an entry.
 - `/tcr/:chainId/:registryAddress/:itemID` item page.

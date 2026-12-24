@@ -23,8 +23,8 @@ import useNativeCurrency from 'hooks/native-currency'
 import { CurateIcon } from 'components/curate/icons'
 import { Explainer } from 'components/curate/explainer'
 import {
-  ChainChip,
-  Chip,
+  ChainLabel,
+  Tag,
   Data,
   EmptyState,
   Label,
@@ -604,7 +604,7 @@ const FactoryPage = () => {
           <Row $gap={10} $wrap>
             <Label $tone="faint">Launch a list</Label>
             {factoryChainId !== undefined && (
-              <ChainChip chainId={factoryChainId} size="sm" />
+              <ChainLabel chainId={factoryChainId} />
             )}
           </Row>
           <Statement>Create a Standard list</Statement>
@@ -781,7 +781,7 @@ const FactoryPage = () => {
           <FactorySectionHead>
             <h2>
               Your deployments
-              <Chip>{previousDeployments.length}</Chip>
+              <Tag>{previousDeployments.length}</Tag>
             </h2>
             <Small $faint>
               Lists deployed from this browser on {chainName}.

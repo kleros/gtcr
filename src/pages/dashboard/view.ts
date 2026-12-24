@@ -2,6 +2,8 @@ import { NETWORKS_INFO } from 'config/networks'
 import { getNativeCurrency } from 'config/chains'
 import type { StatusTone } from 'components/curate/primitives'
 import { formatAgo } from 'utils/time'
+import type { EntryLine } from 'utils/entry-name'
+import { isListOfLists, succeededListOfLists } from 'config/list-of-lists'
 import { countsAsVerifiedList } from 'components/curate/verified-rule'
 import type {
   DashboardActivity,
@@ -15,7 +17,6 @@ import type {
 /* Pure view helpers for the dashboard: scopes, figures and board mapping. */
 
 export type ChainFilter = 'all' | number
-export type RegistrySort = 'signal' | 'activity' | 'items' | 'recent'
 
 export const SUPPORTED_CHAIN_IDS = Object.values(NETWORKS_INFO).map((info) =>
   Number(info.chainId),
@@ -87,10 +88,9 @@ export const chainWindowsKnown = (
   return rows.length === 0 || rowsPlaced(rows, data.challengePeriods?.[chainId])
 }
 
-/** True when a chain still misses a period or its closing-soon cards. */
+/** True when a chain still misses a period. */
 export const windowsPending = (data: DashboardData, chainId: number): boolean =>
-  (data.unchallengedRows?.[chainId]?.length ?? 0) > 0 &&
-  (!chainWindowsKnown(data, chainId) || !data.closingSoon?.[chainId])
+  !chainWindowsKnown(data, chainId)
 
 /**
  * An indexer amount in the coin's smallest unit: a request's deposit or a
@@ -479,12 +479,13 @@ export const newestVerified = (
         a.title.localeCompare(b.title),
     )
 
+/** What the court did, in a list already headed "rulings". */
 const RULING_LABEL: Record<RulingRow['outcome'], string> = {
-  registered: 'Registered by ruling',
-  rejected: 'Rejected by ruling',
-  removed: 'Removed by ruling',
-  kept: 'Kept by ruling',
-  'no-ruling': 'Court refused to rule',
+  registered: 'Registered',
+  rejected: 'Rejected',
+  removed: 'Removed',
+  kept: 'Kept',
+  'no-ruling': 'Refused to rule',
 }
 
 /**
@@ -503,7 +504,7 @@ export const rulingCard = (
     : `/tcr/${row.chainId}/${row.registry}`,
   registry: card?.registryTitle ?? '',
   registryAddress: row.registry,
-  identifiers: card?.previewProps ?? [],
+  entry: card?.entry,
   chainId: row.chainId,
   actor: card?.actor,
   when: `decided ${formatAgoLong(row.resolvedAt, now)}`,
@@ -535,46 +536,43 @@ export const scopedSeries = (
     return sum
   })
 
-const signalScore = (registry: DashboardRegistry): number => {
-  const trust = registry.trustStatus === 'verified' ? 100000 : 0
-  const kind = registry.kind === 'standard' ? 16000 : 7000
-  const recent = registry.lastActivityAt
-    ? Math.min(6000, registry.lastActivityAt / 1000000)
-    : 0
-  return (
-    trust +
-    kind +
-    Math.min(registry.activeCount, 300) * 150 +
-    Math.min(registry.pendingCount, 200) * 80 +
-    Math.min(entryCount(registry), 12000) +
-    recent
-  )
-}
+/**
+ * The requests of a list that can still be challenged, counted as its own
+ * page counts them: open, and not in court. A Stake list has no requests
+ * (its entries can be challenged at any time), so it has none to count.
+ */
+export const openToChallenge = (registry: DashboardRegistry): number =>
+  registry.kind === 'permanent'
+    ? 0
+    : Math.max(0, registry.pendingCount - registry.disputeCount)
 
-/* Stake Curate has no requests: its "submitted" state is not an open request. */
-const openRequests = (registry: DashboardRegistry) =>
-  registry.kind === 'permanent' ? 0 : registry.pendingCount
+/**
+ * The most active lists first: what can be challenged on them, what is in
+ * court, their latest request, then their size.
+ */
+export const byActivity = (
+  a: DashboardRegistry,
+  b: DashboardRegistry,
+): number =>
+  openToChallenge(b) - openToChallenge(a) ||
+  b.disputeCount - a.disputeCount ||
+  (b.lastActivityAt || 0) - (a.lastActivityAt || 0) ||
+  entryCount(b) - entryCount(a)
 
-export const sortRegistries = (
+/**
+ * The most active lists of a scope, without the Kleros lists of lists, now
+ * or before: their entries are lists, and Browse has them under All.
+ */
+export const mostActive = (
   registries: DashboardRegistry[],
-  sort: RegistrySort,
 ): DashboardRegistry[] =>
-  [...registries].sort((a, b) => {
-    if (sort === 'items')
-      return entryCount(b) - entryCount(a) || signalScore(b) - signalScore(a)
-    if (sort === 'recent')
-      return (
-        (b.lastActivityAt || 0) - (a.lastActivityAt || 0) ||
-        signalScore(b) - signalScore(a)
-      )
-    if (sort === 'activity')
-      return (
-        openRequests(b) - openRequests(a) ||
-        b.disputeCount - a.disputeCount ||
-        signalScore(b) - signalScore(a)
-      )
-    return signalScore(b) - signalScore(a)
-  })
+  registries
+    .filter(
+      ({ chainId, address }) =>
+        !isListOfLists(chainId, address) &&
+        !succeededListOfLists(chainId, address),
+    )
+    .sort(byActivity)
 
 /** One row of the Happening now board. */
 export interface DashboardCard {
@@ -585,7 +583,8 @@ export interface DashboardCard {
   registry: string
   /** List address (lowercase), to tell lists apart. */
   registryAddress: string
-  identifiers: { label: string; value: string }[]
+  /** What names the entry; absent while its fields are not read. */
+  entry?: EntryLine
   chainId: number
   actor?: string
   /**
@@ -664,7 +663,7 @@ const toCard = (
   href: activity.href,
   registry: activity.registryTitle,
   registryAddress: activity.registryAddress,
-  identifiers: activity.previewProps ?? [],
+  entry: activity.entry,
   chainId: activity.chainId,
   actor: activity.actor,
   parties: [activity.actor, activity.secondaryActor].filter(
@@ -689,19 +688,23 @@ const toCard = (
         : 'window',
 })
 
-/** A list that holds open requests, with how many. */
+/** A list that holds open requests: how many, and the deposits behind them. */
 export interface OpenList {
   chainId: number
   registry: string
   count: number
+  deposits: bigint
 }
 
 /**
  * The board, all in the page's chain scope:
- *  - open: when every window is known, the requests still inside their
- *    challenge window, closing soonest first, as far as the loaded cards
- *    keep that order exact; otherwise the newest unchallenged requests,
- *    with no claim about their window.
+ *  - open: the newest requests nobody has challenged, inside their challenge
+ *    window when every window is known, else with no claim about it. Newest
+ *    first, because that is where the mistakes are: of a year's 232
+ *    challenges on Gnosis (to 24 Dec 2026) half came within 3.3 hours of the
+ *    request and 78% within a day, so what closes soonest is what everybody
+ *    has already looked at.
+ *  - nextClose: when the first of all open windows closes.
  *  - openLists: every list holding those requests, most first (the whole
  *    count, not only the loaded cards).
  *  - live: every dispute open right now.
@@ -728,67 +731,43 @@ export const buildBoard = (
     chainWindowsKnown(data, chainId),
   )
 
-  let open: DashboardCard[]
-  if (windowsKnown) {
-    const placed = chains.map((chainId) => {
-      const periods = data.challengePeriods?.[chainId] ?? {}
-      const soon = data.closingSoon?.[chainId]
-      const cards = (
-        soon ?? data.unchallenged.filter((a) => a.chainId === chainId)
-      )
-        .filter(unique())
-        .map((activity) => {
-          const period = periods[activity.registryAddress]
-          return {
-            activity,
-            start: activity.timestamp,
-            end: period >= 0 ? activity.timestamp + period : -1,
-          }
-        })
-        .filter(({ start, end }) => start > 0 && now <= end)
-      const total = openWindows(
-        data.unchallengedRows?.[chainId] ?? [],
-        periods,
-        now,
-      ).length
-      // Past the last loaded card a chain may close others first: rows
-      // from other chains stop there, so the order shown stays exact.
-      const bound =
-        soon && total > cards.length && cards.length > 0
-          ? Math.max(...cards.map(({ end }) => end))
-          : Infinity
-      return { cards, bound }
+  // The load's cards are each chain's newest: merged, they stay in order.
+  const open = data.unchallenged
+    .filter(inScope)
+    .filter(unique())
+    .flatMap((activity) => {
+      if (!windowsKnown) return [toCard(activity, now, verb(activity), '')]
+      const period =
+        data.challengePeriods?.[activity.chainId]?.[activity.registryAddress]
+      const start = activity.timestamp
+      if (!(period !== undefined && period >= 0 && start > 0)) return []
+      const end = start + period
+      return now <= end
+        ? [toCard(activity, now, verb(activity), '', { start, end })]
+        : []
     })
-    const cutoff = Math.min(...placed.map(({ bound }) => bound))
-    open = placed
-      .flatMap(({ cards }) => cards)
-      .filter(({ end }) => end <= cutoff)
-      .sort((a, b) => a.end - b.end)
-      .map(({ activity, start, end }) =>
-        toCard(activity, now, verb(activity), '', { start, end }),
-      )
-  } else
-    open = data.unchallenged
-      .filter(inScope)
-      .filter(unique())
-      .map((activity) => toCard(activity, now, verb(activity), ''))
+    .sort((a, b) => b.at - a.at)
 
   const byList = new Map<string, OpenList>()
+  let nextClose: number | undefined
   for (const chainId of chains) {
     const rows = data.unchallengedRows?.[chainId] ?? []
-    const counted = windowsKnown
-      ? openWindows(rows, data.challengePeriods?.[chainId] ?? {}, now).map(
-          ({ row }) => row,
-        )
-      : rows
+    const inWindow = windowsKnown
+      ? openWindows(rows, data.challengePeriods?.[chainId] ?? {}, now)
+      : undefined
+    if (inWindow?.length)
+      nextClose = Math.min(nextClose ?? Infinity, inWindow[0].closes)
+    const counted = inWindow?.map(({ row }) => row) ?? rows
     for (const row of counted) {
       const key = `${chainId}:${row.registry}`
       const list = byList.get(key) ?? {
         chainId,
         registry: row.registry,
         count: 0,
+        deposits: 0n,
       }
       list.count += 1
+      list.deposits += toAmount(row.deposit)
       byList.set(key, list)
     }
   }
@@ -801,7 +780,43 @@ export const buildBoard = (
       ...toCard(activity, now, 'challenged', 'Dispute'),
       detailId: activity.disputeID ? `#${activity.disputeID}` : undefined,
     }))
-  return { open, openLists, windowsKnown, live }
+  return { open, openLists, nextClose, windowsKnown, live }
+}
+
+/** Open requests that say the same thing about several contracts. */
+export interface OpenGroup {
+  /** The newest of them: the row's own card. */
+  card: DashboardCard
+  /** How many there are, this one included. */
+  count: number
+}
+
+/**
+ * Rows for the board: a site or a project submitted for five contracts in a
+ * row is one thing to look at, not five rows (27% of a full queue repeats a
+ * name). Only the same name, on the same list, from the same submitter and
+ * for the same kind of request goes together; an entry without a name of
+ * its own (an address is one) never does.
+ */
+export const groupOpen = (cards: DashboardCard[]): OpenGroup[] => {
+  const groups = new Map<string, OpenGroup>()
+  for (const card of cards) {
+    const name = card.entry?.name
+    const key =
+      name && !name.address
+        ? [
+            card.chainId,
+            card.registryAddress,
+            card.request,
+            card.actor,
+            name.text.toLowerCase(),
+          ].join('|')
+        : card.id
+    const group = groups.get(key)
+    if (group) group.count += 1
+    else groups.set(key, { card, count: 1 })
+  }
+  return [...groups.values()]
 }
 
 /* ---------- The chart's long ranges (round 7) ---------- */
@@ -826,14 +841,6 @@ export const RANGE_OPTIONS: { value: ChartRange; label: string }[] = [
   { value: '1y', label: '1Y' },
   { value: '3y', label: '3Y' },
 ]
-
-/** What each range's chart counts, over its legend. */
-export const RANGE_LEGEND: Record<ChartRange, string> = {
-  '30d': 'Per day · last 30 days',
-  '6m': 'Per week · last 6 months',
-  '1y': 'Per week · last year',
-  '3y': 'Per month · last 3 years',
-}
 
 export const parseRange = (
   value: string | null,

@@ -1,18 +1,16 @@
 import { useCallback, useState } from 'react'
 
-export type ListLayout = 'table' | 'cards' | 'rows'
+export type ListLayout = 'table' | 'cards'
 
 const PREFIX = 'curatevision-layout:'
 
 const isLayout = (value: unknown): value is ListLayout =>
-  value === 'table' || value === 'cards' || value === 'rows'
+  value === 'table' || value === 'cards'
 
 /**
- * User-selectable list layout, remembered per list key in localStorage. The
- * hook knows all three (table, cards, rows); each page offers its own pair
- * and narrows a stored value it dropped: the registry pages table and cards
- * (components/curate/registry-shared-layout.ts), Browse and the address page
- * cards and rows (pages/browse/layout.ts, pages/address/view.ts).
+ * A list's layout as the visitor last chose it, kept per key in this
+ * browser. Anything else found there (the rows layout the pages once
+ * offered) reads as the fallback.
  */
 const useStoredLayout = (key: string, fallback: ListLayout = 'table') => {
   const [layout, setLayoutState] = useState<ListLayout>(() => {
@@ -41,11 +39,10 @@ const useStoredLayout = (key: string, fallback: ListLayout = 'table') => {
 export const LAYOUT_OPTIONS: {
   value: ListLayout
   label: string
-  icon: 'list' | 'grid' | 'menu'
+  icon: 'list' | 'grid'
 }[] = [
   { value: 'table', label: 'Table', icon: 'list' },
   { value: 'cards', label: 'Cards', icon: 'grid' },
-  { value: 'rows', label: 'Rows', icon: 'menu' },
 ]
 
 export default useStoredLayout

@@ -9,23 +9,23 @@ const VOTES: LaneRun[] = [
 ]
 
 /**
- * What the bar paints: the innermost pieces, a run's lit units and the
- * head's light. The boxes around them only place and clip them.
+ * What the bar paints: the innermost pieces, a run's units. The boxes around
+ * them only place and clip them.
  */
 const parts = (bar: Element) =>
   [...bar.querySelectorAll('*')].filter((node) => node.children.length === 0)
 
 describe('LaneBar', () => {
   it('is hidden from assistive technology: the caller says what it shows', () => {
-    const { container } = render(<LaneBar armed runs={VOTES} head />)
+    const { container } = render(<LaneBar armed runs={VOTES} />)
     const bar = container.firstElementChild
     expect(bar).toHaveAttribute('aria-hidden', 'true')
     expect(bar).toHaveTextContent('')
   })
 
-  it('paints nothing, neither a run nor the head, until it is armed', () => {
+  it('paints nothing until it is armed', () => {
     const { container, rerender } = render(
-      <LaneBar armed={false} runs={VOTES} head />,
+      <LaneBar armed={false} runs={VOTES} />,
     )
     const bar = container.firstElementChild as Element
     expect(parts(bar).length).toBeGreaterThan(0)
@@ -36,8 +36,8 @@ describe('LaneBar', () => {
     for (const part of parts(bar)) expect(part).toBeVisible()
   })
 
-  it('draws a stretch still to come dashed, never lit or cut into units', () => {
-    // Whole counts small enough for units: only the lit run is cut.
+  it('draws a stretch still to come dashed, never cut into units', () => {
+    // Whole counts small enough for units: only the solid run is cut.
     const { container } = render(
       <LaneBar
         armed
@@ -57,27 +57,6 @@ describe('LaneBar', () => {
     expect(needed).toHaveAttribute('data-dashed')
     expect(needed).not.toHaveAttribute('data-units')
     expect(needed.children).toHaveLength(0)
-  })
-
-  it('glows only from lit runs: a bar all still to come has no glow', () => {
-    const glowOf = (runs: LaneRun[]) => {
-      const { container, unmount } = render(<LaneBar armed runs={runs} />)
-      const glow = (container.firstElementChild as HTMLElement).style
-        .getPropertyValue('--glow')
-        .trim()
-      unmount()
-      return glow
-    }
-    const hue = 'var(--viz-2)'
-    expect(glowOf([{ key: 'needed', weight: 1, hue, dashed: true }])).toBe(
-      'transparent',
-    )
-    expect(
-      glowOf([
-        { key: 'raised', weight: 0.3, hue },
-        { key: 'needed', weight: 0.7, hue, dashed: true },
-      ]),
-    ).toBe(hue)
   })
 })
 

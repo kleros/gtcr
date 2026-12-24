@@ -111,9 +111,7 @@ const ItemActionButton = ({
     )
 
   if (statusCode === STATUS_CODE.CHALLENGED)
-    return (
-      <Status tone="contested" label="Challenged" detail="jurors deciding" />
-    )
+    return <Status tone="contested" label="Challenged" detail="in court" />
   if (statusCode === STATUS_CODE.WAITING_ARBITRATOR)
     return (
       <Status
@@ -144,10 +142,14 @@ const ItemActionButton = ({
       aria-disabled={isDisabled}
       title={disabled ? blocker : undefined}
     >
-      {loading
-        ? (loadingLabel ?? 'Waiting for your wallet…')
-        : itemActionLabel(statusCode, itemName)}
-      {!loading && amount ? <span>· {amount}</span> : null}
+      {loading ? (
+        (loadingLabel ?? 'Waiting for your wallet…')
+      ) : (
+        <span>
+          {itemActionLabel(statusCode, itemName)}
+          {amount && ` · ${amount}`}
+        </span>
+      )}
     </Button>
   )
 }

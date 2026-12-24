@@ -1,5 +1,6 @@
 import { gql, type RequestDocument } from 'graphql-request'
 import { parseIpfs } from 'utils/ipfs-parse'
+import { likePattern } from 'utils/like-pattern'
 
 /*
  * A list's entries as a CSV file (the Scout review's export): "Export CSV",
@@ -505,13 +506,6 @@ export const fillMissingFields = async (
 /* ------------------------------------------------------------------ */
 /* The Standard page's search, for the export                          */
 /* ------------------------------------------------------------------ */
-
-/**
- * A term inside an ILIKE pattern, its wildcards taken literally: the list
- * page's search and the export's ask the indexer the same way.
- */
-export const likePattern = (term: string) =>
-  `%${term.replace(/[\\%_]/g, (char) => `\\${char}`)}%`
 
 /**
  * What a Standard export reads for the page's filters and search. A list

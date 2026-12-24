@@ -232,7 +232,6 @@ const Sweep = styled.span<{ $on: boolean; $dimAfter?: number }>`
     height: 7px;
     border-radius: var(--radius-pill);
     background: var(--color-text);
-    box-shadow: 0 0 10px color-mix(in srgb, var(--color-text) 60%, transparent);
   }
 
   @media (prefers-reduced-motion: reduce) {

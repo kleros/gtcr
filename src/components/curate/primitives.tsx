@@ -6,21 +6,22 @@ import { CurateIcon, type CurateIconName } from './icons'
 import ChainLogo from 'components/chain-logo'
 import { NETWORKS_INFO } from 'config/networks'
 import {
-  ctaButton,
-  ctaButtonLit,
   edgeTransition,
-  glassPopover,
-  litThumb,
+  popover,
+  litRim,
+  primaryButton,
+  primaryButtonHover,
   quietButton,
   quietButtonHover,
+  raisedThumb,
   recessTrack,
   slidingThumbMotion,
 } from 'components/ui/kit-styles'
 
 /*
- * CurateVision primitives, built from DESIGN.md. Every page composes these:
+ * Curate's primitives, built from DESIGN.md. Every page composes these:
  * layout (Page, Section, Surface), type (Statement, Heading, Label, Data, Figure),
- * controls (Button, Chip, Segmented), status (StatusDot, Status), tables and
+ * controls (Button, ChipButton, Segmented), status (StatusDot, Status), tables and
  * empty/skeleton states. Colors come only from the token roles in global-styles.
  */
 
@@ -87,7 +88,7 @@ export const Surface = styled.div<{
   $padding?: 'none' | 'compact' | 'standard'
   $interactive?: boolean
   $raised?: boolean
-  /** One panel per page may carry the iridescent rim (YMax's chart frame). */
+  /** The page's main panel wears the lit rim: one per page. */
   $featured?: boolean
 }>`
   position: relative;
@@ -106,51 +107,7 @@ export const Surface = styled.div<{
     box-shadow var(--motion),
     transform var(--motion);
 
-  ${({ $featured }) =>
-    $featured &&
-    css`
-      border-color: transparent;
-      background:
-        linear-gradient(var(--color-surface), var(--color-surface)) padding-box,
-        linear-gradient(
-            120deg,
-            var(--aurora-b),
-            color-mix(in srgb, var(--color-warning) 70%, transparent) 38%,
-            var(--aurora-c) 68%,
-            var(--aurora-a)
-          )
-          border-box;
-      border-width: 1.5px;
-
-      &::after {
-        content: '';
-        position: absolute;
-        inset: -1.5px;
-        padding: 1.5px;
-        border-radius: inherit;
-        background: conic-gradient(
-          from var(--cv-comet),
-          transparent 0deg 290deg,
-          color-mix(in srgb, var(--color-primary) 80%, transparent) 340deg,
-          var(--sweep-head) 354deg,
-          transparent 360deg
-        );
-        -webkit-mask:
-          linear-gradient(#000 0 0) content-box,
-          linear-gradient(#000 0 0);
-        -webkit-mask-composite: xor;
-        mask-composite: exclude;
-        pointer-events: none;
-        opacity: 0;
-        animation: cv-comet 2800ms cubic-bezier(0.45, 0, 0.2, 1) 500ms 1 both;
-      }
-
-      @media (prefers-reduced-motion: reduce) {
-        &::after {
-          display: none;
-        }
-      }
-    `}
+  ${({ $featured }) => $featured && litRim}
 
   ${({ $interactive }) =>
     $interactive &&
@@ -259,7 +216,7 @@ export const Small = styled.span<{ $muted?: boolean; $faint?: boolean }>`
   line-height: var(--lh-small);
 `
 
-/** Small uppercase label (eyebrows, column headers): sans, tracked, quiet. */
+/** A figure's or a group's name: small, quiet, in sentence case. */
 export const Label = styled.span<{
   $tone?: 'muted' | 'faint' | 'text' | 'primary'
 }>`
@@ -276,8 +233,6 @@ export const Label = styled.span<{
   font-size: var(--fs-label);
   line-height: var(--lh-label);
   font-weight: 500;
-  letter-spacing: var(--tracking-label);
-  text-transform: uppercase;
 `
 
 /**
@@ -333,11 +288,9 @@ export const VisuallyHidden = styled.span`
 /* ---------- Controls ---------- */
 
 /*
- * The control language (round 2, "Lit edge"; DESIGN.md, Surfaces and
- * controls). Primary is a dark glass pill with a luminous 1px edge that
- * sweeps round and glows on hover and focus; secondary is a quiet ghost with
- * a hairline; ghost is text that fills on hover; danger is a soft red tint.
- * No flat blue fill anywhere. Every button is a pill.
+ * The control language (DESIGN.md, Surfaces and controls). Primary is the
+ * accent with a lit edge, one per view; secondary is a hairline; ghost is text that
+ * fills on hover; danger is a soft red tint. Every button is a pill.
  */
 export type ButtonVariant = 'primary' | 'secondary' | 'ghost' | 'danger'
 
@@ -369,10 +322,10 @@ const buttonStyles = css<{
   transition:
     background-color var(--motion),
     border-color var(--motion),
-    box-shadow 260ms var(--ease-out),
+    box-shadow var(--motion),
     color var(--motion),
-    transform 260ms var(--ease-spring),
-    ${edgeTransition};
+    ${edgeTransition},
+    transform 260ms var(--ease-spring);
 
   @media (prefers-reduced-motion: no-preference) {
     &:active:not(:disabled):not([aria-disabled='true']) {
@@ -426,15 +379,14 @@ const buttonStyles = css<{
               }
             `
           : css`
-              ${ctaButton}
+              ${primaryButton}
 
-              &:hover:not(:disabled):not([aria-disabled='true']),
-              &:focus-visible:not(:disabled) {
-                ${ctaButtonLit}
+              &:hover:not(:disabled):not([aria-disabled='true']) {
+                ${primaryButtonHover}
               }
             `}
 
-  /* Disabled keeps its label legible: muted text on the raised fill, no glow. */
+  /* Disabled keeps its label legible: muted text on the raised fill. */
   &&:disabled,
   &&[aria-disabled='true'] {
     cursor: not-allowed;
@@ -442,12 +394,7 @@ const buttonStyles = css<{
     border-color: var(--glass-border);
     color: var(--color-muted);
     box-shadow: none;
-    filter: none;
     transform: none;
-
-    &::before {
-      content: none;
-    }
   }
 `
 
@@ -499,54 +446,59 @@ export const IconButton = styled.button<{ $active?: boolean }>`
   }
 `
 
-/*
- * 24px pill chip, sans label. A selected chip speaks the selector language,
- * never a blue tint: it sits on the raised glass thumb of a chosen segment
- * (litThumb) with its lamp, the 2px line of light under the label, and the
- * label in full text (10:1 or more in every theme). The conic lit edge is
- * kept for primary actions and the Kleros Verified pill, so a selected chip
- * never reads as that badge of approval.
+/**
+ * A word that sets one thing apart from others like it ("Submitter",
+ * "Challenger"): flat and square, since an outline or a pill means that a
+ * thing can be pressed.
  */
-const selectedChip = css`
-  position: relative;
-  border-color: transparent;
-  color: var(--color-text);
-  ${litThumb}
-`
-
-const chipStyles = css<{ $selected?: boolean }>`
+export const Tag = styled.span`
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  height: 24px;
-  padding: 0 10px;
-  border: 1px solid var(--glass-border);
-  border-radius: var(--radius-pill);
-  background: var(--glass);
+  height: 20px;
+  padding: 0 7px;
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--color-text) 8%, transparent);
   color: var(--color-muted);
-  font-family: var(--font-label);
-  font-size: 11px;
-  line-height: var(--lh-label);
+  font-family: var(--font-sans);
+  font-size: 12px;
+  line-height: 16px;
   font-weight: 500;
-  letter-spacing: 0.02em;
   white-space: nowrap;
-
-  ${({ $selected }) => $selected && selectedChip}
 `
 
-export const Chip = styled.span<{ $selected?: boolean }>`
-  ${chipStyles}
-`
-
-/** A chip that toggles; `$selected` lights it and reads as aria-pressed. */
+/**
+ * One of a few choices, a pill of its own; `$selected` tints it and reads as
+ * aria-pressed.
+ */
 export const ChipButton = styled.button.attrs<{ $selected?: boolean }>(
   ({ $selected }) => ({
     'aria-pressed': $selected === undefined ? undefined : $selected,
   }),
 )<{ $selected?: boolean }>`
-  ${chipStyles}
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
   height: 28px;
+  padding: 0 11px;
+  border: 1px solid var(--glass-border);
+  border-radius: var(--radius-pill);
+  background: var(--glass);
+  color: var(--color-muted);
+  font-family: var(--font-sans);
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 500;
+  white-space: nowrap;
   cursor: pointer;
+
+  ${({ $selected }) =>
+    $selected &&
+    css`
+      border-color: color-mix(in srgb, var(--color-primary) 55%, transparent);
+      background: var(--color-primary-soft);
+      color: var(--color-text);
+    `}
   transition:
     background var(--motion),
     color var(--motion),
@@ -562,23 +514,30 @@ export const ChipButton = styled.button.attrs<{ $selected?: boolean }>(
   }
 `
 
-export const ChainChip = ({
-  chainId,
-  size = 'md',
-}: {
-  chainId: number
-  size?: 'sm' | 'md'
-}) => {
+const ChainName = styled.span`
+  display: inline-flex;
+  align-items: center;
+  vertical-align: middle;
+  gap: 6px;
+  color: var(--color-muted);
+  font-size: var(--fs-small);
+  line-height: var(--lh-small);
+  font-weight: 400;
+  white-space: nowrap;
+`
+
+/** The network a list is on: its logo and its name. */
+export const ChainLabel = ({ chainId }: { chainId: number }) => {
   const info = NETWORKS_INFO[chainId as keyof typeof NETWORKS_INFO]
   return (
-    <Chip title={info ? `${info.name} (chain ${chainId})` : `Chain ${chainId}`}>
-      <ChainLogo chainId={chainId} size={size === 'sm' ? 12 : 14} />
+    <ChainName title={`Chain ${chainId}`}>
+      <ChainLogo chainId={chainId} size={16} />
       {info?.name ?? `Chain ${chainId}`}
-    </Chip>
+    </ChainName>
   )
 }
 
-/* Each mark's plate is opaque (see chain-logo), so the overlap reads cleanly. */
+/* Logos are opaque discs, so the overlap reads cleanly. */
 const StackWrap = styled.span<{ $size: number }>`
   display: inline-flex;
   flex: 0 0 auto;
@@ -618,8 +577,7 @@ const EDGE_FADE = 28
 const EDGE_PEEK = 44
 
 /*
- * Selectors (round 2): a recessed track with a raised, lit glass thumb.
- * `Segmented` and `Segment` are the static parts (the active segment draws
+ * Selectors: a recessed track with a raised thumb. `Segmented` and `Segment` are the static parts (the active segment draws
  * its own thumb); `SegmentedControl` is the full control, whose thumb slides
  * on a spring, leading edge first.
  */
@@ -742,7 +700,7 @@ export const Segment = styled.button<{
     $active &&
     !$sliding &&
     css`
-      ${litThumb}
+      ${raisedThumb}
     `}
 
   &:hover {
@@ -766,7 +724,7 @@ const SlidingThumb = styled.span`
   bottom: 3px;
   z-index: -1;
   border-radius: var(--radius-pill);
-  ${litThumb}
+  ${raisedThumb}
   ${slidingThumbMotion}
 `
 
@@ -793,8 +751,6 @@ const SegmentTag = styled.span`
   font-size: var(--fs-micro);
   line-height: 14px;
   font-weight: 500;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
 `
 
 /** A CurateIcon by name, or an element; an element with a `size` prop takes this size. */
@@ -828,8 +784,8 @@ export type SegmentOption<T extends string> = {
 const segmentCount = new Intl.NumberFormat('en-US')
 
 /**
- * Segmented control: a radio group in a recessed track whose lit thumb
- * slides between options. Arrows and Home/End move the choice and focus.
+ * Segmented control: a radio group in a recessed track whose thumb slides
+ * between options. Arrows and Home/End move the choice and focus.
  */
 export function SegmentedControl<T extends string>({
   value,
@@ -1021,102 +977,6 @@ export function SegmentedControl<T extends string>({
   )
 }
 
-export type ToggleOption<T extends string> = {
-  value: T
-  label: string
-  /** A CurateIcon name or any element. */
-  icon?: CurateIconName | React.ReactElement
-  /** A count shown after the label (from the same query as the list). */
-  count?: number
-  /** Show the icon only; the label stays the accessible name and tooltip. */
-  hideLabel?: boolean
-}
-
-/**
- * Toggle group: several independent on/off choices in one recessed track,
- * e.g. the registry types (Standard, Stake). Each pressed option sits
- * on its own lit thumb, the same thumb SegmentedControl slides. Buttons with
- * aria-pressed, each its own tab stop; Space or Enter flips one. `value`
- * holds the pressed options and onChange gets them back in option order.
- * For one choice out of several, use SegmentedControl instead.
- *
- *   <ToggleGroup
- *     ariaLabel="List type"
- *     value={kinds}
- *     onChange={setKinds}
- *     options={[
- *       { value: 'standard', label: 'Standard' },
- *       { value: 'stake', label: 'Stake' },
- *     ]}
- *   />
- */
-export function ToggleGroup<T extends string>({
-  value,
-  options,
-  onChange,
-  ariaLabel,
-  size = 'md',
-  className,
-}: {
-  value: T[]
-  options: ToggleOption<T>[]
-  onChange: (value: T[]) => void
-  ariaLabel: string
-  size?: 'sm' | 'md'
-  className?: string
-}) {
-  const track = React.useRef<HTMLDivElement>(null)
-  useEdgeFade(
-    track,
-    options
-      .map((option) =>
-        [option.value, option.label, option.count ?? ''].join('\u001F'),
-      )
-      .join('\u001E'),
-  )
-  return (
-    <Segmented
-      ref={track}
-      role="group"
-      aria-label={ariaLabel}
-      className={className}
-    >
-      {options.map((option) => {
-        const pressed = value.includes(option.value)
-        return (
-          <Segment
-            key={option.value}
-            type="button"
-            aria-pressed={pressed}
-            aria-label={option.hideLabel ? option.label : undefined}
-            title={option.hideLabel ? option.label : undefined}
-            $active={pressed}
-            $size={size}
-            style={option.hideLabel ? { paddingInline: 10 } : undefined}
-            onClick={() =>
-              onChange(
-                options
-                  .filter((other) =>
-                    other.value === option.value
-                      ? !pressed
-                      : value.includes(other.value),
-                  )
-                  .map((other) => other.value),
-              )
-            }
-          >
-            {renderGlyph(option.icon, 15)}
-            {!option.hideLabel && option.label}
-            {option.count !== undefined && (
-              <SegmentCount>{segmentCount.format(option.count)}</SegmentCount>
-            )}
-          </Segment>
-        )
-      })}
-    </Segmented>
-  )
-}
-
 /* ---------- Select menu ---------- */
 
 /*
@@ -1143,7 +1003,7 @@ export function ToggleGroup<T extends string>({
  * CurateIcon name or any element, e.g. a chain logo), a hint line, a tag and
  * a divider above them. `align="end"` opens the panel from the right edge.
  *
- * The panel is glass, portalled to <body> so no overflow clips it, placed
+ * The panel is solid, portalled to <body> so no overflow clips it, placed
  * under the trigger (above when there is no room) and kept there on scroll
  * and resize. A highlight slides to the hovered or keyboard-active row; the
  * chosen row carries a check.
@@ -1303,7 +1163,7 @@ const MenuPanel = styled.div<{ $up?: boolean }>`
   padding: 6px;
   overflow-y: auto;
   overscroll-behavior: contain;
-  ${glassPopover}
+  ${popover}
   transform-origin: ${({ $up }) => ($up ? '50% 100%' : '50% 0')};
   animation: ${({ $up }) => ($up ? menuInUp : menuIn)} 200ms var(--ease-out)
     both;
@@ -1319,8 +1179,6 @@ const MenuHeading = styled.div`
   font-size: var(--fs-label);
   line-height: var(--lh-label);
   font-weight: 500;
-  letter-spacing: var(--tracking-label);
-  text-transform: uppercase;
 `
 
 const MenuList = styled.div`
@@ -1337,7 +1195,6 @@ const MenuHighlight = styled.span`
   z-index: -1;
   border-radius: 10px;
   background: var(--hover-fill);
-  box-shadow: inset 0 1px 0 var(--glass-highlight);
   transition:
     transform 220ms var(--ease-out),
     height 220ms var(--ease-out),
@@ -1922,7 +1779,9 @@ export const SearchField = styled.label`
     box-shadow: 0 0 0 4px var(--color-primary-soft);
   }
 
-  input {
+  /* Twice the class: the global field styles end in !important too, and a
+     type="search" would otherwise draw its own box inside this one. */
+  && input {
     flex: 1;
     min-width: 0;
     border: 0 !important;
@@ -1954,7 +1813,11 @@ export type StatusTone =
   | 'off'
   | 'neutral'
 
-/** 8px dot in a status role color with a soft halo. Never alone: pair it with a label. */
+/**
+ * 8px dot in a status role color. Never alone: pair it with a label. A halo
+ * says that it is still running (open to challenge, in court); what is
+ * settled is a plain dot.
+ */
 export const StatusDot = styled.span<{ $tone: StatusTone }>`
   display: inline-block;
   flex: 0 0 auto;
@@ -1962,8 +1825,13 @@ export const StatusDot = styled.span<{ $tone: StatusTone }>`
   height: 8px;
   border-radius: var(--radius-pill);
   background: var(--status-${({ $tone }) => $tone});
-  box-shadow: 0 0 0 3px
-    color-mix(in srgb, var(--status-${({ $tone }) => $tone}) 22%, transparent);
+  ${({ $tone }) =>
+    ($tone === 'window' || $tone === 'contested') &&
+    css`
+      box-shadow:
+        0 0 0 3px color-mix(in srgb, var(--status-${$tone}) 20%, transparent),
+        0 0 10px color-mix(in srgb, var(--status-${$tone}) 45%, transparent);
+    `}
 `
 
 const StatusWrap = styled.span<{ $wrap?: boolean }>`
@@ -1993,20 +1861,23 @@ export const Status = ({
 }) => (
   <StatusWrap className={className} title={title}>
     <StatusDot $tone={tone} aria-hidden />
-    <Data $weight={500}>{label}</Data>
-    {detail && (
-      <Data $muted $weight={400}>
-        · {detail}
-      </Data>
-    )}
+    <span>
+      <Data $weight={500}>{label}</Data>
+      {detail && (
+        <Data $muted $weight={400}>
+          {' '}
+          · {detail}
+        </Data>
+      )}
+    </span>
   </StatusWrap>
 )
 
-/** Progress rail; fill color follows the status tone, with a soft glow. */
+/** Progress rail; the fill's color follows the status tone. */
 export const Rail = styled.div<{ $value: number; $tone?: StatusTone }>`
   position: relative;
   width: 100%;
-  height: 6px;
+  height: 4px;
   border-radius: var(--radius-pill);
   background: var(--color-raised);
   overflow: hidden;
@@ -2019,12 +1890,6 @@ export const Rail = styled.div<{ $value: number; $tone?: StatusTone }>`
       Math.round(Math.min(1, Math.max(0, $value)) * 100)}%;
     border-radius: var(--radius-pill);
     background: var(--status-${({ $tone }) => $tone ?? 'window'});
-    box-shadow: 0 0 12px
-      color-mix(
-        in srgb,
-        var(--status-${({ $tone }) => $tone ?? 'window'}) 60%,
-        transparent
-      );
     transition: width 400ms cubic-bezier(0.2, 0.8, 0.2, 1);
   }
 `
@@ -2058,8 +1923,6 @@ export const Table = styled.table`
     font-size: var(--fs-label);
     line-height: var(--lh-label);
     font-weight: 500;
-    letter-spacing: var(--tracking-label);
-    text-transform: uppercase;
     text-align: left;
     white-space: nowrap;
   }
@@ -2120,7 +1983,11 @@ export const SkeletonBlock = styled.div<{ $height?: string; $width?: string }>`
   width: ${({ $width }) => $width || '100%'};
   min-height: ${({ $height }) => $height || '20px'};
   border-radius: var(--radius-sm);
+  /* A trace of the text's own colour, so a block shows on the page and on a
+     panel alike, in every theme (the first line is for a browser without
+     color-mix()). */
   background: var(--color-raised);
+  background: color-mix(in srgb, var(--color-text) 7%, transparent);
 
   &::after {
     content: '';
@@ -2129,10 +1996,9 @@ export const SkeletonBlock = styled.div<{ $height?: string; $width?: string }>`
     background: linear-gradient(
       90deg,
       transparent,
-      var(--color-surface),
+      color-mix(in srgb, var(--color-text) 5%, transparent),
       transparent
     );
-    opacity: 0.6;
     animation: ${shimmer} 1.4s ease-in-out infinite;
   }
 

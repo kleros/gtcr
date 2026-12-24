@@ -24,7 +24,7 @@ import {
   fileDropEdge,
   useFileDrop,
 } from 'components/file-drop'
-import { edgeTransition, kitTransition } from 'components/ui/kit-styles'
+import { kitTransition } from 'components/ui/kit-styles'
 import KitSelect from 'components/ui/Select'
 import Switch from 'components/ui/Switch'
 import { reveal } from 'components/curate/motion/reveal'
@@ -42,7 +42,7 @@ import {
  * The form controls both list factories (classic and Stake) build their
  * steps from: a labelled field with one line of plain help and the
  * validation message inline, text and amount inputs, a select, a switch, a
- * range slider with a lit fill, the wallet gate (connect, switch chain, sign
+ * range slider, the wallet gate (connect, switch chain, sign
  * in) and the IPFS upload through Atlas. Formik binding goes through
  * `useField`, so the steps keep their `withFormik` wrappers and schemas.
  */
@@ -275,9 +275,6 @@ const thumb = css`
   border: 2px solid var(--color-primary);
   border-radius: var(--radius-pill);
   background: var(--color-surface);
-  box-shadow:
-    0 0 0 4px var(--color-primary-soft),
-    0 0 14px color-mix(in srgb, var(--color-primary) 60%, transparent);
   transition: transform var(--motion);
 `
 
@@ -295,7 +292,6 @@ const RangeControl = styled.input`
     border-radius: var(--radius-pill);
     background: linear-gradient(
       90deg,
-      var(--aurora-b),
       var(--color-primary) var(--fill, 0%),
       var(--color-raised) var(--fill, 0%)
     );
@@ -312,7 +308,7 @@ const RangeControl = styled.input`
   &::-moz-range-progress {
     height: 6px;
     border-radius: var(--radius-pill);
-    background: linear-gradient(90deg, var(--aurora-b), var(--color-primary));
+    background: var(--color-primary);
   }
 
   &::-webkit-slider-thumb {
@@ -340,7 +336,7 @@ const RangeControl = styled.input`
   }
 `
 
-/** Range slider: the filled part of the track lights up to the thumb. */
+/** Range slider: the track fills up to the thumb. */
 export const RangeInput = (
   props: React.InputHTMLAttributes<HTMLInputElement>,
 ) => {
@@ -396,7 +392,6 @@ const UploadRow = styled.div<{
   $over?: boolean
   $refusing?: boolean
 }>`
-  --edge-angle: 210deg;
   position: relative;
   display: grid;
   grid-template-columns: 56px minmax(0, 1fr) auto;
@@ -408,9 +403,7 @@ const UploadRow = styled.div<{
       $empty ? 'var(--color-border-strong)' : 'var(--glass-border)'};
   border-radius: var(--radius);
   background: var(--color-raised);
-  transition:
-    ${kitTransition('border-color', 'background', 'box-shadow')},
-    ${edgeTransition};
+  transition: ${kitTransition('border-color', 'background')};
 
   &:hover {
     border-color: var(--color-border-strong);
@@ -782,7 +775,7 @@ export const SwitchField = ({
         {label}
         {help && <Help>{help}</Help>}
       </SwitchText>
-      {/* The app's lit Switch (a button), named by this label. */}
+      {/* The app's Switch (a button), named by this label. */}
       <Switch
         id={id}
         checked={checked}

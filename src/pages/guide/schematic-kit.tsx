@@ -359,12 +359,9 @@ const useTokens = (
 export const Tokens = ({
   runs,
   armed,
-  glow,
 }: {
   runs: TokenRun[]
   armed: boolean
-  /** The id of the map's TokenGlow gradient. */
-  glow: string
 }) => {
   const routeRefs = useRef(
     runs.map(() => React.createRef<SVGPathElement>()),
@@ -386,25 +383,12 @@ export const Tokens = ({
       ))}
       {runs.map((_, index) => (
         <g key={`token-${index}`} ref={tokenRefs[index]} className="token">
-          <circle r={11} fill={`url(#${glow})`} />
           <circle r={4} style={{ fill: 'var(--color-primary)' }} />
         </g>
       ))}
     </g>
   )
 }
-
-export const TokenGlow = ({ id }: { id: string }) => (
-  <defs>
-    <radialGradient id={id}>
-      <stop offset="0%" style={{ stopColor: 'var(--color-primary)' }} />
-      <stop
-        offset="100%"
-        style={{ stopColor: 'var(--color-primary)', stopOpacity: 0 }}
-      />
-    </radialGradient>
-  </defs>
-)
 
 export type Layout = 'wide' | 'mid' | 'narrow'
 

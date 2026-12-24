@@ -5,7 +5,7 @@ import {
   THEME_MODES,
 } from 'contexts/theme-context'
 import type { CurateIconName } from 'components/curate/icons'
-import { SelectMenu } from 'components/curate/primitives'
+import { SegmentedControl, SelectMenu } from 'components/curate/primitives'
 
 /*
  * Icosahedron, seen down a three-fold axis: the hexagon outline, the front
@@ -92,6 +92,27 @@ const ThemeMenu = () => {
         label: option.label,
         hint: option.hint,
         icon: MODE_ICON[option.value],
+      }))}
+    />
+  )
+}
+
+/** The same choice as a row of icons, for the phone's menu. */
+export const ThemeSwitch = () => {
+  const themeContext = useContext(ThemeContext)
+  if (!themeContext) return null
+  const { mode, setMode } = themeContext
+
+  return (
+    <SegmentedControl<ThemeMode>
+      ariaLabel="Theme"
+      value={mode}
+      onChange={setMode}
+      options={THEME_MODES.map((option) => ({
+        value: option.value,
+        label: option.label,
+        icon: MODE_ICON[option.value],
+        hideLabel: true,
       }))}
     />
   )

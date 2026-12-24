@@ -12,7 +12,8 @@ export type Reference = {
   deprecated?: boolean
   namespaceId: string
   name: string
-  label: string
+  /** Other names people look it up by: its ticker, its old name. */
+  aka?: string
   explorer: string // must respect BIP-0122
 }
 
@@ -52,48 +53,57 @@ export const namespaces: Namespace[] = [
   },
 ]
 
+/** A network's CAIP-2 id: "eip155:8453". */
+export const networkIdOf = (reference: Reference): string =>
+  `${reference.namespaceId}:${reference.id}`
+
+/**
+ * A network's name as people say it, for a row with little room: "Ethereum",
+ * "Avalanche". A test network keeps its whole name ("Ethereum Sepolia").
+ */
+export const shortNetworkName = (name: string): string =>
+  name.replace(/\s+(Mainnet|C-Chain)$/i, '')
+
 // https://github.com/ethereum-lists/chains
 export const references: Reference[] = [
   {
     id: '1',
     namespaceId: 'eip155',
     name: 'Ethereum Mainnet',
-    label: 'ETH',
     explorer: 'etherscan.io',
   },
   {
     id: '11155111',
     namespaceId: 'eip155',
     name: 'Ethereum Sepolia',
-    label: 'SEP',
     explorer: 'sepolia.etherscan.io',
   },
   {
     id: '56',
     namespaceId: 'eip155',
-    name: 'Binance Smart Chain',
-    label: 'BNB',
+    name: 'BNB Smart Chain',
+    aka: 'BSC Binance',
     explorer: 'bscscan.com',
   },
   {
     id: '100',
     namespaceId: 'eip155',
-    name: 'Gnosis Chain',
-    label: 'GNO',
+    name: 'Gnosis',
+    aka: 'xDAI GNO',
     explorer: new URL(gnosis.blockExplorers.default.url).host,
   },
   {
     id: '137',
     namespaceId: 'eip155',
     name: 'Polygon',
-    label: 'MATIC',
+    aka: 'POL MATIC',
     explorer: 'polygonscan.com',
   },
   {
     id: '000000000019d6689c085ae165831e93',
     namespaceId: 'bip122',
     name: 'Bitcoin',
-    label: 'BTC',
+    aka: 'BTC',
     explorer: 'mempool.space',
   },
   {
@@ -101,217 +111,198 @@ export const references: Reference[] = [
     id: '4sGjMW1sUnHzSxGspuhpqLDx6wiyjNtZ',
     namespaceId: 'solana',
     name: 'Solana',
-    label: 'SOL',
     explorer: 'solscan.io',
   },
   {
     id: '5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp',
     namespaceId: 'solana',
     name: 'Solana',
-    label: 'SOL',
     explorer: 'solscan.io',
   },
   {
     id: '8453',
     namespaceId: 'eip155',
     name: 'Base Mainnet',
-    label: 'Base',
     explorer: 'basescan.org',
   },
   {
     id: '42161',
     namespaceId: 'eip155',
     name: 'Arbitrum One',
-    label: 'ARB',
     explorer: 'arbiscan.io',
   },
   {
     id: '1284',
     namespaceId: 'eip155',
     name: 'Moonbeam',
-    label: 'GLMR',
+    aka: 'GLMR',
     explorer: 'moonscan.io',
   },
   {
     id: '59144',
     namespaceId: 'eip155',
     name: 'Linea',
-    label: 'Linea',
     explorer: 'lineascan.build',
   },
   {
     id: '10',
     namespaceId: 'eip155',
     name: 'Optimism',
-    label: 'OP',
+    aka: 'OP Mainnet',
     explorer: 'optimistic.etherscan.io',
   },
   {
     id: '4326',
     namespaceId: 'eip155',
     name: 'MegaETH',
-    label: 'MEGA',
     explorer: 'megaeth.blockscout.com',
   },
   {
     id: '369',
     namespaceId: 'eip155',
     name: 'PulseChain',
-    label: 'PLS',
+    aka: 'PLS',
     explorer: 'otter.pulsechain.com',
   },
   {
     id: '250',
     namespaceId: 'eip155',
     name: 'Fantom Opera',
-    label: 'FTM',
+    aka: 'FTM',
     explorer: 'explorer.fantom.network',
   },
   {
     id: '1285',
     namespaceId: 'eip155',
     name: 'Moonriver',
-    label: 'MOVR',
+    aka: 'MOVR',
     explorer: 'moonriver.moonscan.io',
   },
   {
     id: '43114',
     namespaceId: 'eip155',
     name: 'Avalanche C-Chain',
-    label: 'AVAX',
+    aka: 'AVAX',
     explorer: 'snowtrace.io',
   },
   {
     id: '25',
     namespaceId: 'eip155',
     name: 'Cronos Mainnet',
-    label: 'CRO',
     explorer: 'cronoscan.com',
   },
   {
     id: '199',
     namespaceId: 'eip155',
     name: 'BitTorrent Chain Mainnet',
-    label: 'BTT',
+    aka: 'BTT',
     explorer: 'bttcscan.com',
   },
   {
     id: '1101',
     namespaceId: 'eip155',
     name: 'Polygon zkEVM',
-    label: 'zkEVM',
     explorer: 'zkevm.polygonscan.com',
   },
   {
     id: '1111',
     namespaceId: 'eip155',
     name: 'WEMIX3.0 Mainnet',
-    label: 'WEMIX',
     explorer: 'wemixscan.com',
   },
   {
     id: '534352',
     namespaceId: 'eip155',
     name: 'Scroll',
-    label: 'Scroll',
     explorer: 'scrollscan.dev',
   },
   {
     id: '42220',
     namespaceId: 'eip155',
     name: 'Celo',
-    label: 'CELO',
     explorer: 'celoscan.io',
   },
   {
     id: '324',
     namespaceId: 'eip155',
     name: 'zkSync Mainnet',
-    label: 'zkSync',
     explorer: 'zksync.blockscout.com',
   },
   {
     id: '146',
     namespaceId: 'eip155',
     name: 'Sonic',
-    label: 'SONIC',
     explorer: 'sonicscan.org',
   },
   {
     id: '81457',
     namespaceId: 'eip155',
     name: 'Blast',
-    label: 'BLAST',
     explorer: 'blastscan.io',
   },
   {
     id: '9745',
     namespaceId: 'eip155',
     name: 'Plasma',
-    label: 'XPL',
+    aka: 'XPL',
     explorer: 'explorer.plasma.to',
   },
   {
     id: '999',
     namespaceId: 'eip155',
     name: 'Hyperliquid',
-    label: 'HYPE',
+    aka: 'HYPE HyperEVM',
     explorer: 'hyperevmscan.io',
   },
   {
     id: '747474',
     namespaceId: 'eip155',
     name: 'Katana',
-    label: 'ETH',
     explorer: 'katanascan.com',
   },
   {
     id: '130',
     namespaceId: 'eip155',
     name: 'Unichain',
-    label: 'ETH',
     explorer: 'unichain.blockscout.com',
   },
   {
     id: '80094',
     namespaceId: 'eip155',
     name: 'Berachain',
-    label: 'BERA',
     explorer: 'berascan.com',
   },
   {
     id: '480',
     namespaceId: 'eip155',
     name: 'World Chain',
-    label: 'ETH',
+    aka: 'WLD Worldcoin',
     explorer: 'worldscan.org',
   },
   {
     id: '4663',
     namespaceId: 'eip155',
     name: 'Robinhood Chain',
-    label: 'Robinhood',
     explorer: 'robinhoodchain.blockscout.com',
   },
   {
     id: '5042',
     namespaceId: 'eip155',
     name: 'Arc Mainnet',
-    label: 'Arc',
     explorer: 'arc.etherscan.io',
   },
   {
     id: '-239',
     namespaceId: 'tvm',
     name: 'TON',
-    label: 'TON',
+    aka: 'Toncoin',
     explorer: 'tonscan.org',
   },
   {
     id: '1',
     namespaceId: 'stacks',
     name: 'Stacks',
-    label: 'STX',
+    aka: 'STX',
     explorer: 'explorer.hiro.so',
   },
 ]
@@ -369,7 +360,53 @@ export const parseRichAddress = (crude: string): RichAddress | null => {
   return { reference, crude, address, link, passedTest }
 }
 
-export default {
-  namespacesMap,
-  referencesMap,
+/**
+ * The address in a block explorer's link, on the explorer's own network:
+ * "https://basescan.org/token/0x…" reads "eip155:8453:0x…". Nothing for a
+ * link to another site, or to a page that is not an address's.
+ */
+export const richAddressFromLink = (text: string): string | undefined => {
+  let url: URL
+  try {
+    url = new URL(text.trim())
+  } catch {
+    return undefined
+  }
+  const host = url.host.replace(/^www\./, '')
+  const reference = references.find(
+    ({ deprecated, explorer }) => !deprecated && explorer === host,
+  )
+  if (!reference) return undefined
+  const { test } = namespacesMap[reference.namespaceId]
+  const address = url.pathname.split('/').find((part) => test(part))
+  return address
+    ? `${reference.namespaceId}:${reference.id}:${address}`
+    : undefined
+}
+
+/** The network of a CAIP-2 id, if this app knows it. */
+export const referenceOf = (network: string): Reference | undefined => {
+  const [namespaceId, id] = network.split(':')
+  return hasOwn(referencesMap, namespaceId) &&
+    hasOwn(referencesMap[namespaceId], id)
+    ? referencesMap[namespaceId][id]
+    : undefined
+}
+
+const CHAIN_ID_LABEL = /\bchain[\s_-]*id\b/i
+
+/**
+ * The network a "chain id" column's number stands for, if this app knows it:
+ * 43114 says Avalanche to few people.
+ */
+export const chainOfId = (
+  label: unknown,
+  value: unknown,
+): Reference | undefined => {
+  if (typeof label !== 'string' || !CHAIN_ID_LABEL.test(label)) return undefined
+  if (typeof value !== 'string' && typeof value !== 'number') return undefined
+  const id = String(value).trim()
+  return /^\d+$/.test(id) && hasOwn(referencesMap.eip155, id)
+    ? referencesMap.eip155[id]
+    : undefined
 }

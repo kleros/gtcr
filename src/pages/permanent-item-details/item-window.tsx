@@ -6,7 +6,7 @@ import useDisputeTimeline from 'hooks/use-dispute-timeline'
 import { STATUS_CODE } from 'utils/permanent-item-status'
 import { formatAbsolute, formatDate } from 'utils/time'
 import { Label } from 'components/curate/primitives'
-import { WindowRing } from 'components/curate/item-standard-window-ring'
+import { WindowMeter } from 'components/curate/window-meter'
 import {
   COURT_PERIOD,
   currentPeriod,
@@ -22,7 +22,7 @@ import {
 
 /*
  * The right side of the Stake item hero: the page's one clock, whichever
- * window is running. The same ring in every state — the submission (or
+ * window is running. The same bar in every state — the submission (or
  * reinclusion) period, the withdrawal period, the appeal period and (since
  * the design review) the court period the case is in, read from the
  * arbitrator — then a calm block for a period with no deadline to show and
@@ -118,7 +118,7 @@ export const StakeWindowPanel = ({
 
   if (statusCode === STATUS_CODE.PENDING)
     return (
-      <WindowRing
+      <WindowMeter
         title={reincluded ? 'Reinclusion period' : 'Submission period'}
         start={includedAt}
         end={acceptedAt}
@@ -138,7 +138,7 @@ export const StakeWindowPanel = ({
 
   if (statusCode === STATUS_CODE.ACCEPTED && facts.isWithdrawing)
     return (
-      <WindowRing
+      <WindowMeter
         title="Withdrawing period"
         start={withdrawingAt}
         end={withdrawReadyAt}
@@ -156,7 +156,7 @@ export const StakeWindowPanel = ({
   if (facts.appealable) {
     if (refusedToRule)
       return (
-        <WindowRing
+        <WindowMeter
           title="Appeal period"
           start={appealStart}
           end={appealEnd}
@@ -174,7 +174,7 @@ export const StakeWindowPanel = ({
     const firstHalf =
       statusCode === STATUS_CODE.CROWDFUNDING && fundedSide !== loserName
     return (
-      <WindowRing
+      <WindowMeter
         title="Appeal period"
         start={appealStart}
         end={appealEnd}
@@ -206,7 +206,7 @@ export const StakeWindowPanel = ({
     // a deadline is the clock; an appeal round's evidence period that can
     // move on now has none, and neither has execution.
     // Past its end the period has not moved on: the court has not drawn
-    // or passed it yet (a court that draws no jurors never does). A ring
+    // or passed it yet (a court that draws no jurors never does). A bar
     // saying "Over" for days would contradict the case panel, so the quiet
     // state below says what the case waits for instead.
     const overdue = current?.end !== undefined && now > current.end
@@ -218,7 +218,7 @@ export const StakeWindowPanel = ({
       dispute.period < COURT_PERIOD.EXECUTION
     )
       return (
-        <WindowRing
+        <WindowMeter
           title={current.measure}
           start={current.start}
           end={current.end}
@@ -241,7 +241,7 @@ export const StakeWindowPanel = ({
     // its half (the ruling stands), or the appeal period is over (the
     // ruling is final and waits to be enforced).
     const state = deciding
-      ? 'Jurors deciding'
+      ? 'The case is open'
       : now < appealEnd
         ? 'Ruling stands'
         : 'Ruling final'

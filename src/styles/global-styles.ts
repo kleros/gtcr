@@ -54,7 +54,7 @@ const GlobalStyle = createGlobalStyle`
     --lh-small: 18px;
     --fs-data: 13px;
     --lh-data: 18px;
-    --fs-label: 11px;
+    --fs-label: 12px;
     --lh-label: 16px;
     --fs-micro: 10px;
     --fs-meta: 12px;
@@ -67,7 +67,6 @@ const GlobalStyle = createGlobalStyle`
     --lh-title-lg: 32px;
     --fs-figure: clamp(28px, 1.6vw + 18px, 40px);
     --lh-figure: 1.05;
-    --tracking-label: 0.06em;
     --font-label: var(--font-sans);
     --tracking-tight: -0.03em;
     --tracking-display: -0.045em;
@@ -87,7 +86,6 @@ const GlobalStyle = createGlobalStyle`
     --page-max-width: 1344px;
     --app-bar-height: 64px;
     --motion: 180ms cubic-bezier(0.2, 0.8, 0.2, 1);
-    --blur: 18px;
     --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
     --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
     --ease-spring: cubic-bezier(0.34, 1.3, 0.64, 1);
@@ -100,7 +98,6 @@ const GlobalStyle = createGlobalStyle`
     --dur-draw: 1400ms;
     --stagger: 70ms;
     --stagger-row: 24ms;
-    --noise: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 .6 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
 
     /* Semantic color roles (from the theme) */
     --color-bg: ${({ theme }) => theme.curateBg};
@@ -136,9 +133,6 @@ const GlobalStyle = createGlobalStyle`
     --shadow-overlay: ${({ theme }) => theme.modalShadow};
     --glass: ${({ theme }) => theme.glass};
     --stage: ${({ theme }) => theme.stage};
-    --aurora-a: ${({ theme }) => theme.auroraA};
-    --aurora-b: ${({ theme }) => theme.auroraB};
-    --aurora-c: ${({ theme }) => theme.auroraC};
     /* Categorical data colours, in fixed order (rings and their legends). */
     --viz-1: ${({ theme }) => theme.viz[0]};
     --viz-2: ${({ theme }) => theme.viz[1]};
@@ -147,22 +141,28 @@ const GlobalStyle = createGlobalStyle`
     --glass-border: ${({ theme }) => theme.glassBorder};
     --glass-highlight: ${({ theme }) => theme.glassHighlight};
 
-    /* Controls (DESIGN.md, Surfaces and controls): the lit edge, the
-       primary glass, recessed tracks with lit thumbs, glass popovers. */
+    /* The drawn marks: the Kleros Verified seal, the curators' medals and a
+       list's generated avatar (DESIGN.md, Marks). Never a control's colour. */
+    --mark-top: ${({ theme }) => theme.markTop};
+    --mark-bottom: ${({ theme }) => theme.markBottom};
+    --mark-ink: ${({ theme }) => theme.markInk};
+    --mark-1: ${({ theme }) => theme.markHues[0]};
+    --mark-2: ${({ theme }) => theme.markHues[1]};
+    --mark-3: ${({ theme }) => theme.markHues[2]};
+
+    /* The light (DESIGN.md, Light). */
     --edge-1: ${({ theme }) => theme.edge[0]};
     --edge-2: ${({ theme }) => theme.edge[1]};
     --edge-3: ${({ theme }) => theme.edge[2]};
-    --edge-width: ${({ theme }) => theme.edgeWidth};
     --cta-top: ${({ theme }) => theme.ctaTop};
     --cta-bottom: ${({ theme }) => theme.ctaBottom};
-    --cta-ink: ${({ theme }) => theme.ctaInk};
-    --cta-glow: ${({ theme }) => theme.ctaGlow};
-    --cta-sheen: ${({ theme }) => theme.ctaSheen};
-    --cta-highlight: ${({ theme }) => theme.ctaHighlight};
-    --sweep-head: ${({ theme }) => theme.sweepHead};
-    --track-on-top: ${({ theme }) => theme.trackOnTop};
-    --track-on-bottom: ${({ theme }) => theme.trackOnBottom};
-    --bead-on: ${({ theme }) => theme.beadOn};
+    --glass-top: ${({ theme }) => theme.glassTop};
+    --glass-bottom: ${({ theme }) => theme.glassBottom};
+    --glass-ink: ${({ theme }) => theme.glassInk};
+    --glow: ${({ theme }) => theme.glow};
+
+    /* Controls (DESIGN.md, Surfaces and controls): recessed tracks with a
+       raised thumb, solid popovers. */
     --recess: ${({ theme }) => theme.recess};
     --recess-shadow: ${({ theme }) => theme.recessShadow};
     --thumb: ${({ theme }) => theme.thumb};
@@ -207,8 +207,9 @@ const GlobalStyle = createGlobalStyle`
 
     color: var(--color-text);
     font-feature-settings: "ss01", "cv11";
-    /* The stage colour; the aurora layers live in bootstrap/app.tsx (Stage). */
-    background: var(--stage);
+    /* The page's colour. The light at its top is drawn in index.html, so
+       that the first paint already has it. */
+    background-color: var(--stage);
 
     @media (max-width: ${BREAKPOINT_LANDSCAPE}px) {
       --horizontal-padding: 16px;
@@ -231,13 +232,6 @@ const GlobalStyle = createGlobalStyle`
 
   body::after {
     content: none;
-  }
-
-  /* Glass popovers need the blur behind them; without it they turn solid. */
-  @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
-    body {
-      --popover: var(--color-surface);
-    }
   }
 
   #root {
@@ -392,43 +386,13 @@ const GlobalStyle = createGlobalStyle`
     }
   }
 
-  /* A single comet of light travels the featured panel's rim on load. */
-  @property --cv-comet {
-    syntax: '<angle>';
-    inherits: false;
-    initial-value: 0deg;
-  }
-
-  @keyframes cv-comet {
-    0% { --cv-comet: 0deg; opacity: 0; }
-    10% { opacity: 1; }
-    85% { opacity: 1; }
-    100% { --cv-comet: 360deg; opacity: 0; }
-  }
-
   /*
-   * The lit edge's angle (primary buttons, switches): registered so it can
-   * turn on hover. The connect button's travelling light uses --cv-sweep.
+   * A lit edge's angle, registered so that it can turn under the pointer.
    */
   @property --edge-angle {
     syntax: '<angle>';
     inherits: false;
     initial-value: 210deg;
-  }
-
-  @property --cv-sweep {
-    syntax: '<angle>';
-    inherits: false;
-    initial-value: 0deg;
-  }
-
-  @keyframes cv-sweep {
-    to { --cv-sweep: 360deg; }
-  }
-
-  /* Looping animations pause while the tab is hidden (set in bootstrap/app.tsx). */
-  [data-paused] * {
-    animation-play-state: paused !important;
   }
 `
 

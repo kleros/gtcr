@@ -1,6 +1,8 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import styled, { keyframes } from 'styled-components'
+import NetworkLogo from 'components/network-logo'
+import { networkIdOf, type Reference } from 'utils/rich-address'
 import { CurateIcon } from './icons'
 import { truncateMiddle } from './primitives'
 
@@ -25,6 +27,11 @@ import { truncateMiddle } from './primitives'
  * where a control that grew on hover pushed the words after it along, and
  * near a row's edge wrapped the next value away from the cursor and back,
  * over and over.
+ *
+ * Where an address is the thing being judged (an entry's own page, Review)
+ * it is shown `whole`: every character, its two controls always in view. A
+ * shortened address only proves its ends, which is what look-alike addresses
+ * are made to match.
  */
 
 const pop = keyframes`
@@ -41,28 +48,11 @@ export const AddressWrap = styled.span`
   vertical-align: middle;
 `
 
-/**
- * A network or chain label shown before the address ("ETH", "Base",
- * "zkSync"), in its authored case: these are names, not eyebrows.
- */
-const Prefix = styled.span`
-  /* In a tight cell the network label gives way before the address does. */
-  flex: 0 1 auto;
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  margin-right: 4px;
-  padding: 0 5px;
-  text-align: center;
-  border: 1px solid var(--glass-border);
-  border-radius: var(--radius-pill);
-  background: var(--glass);
-  color: var(--color-muted);
-  font-family: var(--font-sans);
-  font-size: var(--fs-label);
-  line-height: 18px;
-  font-weight: 500;
+/** The network's logo before the address; its name on hover, and read out. */
+const Network = styled.span`
+  display: inline-flex;
+  flex: 0 0 auto;
+  margin-right: 6px;
 `
 
 const Anchor = styled.a<{ $invalid?: boolean; $fixed?: boolean }>`
@@ -108,7 +98,8 @@ const Anchor = styled.a<{ $invalid?: boolean; $fixed?: boolean }>`
   }
 
   ${AddressWrap}:hover & > svg,
-  ${AddressWrap}:focus-within & > svg {
+  ${AddressWrap}:focus-within & > svg,
+  ${AddressWrap}[data-whole] & > svg {
     width: 12px;
     margin-left: 0;
     opacity: 1;
@@ -116,6 +107,39 @@ const Anchor = styled.a<{ $invalid?: boolean; $fixed?: boolean }>`
   }
 
   /* Touch screens: the address itself is the explorer link; copy stays. */
+
+  ${AddressWrap}[data-whole] & {
+    display: inline;
+    font-size: 13px;
+    line-height: 20px;
+  }
+
+  ${AddressWrap}[data-whole] & > span:first-child {
+    white-space: normal;
+    overflow-wrap: anywhere;
+    word-break: break-all;
+  }
+
+  ${AddressWrap}[data-whole] & > svg {
+    display: inline-block;
+    margin: 0 0 0 5px;
+    vertical-align: -1px;
+    color: var(--color-faint);
+  }
+
+  /* A phone's field is as wide as its 42 characters and the copy beside
+     them: five characters left for a second line are easily missed. The
+     address is the link itself there, as on every touch screen. */
+  @media (max-width: 560px) {
+    ${AddressWrap}[data-whole] & {
+      font-size: clamp(10.25px, calc((100vw - 100px) / 25.4), 13px);
+      letter-spacing: -0.01em;
+    }
+
+    ${AddressWrap}[data-whole] & > svg {
+      display: none;
+    }
+  }
 `
 
 const CopyButton = styled.button`
@@ -142,6 +166,7 @@ const CopyButton = styled.button`
 
   ${AddressWrap}:hover &,
   ${AddressWrap}:focus-within &,
+  ${AddressWrap}[data-whole] &,
   &[data-state='copied'],
   &[data-state='failed'] {
     width: 24px;
@@ -313,9 +338,11 @@ export const ChromeAddress = ({
   address,
   href,
   display,
-  prefix,
+  network,
   invalid = false,
+  whole = false,
   copyValue,
+  copyLabel,
 }: {
   /** The full value: the link title and what the copy button copies. */
   address: string
@@ -323,17 +350,27 @@ export const ChromeAddress = ({
   href?: string
   /** What is shown, usually middle-truncated. Defaults to the address. */
   display?: string
-  prefix?: string
+  /** The network a multichain address is on. */
+  network?: Reference
   invalid?: boolean
+  /** Every character, wrapping where it must, with both controls in view. */
+  whole?: boolean
   copyValue?: string
+  /** What the copy button is called, where the value is no address. */
+  copyLabel?: string
 }) => {
   const shown = display ?? address
   // An already-shortened address is never cut again: a dense table scrolls
   // sideways instead of hiding the tail that tells two addresses apart.
   const fixed = shown.length <= 16
   return (
-    <AddressWrap>
-      {prefix && <Prefix title={prefix}>{prefix}</Prefix>}
+    <AddressWrap data-whole={whole || undefined}>
+      {network && (
+        <Network title={network.name}>
+          <NetworkLogo network={networkIdOf(network)} />
+          <Unseen>{network.name}: </Unseen>
+        </Network>
+      )}
       {href ? (
         <Anchor
           href={href}
@@ -353,7 +390,7 @@ export const ChromeAddress = ({
           <span>{shown}</span>
         </Anchor>
       )}
-      <CopyValue value={copyValue ?? address} />
+      <CopyValue value={copyValue ?? address} label={copyLabel} />
     </AddressWrap>
   )
 }

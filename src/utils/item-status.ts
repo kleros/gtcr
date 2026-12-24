@@ -42,7 +42,14 @@ export const itemToStatusCode = (
   const { status } = item
   const request = item.requests?.[0]
 
-  if (!request) return undefined
+  // A list's relayer adds and removes entries directly: no request, and a
+  // status that is settled the moment it is there.
+  if (!request)
+    return status === CONTRACT_STATUS.REGISTERED
+      ? STATUS_CODE.REGISTERED
+      : status === CONTRACT_STATUS.ABSENT
+        ? STATUS_CODE.REMOVED
+        : undefined
 
   if (status === CONTRACT_STATUS.ABSENT) {
     // Differentiate between rejected (never made it) and removed (was registered then taken off)

@@ -58,6 +58,8 @@ const Flag = styled.span<{ $on: boolean }>`
 /* Inline, so on a long wrapping URL the arrow follows the last word. */
 const StyledLink = styled.a`
   && {
+    /* Taller to press than to read; the line keeps its height. */
+    padding-block: 3px;
     color: var(--color-primary);
     text-decoration: underline;
     text-decoration-color: transparent;
@@ -272,7 +274,7 @@ const protocolRegex = /:\/\//
  * browser will really open: the text can say one site and lead to another.
  * A middle click asks too; only a plain left click used to.
  */
-const WarnedLink = ({
+export const WarnedLink = ({
   url,
   children,
 }: {
@@ -324,6 +326,10 @@ interface DisplaySelectorProps {
   linkImage?: boolean | null
   allowedFileTypes?: string | null
   truncateLinks?: boolean
+  /** An entry's own page: the address in full, with its network's name. */
+  wholeAddress?: boolean
+  /** A table with room to spare: the address in full, on its one line. */
+  lineAddress?: boolean
   disabled?: boolean
 }
 
@@ -333,6 +339,8 @@ const DisplaySelector = ({
   linkImage = null,
   allowedFileTypes = null,
   truncateLinks = false,
+  wholeAddress = false,
+  lineAddress = false,
   disabled = false,
 }: DisplaySelectorProps) => {
   const value = displayableValue(rawValue) ?? null
@@ -345,13 +353,21 @@ const DisplaySelector = ({
       )
     case ItemTypes.ADDRESS:
       return value ? (
-        <ETHAddress address={String(value)} />
+        <ETHAddress
+          address={String(value)}
+          whole={wholeAddress}
+          line={lineAddress}
+        />
       ) : (
         <Small $faint>No address</Small>
       )
     case ItemTypes.RICH_ADDRESS:
       return value ? (
-        <RichAddress crude={String(value)} />
+        <RichAddress
+          crude={String(value)}
+          whole={wholeAddress}
+          line={lineAddress}
+        />
       ) : (
         <Small $faint>No address</Small>
       )

@@ -5,7 +5,7 @@ import { reveal } from './motion/reveal'
 import { formatAbsolute } from 'utils/time'
 
 /*
- * Vertical timeline for an entry's history. A glowing line joins the
+ * Vertical timeline for an entry's history. A line joins the
  * events; each marker carries its status color with a halo, and the latest
  * event of an open request pulses. Every event shows its absolute UTC time,
  * linked to its transaction.
@@ -38,7 +38,7 @@ const Event = styled.li<{ $tone: StatusTone }>`
     padding-bottom: 0;
   }
 
-  /* The line to the next event: lit at this event, fading toward the next. */
+  /* The line to the next event. */
   &:not(:last-child)::before {
     content: '';
     position: absolute;
@@ -47,12 +47,7 @@ const Event = styled.li<{ $tone: StatusTone }>`
     left: 9px;
     width: 2px;
     border-radius: var(--radius-pill);
-    background: linear-gradient(
-      to bottom,
-      color-mix(in srgb, var(--cv-tone) 70%, transparent),
-      var(--glass-border)
-    );
-    box-shadow: 0 0 10px color-mix(in srgb, var(--cv-tone) 35%, transparent);
+    background: var(--glass-border);
   }
 `
 
@@ -71,9 +66,6 @@ const Marker = styled.span<{ $current?: boolean }>`
     border: 2px solid var(--cv-tone);
     border-radius: var(--radius-pill);
     background: var(--color-surface);
-    box-shadow:
-      0 0 0 4px color-mix(in srgb, var(--cv-tone) 16%, transparent),
-      0 0 14px color-mix(in srgb, var(--cv-tone) 50%, transparent);
   }
 
   ${({ $current }) =>

@@ -627,8 +627,6 @@ const RowLabel = styled.div`
     color: var(--color-faint);
     font-size: var(--fs-label);
     line-height: var(--lh-label);
-    letter-spacing: var(--tracking-label);
-    text-transform: uppercase;
   }
 `
 
@@ -1333,7 +1331,6 @@ const LayerMatrix = () => {
   return (
     <Module
       as="section"
-      $featured
       $padding="none"
       aria-label="Launch paths compared"
       style={{ ['--i' as string]: 3 }}

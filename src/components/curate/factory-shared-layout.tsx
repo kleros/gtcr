@@ -80,9 +80,7 @@ const TxItem = styled.li<{ $status: TxStatus; $last?: boolean }>`
   }
 
   &::after {
-    background: linear-gradient(var(--color-primary), var(--aurora-b));
-    box-shadow: 0 0 10px
-      color-mix(in srgb, var(--color-primary) 60%, transparent);
+    background: var(--color-primary);
     transform-origin: top;
     transform: scaleY(${({ $status }) => ($status === 'done' ? 1 : 0)});
     transition: transform 700ms var(--ease-out);

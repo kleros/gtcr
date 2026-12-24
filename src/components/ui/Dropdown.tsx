@@ -1,10 +1,10 @@
 import React, { useState, useRef, useCallback, useEffect } from 'react'
 import styled, { css } from 'styled-components'
-import { glassPopover } from './kit-styles'
+import { popover } from './kit-styles'
 
 /*
- * Dropdown, v2: the trigger plus a glass panel (the app bar's menus:
- * translucent, blurred, hairline, as SelectMenu's in primitives.tsx). It
+ * Dropdown: the trigger plus a solid panel (the app bar's menus, drawn as
+ * SelectMenu's in primitives.tsx). It
  * fades and rises 4px from the side it opens on, and fades out before it
  * hides. The panel is always the wrapper's last child div, which callers
  * rely on for placement.
@@ -60,7 +60,7 @@ const Overlay = styled.div<{ $visible?: boolean; $placement?: string }>`
   position: absolute;
   z-index: 1050;
   min-width: 160px;
-  ${glassPopover}
+  ${popover}
   opacity: ${({ $visible }) => ($visible ? 1 : 0)};
   visibility: ${({ $visible }) => ($visible ? 'visible' : 'hidden')};
   scale: ${({ $visible }) => ($visible ? 1 : 0.97)};

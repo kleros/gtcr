@@ -13,17 +13,16 @@ import {
   figureData,
   joinClassNames,
   kitTransition,
-  litThumb,
   motionOk,
+  raisedThumb,
   recessTrack,
   slidingThumbMotion,
 } from './kit-styles'
 
 /*
- * Pagination, round 2 ("Lit edge", DESIGN.md): the page numbers sit in a
- * recessed track and the current page on the raised, lit glass thumb that
- * SegmentedControl uses, sliding from page to page with the same stretchy
- * spring; previous and next are round quiet buttons either side. The pager
+ * Pagination (DESIGN.md, Surfaces and controls): the page numbers sit in a
+ * recessed track and the current page on the raised thumb SegmentedControl
+ * uses, sliding from page to page with the same stretchy spring; previous and next are round quiet buttons either side. The pager
  * always stays on one line: under 480px it keeps only the first, current
  * and last pages, with an ellipsis wherever pages are skipped.
  *
@@ -66,7 +65,7 @@ const PageTrack = styled.div`
   ${recessTrack}
 `
 
-/* The lit thumb under the current page; it slides when the page changes. */
+/* The thumb under the current page; it slides when the page changes. */
 const Thumb = styled.span`
   position: absolute;
   top: 3px;
@@ -74,7 +73,7 @@ const Thumb = styled.span`
   z-index: -1;
   border-radius: var(--radius-pill);
   pointer-events: none;
-  ${litThumb}
+  ${raisedThumb}
   ${slidingThumbMotion}
 `
 
@@ -151,7 +150,7 @@ const PageButton = styled.button`
   /* Before the thumb is measured (or if a custom item hides it), the
      current page draws its own. */
   [data-sliding='false'] > &.active {
-    ${litThumb}
+    ${raisedThumb}
   }
 `
 

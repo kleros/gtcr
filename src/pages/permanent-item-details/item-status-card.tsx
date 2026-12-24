@@ -531,7 +531,9 @@ const ItemStatusCard = ({
         itemName={itemName}
         itemID={item.itemID}
         onClick={onAction}
-        type="primary"
+        // Off the list nothing waits for anyone: submitting again stays
+        // possible, in a quiet button.
+        type={offList ? 'secondary' : 'primary'}
         amounts={amounts}
         disabled={Boolean(actionBlocker)}
         blocker={actionBlocker}
@@ -715,19 +717,18 @@ const ItemStatusCard = ({
       </Button>
     ) : null
 
-  const barAction =
-    statusCode === STATUS_CODE.DISPUTED ? (
-      <Button
-        type="button"
-        $variant="primary"
-        $block
-        onClick={scrollToEvidenceComposer}
-      >
-        Add evidence
-      </Button>
-    ) : (
-      actionButton('item-action-button-mobile')
-    )
+  const barAction = offList ? null : statusCode === STATUS_CODE.DISPUTED ? (
+    <Button
+      type="button"
+      $variant="primary"
+      $block
+      onClick={scrollToEvidenceComposer}
+    >
+      Add evidence
+    </Button>
+  ) : (
+    actionButton('item-action-button-mobile')
+  )
 
   return (
     <>
@@ -875,7 +876,12 @@ const ItemStatusCard = ({
 
       {view && (
         <StickyActionBar
-          status={<EntryStatus status={view} now={now} />}
+          status={<EntryStatus status={view} now={now} short />}
+          earn={
+            challengeable && stakeWei > 0n
+              ? tokenText(item.stake, tokenDecimals, tokenSymbol)
+              : undefined
+          }
           action={barAction}
           evidence={statusCode === STATUS_CODE.DISPUTED}
         />

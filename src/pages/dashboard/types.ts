@@ -1,3 +1,5 @@
+import type { EntryLine } from 'utils/entry-name'
+
 export type RegistryKind = 'standard' | 'permanent'
 /**
  * What a ruling was issued on. The two kinds of list the app shows, plus
@@ -31,6 +33,7 @@ export interface DashboardRegistry {
   createdAt?: number
   /** True when createdAt is the list's creation block, false when it is only its first request. */
   createdAtExact?: boolean
+  /** Its latest request, or a Stake list's latest entry or challenge; 0 when it never had one. */
   lastActivityAt?: number
   trustStatus: TrustStatus
   /**
@@ -47,7 +50,8 @@ export interface DashboardActivity {
   registryAddress: string
   registryTitle: string
   itemID?: string
-  previewProps?: { label: string; value: string }[]
+  /** What names the entry, the address it is about and its logo. */
+  entry?: EntryLine
   /**
    * The request's two sides, lowercase. `actor` is who acted: the
    * requester (Standard), the submitter or, on a Stake challenge, the
@@ -199,12 +203,6 @@ export interface DashboardData {
    * read ran out of time; a list is absent when its period did not load.
    */
   challengePeriods: Record<number, Record<string, number>>
-  /**
-   * Per chain, the cards of the requests whose challenge window closes
-   * soonest (still open when the data loaded), closing order. Present only
-   * when every period on the chain loaded and the cards were read.
-   */
-  closingSoon: Record<number, DashboardActivity[]>
   /**
    * The cards (with the entry's identifiers) of the newest rulings per
    * chain, newest first; older ones load on demand (loadRulingCards).

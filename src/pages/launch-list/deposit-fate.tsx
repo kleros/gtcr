@@ -112,7 +112,7 @@ const Lane = styled.div`
 const LaneHead = styled.div`
   display: flex;
   align-items: baseline;
-  gap: 6px;
+  gap: 4px;
   min-height: 16px;
   min-width: 0;
 `
@@ -130,7 +130,7 @@ const Coin = styled.span`
 
   &::before {
     content: '·';
-    margin-right: 6px;
+    margin-right: 4px;
   }
 `
 
@@ -416,12 +416,7 @@ export const DepositFate = ({
           )}
         </LaneHead>
         <BarLane>
-          <LaneBar
-            extent={extent}
-            armed={start !== undefined}
-            delay={base}
-            head
-          />
+          <LaneBar extent={extent} armed={start !== undefined} delay={base} />
           {band > 0 && (
             <Band style={{ width: `${band * 100}%` }} aria-hidden>
               <rect width="100%" height={LANE_BAR} rx={CAP} />

@@ -17,12 +17,17 @@ import { BarIconButton } from './app-bar-controls'
  * dialog that finds lists, entries on every list and an address's profile.
  * The magnifier is the first item inside the navigation pill, never lit
  * (Fortunato, 14 Dec); on phones, where the pill folds into the menu, it
- * stays in the bar beside the logo. The app bar holds one dialog
- * and one shortcut (useSiteSearch) for both buttons. The dialog's code
- * loads the first time it opens.
+ * leads the controls on the right. The dashboard shows it as a field, under
+ * the title (SiteSearchField). The app bar holds one dialog and one shortcut
+ * (useSiteSearch) for all of them. The dialog's code loads the first time it
+ * opens.
  */
 
 const SiteSearchDialog = lazy(() => import('./site-search-dialog'))
+
+/** Asks the app bar to open its search, from any part of a page. */
+const OPEN_EVENT = 'curate:open-search'
+const openSiteSearch = () => window.dispatchEvent(new Event(OPEN_EVENT))
 
 const isMac = () =>
   typeof navigator !== 'undefined' &&
@@ -42,6 +47,11 @@ export const useSiteSearch = () => {
     setLoaded(true)
     setOpen(true)
   }, [])
+
+  useEffect(() => {
+    window.addEventListener(OPEN_EVENT, show)
+    return () => window.removeEventListener(OPEN_EVENT, show)
+  }, [show])
 
   useEffect(() => {
     // ⌘K on a Mac (where Ctrl K deletes to the end of a line in any text
@@ -156,5 +166,88 @@ export const SiteSearchButton = ({
     >
       <CurateIcon name="search" size={place === 'pill' ? 17 : 19} />
     </Button>
+  )
+}
+
+/*
+ * The search as a field in the page. It is a button: what is typed goes into
+ * the dialog, where the results are, so nothing is typed twice.
+ */
+const Field = styled.button`
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  height: 52px;
+  padding: 0 14px 0 16px;
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-well);
+  background: color-mix(in srgb, var(--color-surface) 72%, transparent);
+  color: var(--color-muted);
+  font-size: 15px;
+  line-height: 20px;
+  text-align: left;
+  cursor: text;
+  transition:
+    border-color var(--motion),
+    background var(--motion);
+
+  > svg {
+    flex: 0 0 auto;
+  }
+
+  > span {
+    flex: 1 1 auto;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  &:hover {
+    border-color: color-mix(
+      in srgb,
+      var(--color-primary) 60%,
+      var(--color-border-strong)
+    );
+    background: var(--color-surface);
+  }
+`
+
+/* The shortcut, as a key: only where there is a keyboard. */
+const Keys = styled.kbd`
+  flex: 0 0 auto;
+  padding: 1px 7px;
+  border: 1px solid var(--color-border-strong);
+  border-radius: 6px;
+  color: var(--color-muted);
+  font-family: inherit;
+  font-size: 12px;
+  line-height: 18px;
+
+  @media (hover: none), (max-width: 560px) {
+    display: none;
+  }
+`
+
+export const SiteSearchField = ({
+  placeholder,
+  className,
+}: {
+  placeholder: string
+  className?: string
+}) => {
+  const mac = isMac()
+  return (
+    <Field
+      type="button"
+      className={className}
+      aria-haspopup="dialog"
+      aria-keyshortcuts={mac ? 'Meta+K' : 'Control+K'}
+      onClick={openSiteSearch}
+    >
+      <CurateIcon name="search" size={18} />
+      <span>{placeholder}</span>
+      <Keys aria-hidden>{mac ? '⌘K' : 'Ctrl K'}</Keys>
+    </Field>
   )
 }

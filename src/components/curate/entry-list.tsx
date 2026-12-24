@@ -10,13 +10,22 @@ import { inkPlate, PlatedImg } from 'components/curate/logo-ink'
 import { Link, useNavigate } from 'react-router-dom'
 import { ItemTypes } from '@kleros/gtcr-encoder'
 import { displayableValue } from 'utils/display-value'
+import {
+  describeEntry,
+  isProofLabel,
+  linkText,
+  type EntryLine,
+  type EntryProp,
+} from 'utils/entry-name'
+import { chainOfId, networkIdOf, shortNetworkName } from 'utils/rich-address'
+import { NetworkName } from 'components/network-logo'
+import { useMediaQuery } from 'pages/guide/hooks'
 import DisplaySelector from 'components/display-selector'
 import { parseIpfs } from 'utils/ipfs-parse'
 import { toGatewayUrl } from 'utils/image-guard'
 import { useCheckedImage } from 'hooks/use-checked-image'
 import { ImageNotPreviewedLabel } from 'components/image-not-previewed'
 import { isSafeNavigationUrl } from 'utils/url-validation'
-import { edgeTransition, litEdgeBackground } from 'components/ui/kit-styles'
 import {
   Button,
   EmptyState,
@@ -26,27 +35,35 @@ import {
   StatusDot,
   Surface,
   Table,
+  truncateMiddle,
   VisuallyHidden,
 } from './primitives'
 import { CurateIcon } from './icons'
-import { reveal } from './motion/reveal'
+import { ChromeAddress } from './chrome-address'
+import {
+  columnWidths,
+  isHashText,
+  NAME_LINES,
+  planColumn,
+  statusWidth,
+  type ColumnKind,
+} from './entry-columns'
 import type { V2Field } from './v2'
 import { V2FieldDisplay } from './v2'
-import { EntryStatus, type EntryStatusView } from './entry-status'
-import type { RegistryLayout } from './registry-shared-layout'
+import { EntryStatus, statusDetail, type EntryStatusView } from './entry-status'
+import type { ListLayout } from 'hooks/use-stored-layout'
 import { VerifiedBadge } from './verified-badge'
 
 /*
- * Entries of a registry in the user's chosen layout: a table on its own
- * glass panel (the identifying column, then the status, so the time left is
- * always in view; its heading row sticks under the app bar while the table
- * fits, and once it is too wide the identifying column pins instead while
- * the rest scrolls sideways), or cards with
- * the image field as a cover and the house lit edge on hover. Fields render
- * by type through DisplaySelector; the status is a dot, a label, the time
- * left and, while a window runs, a track of that window with now and the
- * deadline on it. A card is one big link with the field links lifted above
- * it, so nothing nests.
+ * A list's entries, as a table or as cards. The table's identifying column
+ * comes first, then the status, so the time left is always in view; its
+ * heading sticks under the app bar while the table fits, and once it is too
+ * wide the identifying column pins instead while the rest scrolls sideways.
+ * On a phone the table is one row per entry: its name, what it is about, its
+ * status. Cards lead with the entry's picture, for lists read by looking.
+ *
+ * Fields render by type through DisplaySelector. A row or a card is one big
+ * link with the field links lifted above it, so nothing nests.
  */
 
 /** A page elsewhere that a value stands for, opened in a new tab. */
@@ -85,6 +102,11 @@ export interface EntryRow {
    * dashes. The entry still opens, and its page says the same.
    */
   problem?: string
+  /**
+   * One figure a phone's row puts in words ("0.05 sDAI locked"), in place of
+   * the column named, whose bare value would not say what it is there.
+   */
+  note?: { column: string; text: string }
 }
 
 // A column type or a value from an entry's file may be anything: neither is
@@ -99,12 +121,13 @@ const isBareAddress = (field: V2Field) =>
   [ItemTypes.ADDRESS, ItemTypes.RICH_ADDRESS]
     .map(normalizeType)
     .includes(normalizeType(field.type))
-const isNumber = (field: V2Field) =>
-  normalizeType(field.type) === normalizeType(ItemTypes.NUMBER)
 const isPlainText = (field: V2Field) =>
   [ItemTypes.TEXT, ItemTypes.LONG_TEXT, 'text', 'long text']
     .map(normalizeType)
     .includes(normalizeType(field.type) || 'text')
+/** The picture that stands beside an entry's name, where its list has one. */
+const isEntryPicture = (field: V2Field) =>
+  isImage(field) && !isProofLabel(field.label)
 const hasValue = (field: V2Field) => {
   const value = displayableValue(field.value)
   return value !== undefined && value !== null && String(value) !== ''
@@ -149,13 +172,24 @@ const openLabel = (entry: EntryRow, itemName: string, name?: string) =>
       ? `Open ${itemName}: ${name}`
       : `Open ${itemName}`
 
+/** A text column whose values are mostly commit hashes or keys. */
+const holdsHashes = (column: V2Field, entries: EntryRow[]) =>
+  planColumn(
+    column,
+    entries.map((entry) => fieldFor(entry, column).value),
+  ).kind === 'hash'
+
 /**
  * The row/card title: the first plain-text column (a name reads better than
- * an address), else the first column that is not an image.
+ * an address) unless it holds hashes, else the first column that is not an
+ * image.
  */
-const splitColumns = (columns: V2Field[]) => {
+const splitColumns = (columns: V2Field[], entries: EntryRow[]) => {
   const textual = columns.filter((column) => !isImage(column))
-  const title = textual.find(isPlainText) ?? textual[0]
+  const title =
+    textual.find(
+      (column) => isPlainText(column) && !holdsHashes(column, entries),
+    ) ?? textual[0]
   return { title, meta: textual.filter((column) => column !== title) }
 }
 
@@ -238,7 +272,25 @@ const ThumbSlot = styled.span<{ $size?: number }>`
   background: var(--color-surface);
 `
 
-const TypedValue = ({ field }: { field: V2Field }) => {
+/** The entry's own picture, or its empty place; never a hidden entry's. */
+const EntryThumb = ({ entry, size }: { entry: EntryRow; size: number }) => {
+  const image = entry.hidden
+    ? undefined
+    : entry.fields.find((field) => isEntryPicture(field) && hasValue(field))
+  return image ? (
+    <Thumb
+      src={parseIpfs(String(image.value))}
+      alt=""
+      loading="lazy"
+      side={size}
+      $size={size}
+    />
+  ) : (
+    <ThumbSlot $size={size} aria-hidden />
+  )
+}
+
+const TypedValue = ({ field, line }: { field: V2Field; line?: boolean }) => {
   if (isImage(field))
     return (
       <Thumb
@@ -256,6 +308,7 @@ const TypedValue = ({ field }: { field: V2Field }) => {
       allowedFileTypes={field.allowedFileTypes as string}
       truncateLinks
       linkImage
+      lineAddress={line}
     />
   )
 }
@@ -302,12 +355,15 @@ const OutLinkAnchor = styled.a`
 const FieldValue = ({
   field,
   link,
+  line,
 }: {
   field: V2Field
   link?: EntryOutLink
+  /** The cell has room for a whole address. */
+  line?: boolean
 }) => {
   if (!hasValue(field)) return <Small $faint>—</Small>
-  if (!link) return <TypedValue field={field} />
+  if (!link) return <TypedValue field={field} line={line} />
   const name = textOf(field)
   return (
     <WithOutLink>
@@ -325,6 +381,58 @@ const FieldValue = ({
         <CurateIcon name="external" size={12} />
       </OutLinkAnchor>
     </WithOutLink>
+  )
+}
+
+/* A number that names a network, by its name; the number stays beside it. */
+const ChainName = styled.span`
+  > span + span {
+    margin-left: 7px;
+    color: var(--color-faint);
+    font-size: var(--fs-small);
+    font-variant-numeric: tabular-nums;
+  }
+`
+
+/**
+ * A column's value where the column does not name the entry: a chain id by its
+ * network's name, a commit hash by its ends, anything else by its type.
+ */
+const ColumnValue = ({
+  entry,
+  column,
+  label,
+  line,
+}: {
+  entry: EntryRow
+  column: V2Field
+  label: string
+  line?: boolean
+}) => {
+  const field = fieldFor(entry, column)
+  const text = textOf(field)
+  const chain = chainOfId(column.label, text)
+  if (chain)
+    return (
+      <ChainName>
+        <NetworkName
+          network={networkIdOf(chain)}
+          name={shortNetworkName(chain.name)}
+          size={16}
+        />
+        <span>{chain.id}</span>
+      </ChainName>
+    )
+  if (isPlainText(field) && isHashText(text))
+    return (
+      <ChromeAddress
+        address={text}
+        display={truncateMiddle(text, 8, 6)}
+        copyLabel={`Copy ${label}`}
+      />
+    )
+  return (
+    <FieldValue field={field} link={outLinkFor(entry, column)} line={line} />
   )
 }
 
@@ -355,12 +463,18 @@ const TitleValue = ({
   entry,
   field,
   link,
+  line,
 }: {
   entry: EntryRow
   field?: V2Field
   link?: EntryOutLink
+  line?: boolean
 }) => {
-  const value = field ? <FieldValue field={field} link={link} /> : '—'
+  const value = field ? (
+    <FieldValue field={field} link={link} line={line} />
+  ) : (
+    '—'
+  )
   return entry.verified ? (
     <Sealed>
       <span>{value}</span>
@@ -460,9 +574,17 @@ const lifted = css`
   }
 `
 
-const StatusSlot = ({ entry, now }: { entry: EntryRow; now: number }) =>
+const StatusSlot = ({
+  entry,
+  now,
+  stacked,
+}: {
+  entry: EntryRow
+  now: number
+  stacked?: 'start'
+}) =>
   entry.status ? (
-    <EntryStatus status={entry.status} now={now} />
+    <EntryStatus status={entry.status} now={now} stacked={stacked} />
   ) : (
     <Small $faint>Loading status</Small>
   )
@@ -491,22 +613,13 @@ const OpenList = styled(Link)`
   }
 `
 
-/*
- * The hover neon on a row or a card's open control: the accent, the colour
- * every link and focus ring already carries, rather than a hue of its own.
- * The owner liked the neon and asked for it in a colour the page already
- * uses (round 3); the lit edge round a hovered card keeps the house's edge
- * hues, because that edge is the control idiom every action shares.
- */
-const neonGlow = css`
+/** A row or a card's open control while the pointer is on it. */
+const openHover = css`
   color: var(--color-primary);
   border-color: color-mix(in srgb, var(--color-primary) 55%, transparent);
-  box-shadow: 0 0 14px -3px
-    color-mix(in srgb, var(--color-primary) 70%, transparent);
 `
 
-/* The open affordance a card carries in its footer: it slides and lights
-   when the card does. */
+/* The open affordance a card carries in its footer. */
 const Chevron = styled.span`
   display: inline-flex;
   align-items: center;
@@ -518,9 +631,7 @@ const Chevron = styled.span`
   color: var(--color-faint);
   transition:
     color var(--motion),
-    border-color var(--motion),
-    box-shadow var(--motion),
-    transform var(--motion);
+    border-color var(--motion);
 
   svg {
     transform: rotate(-90deg);
@@ -529,16 +640,11 @@ const Chevron = styled.span`
 
 /* ---------- Table ---------- */
 
-/* Column widths: the identifying column keeps room for a chain label and a
-   middle-truncated address, the status keeps its countdown, the rest share. */
-const LEAD_WIDTH = 260
-const LEAD_IMAGE_WIDTH = 88
-/** The entry's 32px image and its 10px gap, beside the identifying value. */
-const THUMB_ROOM = 42
-const STATUS_WIDTH = 272
-const FIELD_WIDTH = 170
-const LIST_WIDTH = 124
-const OPEN_WIDTH = 52
+/** The entry's picture beside the identifying value, and with its gap. */
+const THUMB = 28
+const THUMB_ROOM = THUMB + 10
+/** The link beside a value ("Seer ↗"), with its gap. */
+const OUT_LINK_ROOM = 64
 
 /* The table's own panel: the surface, the hairline, the 1px top highlight
    and the card shadow every other surface on the page carries. */
@@ -551,6 +657,25 @@ const TableShell = styled.div`
   box-shadow:
     inset 0 1px 0 var(--glass-highlight),
     var(--shadow-card);
+`
+
+/* The columns out of sight at the right fade in the last of the ones seen. */
+const More = styled.span`
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 4;
+  width: 48px;
+  border-radius: 0 var(--radius-lg) var(--radius-lg) 0;
+  background: linear-gradient(to right, transparent, var(--color-surface));
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--motion);
+
+  &[data-on] {
+    opacity: 1;
+  }
 `
 
 const TableBox = styled.div`
@@ -573,25 +698,27 @@ const TableBox = styled.div`
 `
 
 /**
- * Whether the table fits its column, and whether it has been scrolled
- * sideways. While it fits, the heading row sticks under the app bar; once it
+ * How wide the table's box is, and whether it has been scrolled sideways.
+ * While the table fits, the heading row sticks under the app bar; once it
  * does not, the identifying column pins instead and lights its edge as soon
  * as something has scrolled under it.
  */
-const useTableFit = (minWidth: number) => {
+const useTableBox = () => {
   const box = useRef<HTMLDivElement>(null)
-  const [fits, setFits] = useState(true)
+  const [width, setWidth] = useState(0)
   const [scrolled, setScrolled] = useState(false)
+  const [atEnd, setAtEnd] = useState(false)
   useLayoutEffect(() => {
     const node = box.current
     if (!node) return undefined
-    const measure = () => setFits(node.clientWidth >= minWidth)
+    // In steps, so dragging a window's edge does not redraw every pixel.
+    const measure = () => setWidth(Math.floor(node.clientWidth / 4) * 4)
     measure()
     if (typeof ResizeObserver === 'undefined') return undefined
     const observer = new ResizeObserver(measure)
     observer.observe(node)
     return () => observer.disconnect()
-  }, [minWidth])
+  }, [])
   // One rAF-coalesced listener: hundreds of rows must not pay for a scroll.
   useEffect(() => {
     const node = box.current
@@ -602,6 +729,7 @@ const useTableFit = (minWidth: number) => {
       frame = requestAnimationFrame(() => {
         frame = 0
         setScrolled(node.scrollLeft > 0)
+        setAtEnd(node.scrollLeft + node.clientWidth >= node.scrollWidth - 8)
       })
     }
     node.addEventListener('scroll', onScroll, { passive: true })
@@ -610,11 +738,11 @@ const useTableFit = (minWidth: number) => {
       if (frame) cancelAnimationFrame(frame)
     }
   }, [])
-  return { box, fits, scrolled }
+  return { box, width, scrolled, atEnd }
 }
 
 const EntryTableEl = styled(Table)`
-  /* Fixed layout: field columns share the room, so Status always fits. */
+  /* Fixed layout: each column's width comes from entry-columns.ts. */
   table-layout: fixed;
 
   /* Doubled, so they beat the table primitive's own declarations: sticky
@@ -626,21 +754,27 @@ const EntryTableEl = styled(Table)`
   }
 
   && thead th {
-    /* On glass the rows cannot show through: the raised tint and a top
-       sheen over the panel's own surface. Parking it under the app bar is
-       the next rule's job, since only one of the two scrollports can
-       carry it. */
+    /* The raised tint over the panel's own surface, so the rows never show
+       through. Parking it under the app bar is the next rule's job, since
+       only one of the two scrollports can carry it. */
     z-index: 2;
+    height: 38px;
     overflow: hidden;
     text-overflow: ellipsis;
     background:
-      linear-gradient(
-        180deg,
-        color-mix(in srgb, var(--glass-highlight) 40%, transparent),
-        transparent 70%
-      ),
       linear-gradient(var(--color-raised), var(--color-raised)),
       var(--color-surface);
+  }
+
+  && tbody td {
+    height: 48px;
+    padding-top: 6px;
+    padding-bottom: 6px;
+  }
+
+  /* Two lines: a list's name over its address. */
+  &&[data-tall] tbody td {
+    height: 60px;
   }
 
   /*
@@ -675,39 +809,6 @@ const EntryTableEl = styled(Table)`
     overflow: hidden;
   }
 
-  th.lead {
-    width: ${LEAD_WIDTH}px;
-  }
-
-  th.lead.image {
-    width: ${LEAD_IMAGE_WIDTH}px;
-  }
-
-  th.lead.thumbs {
-    width: ${LEAD_WIDTH + THUMB_ROOM}px;
-  }
-
-  /* One identifying column and nothing else: it takes the spare room, so
-     the status sits at the right beside the open chevron. */
-  @media (min-width: 721px) {
-    th.lead.solo {
-      width: auto;
-    }
-  }
-
-  /* Phones: a narrower identifying column (the chain label gives way first,
-     then the name beside an image) so the status and its countdown start
-     inside the screen. */
-  @media (max-width: 720px) {
-    th.lead:not(.image) {
-      width: 184px;
-    }
-  }
-
-  th.status {
-    width: ${STATUS_WIDTH}px;
-  }
-
   td.status > span {
     width: 100%;
   }
@@ -725,20 +826,8 @@ const EntryTableEl = styled(Table)`
     text-overflow: ellipsis;
   }
 
-  th.list {
-    width: ${LIST_WIDTH}px;
-  }
-
   td.list {
     text-align: right;
-  }
-
-  th.open {
-    width: ${OPEN_WIDTH}px;
-  }
-
-  tbody tr {
-    ${reveal}
   }
 
   tbody td:first-child {
@@ -748,23 +837,11 @@ const EntryTableEl = styled(Table)`
   /* Amounts and counts line up down their column. */
   tbody td {
     font-variant-numeric: tabular-nums;
-    transition:
-      background var(--motion),
-      box-shadow var(--motion);
-  }
-
-  /* Hover lights the row's leading edge in the accent, and the open
-     chevron at its other end with it; the raised tint behind the row comes
-     from the table itself. */
-  tbody tr[data-href]:hover td:first-child {
-    box-shadow:
-      inset 2px 0 0 var(--color-primary),
-      inset 14px 0 20px -16px var(--color-primary);
+    transition: background var(--motion);
   }
 
   tbody tr[data-href]:hover td:last-child a {
-    ${neonGlow}
-    transform: translateX(2px);
+    ${openHover}
   }
 
   /* Sideways: the identifying column stays put over the panel's surface, so
@@ -800,7 +877,6 @@ const EntryTableEl = styled(Table)`
   }
 
   td.open {
-    width: 48px;
     text-align: right;
   }
 
@@ -815,9 +891,7 @@ const EntryTableEl = styled(Table)`
     color: var(--color-faint);
     transition:
       color var(--motion),
-      border-color var(--motion),
-      box-shadow var(--motion),
-      transform var(--motion);
+      border-color var(--motion);
   }
 
   td.open svg {
@@ -827,10 +901,6 @@ const EntryTableEl = styled(Table)`
   @media (prefers-reduced-motion: reduce) {
     tbody td {
       transition: none;
-    }
-
-    tbody tr[data-href]:hover td:last-child a {
-      transform: none;
     }
   }
 `
@@ -846,13 +916,55 @@ const CellValue = styled.div`
   a {
     color: var(--color-primary);
   }
+
+  /* Words take a second line before they are cut: what tells two long names
+     apart is often at their end. */
+  &[data-words] {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-height: 18px;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+
+  /* So does a name with its page elsewhere beside it. */
+  &[data-words] ${WithOutLink} > span:first-child {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    white-space: normal;
+  }
+
+  /* What names the entry takes more, and a link that does its second. */
+  &[data-lead][data-words],
+  &[data-lead][data-words] ${WithOutLink} > span:first-child {
+    -webkit-line-clamp: ${NAME_LINES};
+  }
+
+  &[data-lead] > a > span:first-child {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-height: 18px;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+`
+
+/* An entry nothing else names. */
+const EntryId = styled.span`
+  color: var(--color-muted);
+  font-family: var(--font-mono);
+  font-size: 13px;
+  font-weight: 500;
 `
 
 /* The entry's image, then its identifying value, which is what truncates. */
 const WithThumb = styled.div`
   display: flex;
   align-items: center;
-  gap: ${THUMB_ROOM - 32}px;
+  gap: ${THUMB_ROOM - THUMB}px;
   min-width: 0;
 
   > :last-child {
@@ -877,17 +989,16 @@ const EntryTable = ({
 
   // Each row's open link carries its entry's name, so a links list tells
   // the rows apart (a hidden entry stays generic).
-  const { title } = splitColumns(columns)
+  const { title } = splitColumns(columns, entries)
   // The identifying column first, then the status, then the other fields.
   const lead = leadColumn(columns)
-  const leadIsImage = !!lead && isImage(lead)
   // The entry's image sits beside the identifying value, as the rows' avatar
   // does, unless the image is that value.
   const thumbs =
     !!lead &&
-    !leadIsImage &&
+    !isImage(lead) &&
     entries.some((entry) =>
-      entry.fields.some((field) => isImage(field) && hasValue(field)),
+      entry.fields.some((field) => isEntryPicture(field) && hasValue(field)),
     )
   const others = columns.filter(
     (column) => column !== lead && !(thumbs && isImage(column)),
@@ -895,76 +1006,85 @@ const EntryTable = ({
   // Lists of lists open the registry each entry points to from a column of
   // its own, beside the entry's chevron, as the cards offer it.
   const opensLists = entries.some((entry) => !!entry.openListTo)
-  const minWidth =
-    (lead
-      ? leadIsImage
-        ? LEAD_IMAGE_WIDTH
-        : LEAD_WIDTH + (thumbs ? THUMB_ROOM : 0)
-      : 0) +
-    STATUS_WIDTH +
-    others.length * FIELD_WIDTH +
-    (opensLists ? LIST_WIDTH : 0) +
-    OPEN_WIDTH
-  const { box, fits, scrolled } = useTableFit(minWidth)
+  const planOf = (column: V2Field) =>
+    planColumn(
+      column,
+      entries.map((entry) => fieldFor(entry, column).value),
+      { lead: column === lead },
+    )
+  const plans = others.map(planOf)
+  const { box, width, scrolled, atEnd } = useTableBox()
+  const widths = columnWidths({
+    width,
+    status: statusWidth(
+      entries.map(({ status }) =>
+        status
+          ? [status.label, statusDetail(status, now)]
+              .filter(Boolean)
+              .join(' · ')
+          : '',
+      ),
+    ),
+    lead: lead && planOf(lead),
+    beside:
+      (thumbs ? THUMB_ROOM : 0) +
+      (entries.some((entry) => outLinkFor(entry, lead)) ? OUT_LINK_ROOM : 0),
+    others: plans,
+    opensLists,
+  })
+  const fits = width >= widths.total
   // A hidden or unreadable entry's notice goes in the field cells it blanks
   // out; only a list with no other field puts it in the identifying cell.
   const noticeInLead = !!lead && others.length === 0
-  const leadClass = [
-    'lead',
-    leadIsImage ? 'image' : '',
-    thumbs ? 'thumbs' : '',
-    others.length === 0 ? 'solo' : '',
-  ]
-    .filter(Boolean)
-    .join(' ')
-  const cell = (entry: EntryRow, column: V2Field) => (
-    <td key={column.label} className={isNumber(column) ? 'num' : undefined}>
-      <CellValue>
-        <FieldValue
-          field={fieldFor(entry, column)}
-          link={outLinkFor(entry, column)}
-        />
-      </CellValue>
-    </td>
-  )
+  const cell = (entry: EntryRow, column: V2Field, kind: ColumnKind) => {
+    const field = fieldFor(entry, column)
+    const words = isPlainText(field) && !isHashText(textOf(field))
+    return (
+      <td key={column.label} className={kind === 'number' ? 'num' : undefined}>
+        <CellValue data-words={words ? '' : undefined}>
+          <ColumnValue
+            entry={entry}
+            column={column}
+            label={labelOf(column)}
+            line={widths.whole}
+          />
+        </CellValue>
+      </td>
+    )
+  }
   // The identifying cell carries a Kleros Verified entry's seal, and the
   // entry's image when the list has images (never a hidden entry's).
   const leadCell = (entry: EntryRow, blank: boolean) => {
     if (!lead) return null
-    const value = blank ? (
-      noticeInLead ? (
+    const field = fieldFor(entry, lead)
+    const value =
+      blank && noticeInLead ? (
         <FieldsNotice entry={entry} />
-      ) : (
+      ) : entry.hidden ? (
         <Small $faint aria-hidden>
           —
         </Small>
+      ) : entry.problem ? (
+        // Nothing names it but its id.
+        <EntryId title={entry.id}>{truncateMiddle(entry.id, 6, 4)}</EntryId>
+      ) : (
+        <CellValue
+          data-lead=""
+          data-words={isPlainText(field) ? '' : undefined}
+        >
+          <TitleValue
+            entry={entry}
+            field={field}
+            link={outLinkFor(entry, lead)}
+            line={widths.wholeLead}
+          />
+        </CellValue>
       )
-    ) : (
-      <CellValue>
-        <TitleValue
-          entry={entry}
-          field={fieldFor(entry, lead)}
-          link={outLinkFor(entry, lead)}
-        />
-      </CellValue>
-    )
     if (!thumbs) return <td>{value}</td>
-    const image = entry.hidden
-      ? undefined
-      : entry.fields.find((field) => isImage(field) && hasValue(field))
     return (
       <td>
         <WithThumb>
-          {image ? (
-            <Thumb
-              src={parseIpfs(String(image.value))}
-              alt=""
-              loading="lazy"
-              side={32}
-            />
-          ) : (
-            <ThumbSlot $size={32} aria-hidden />
-          )}
+          <EntryThumb entry={entry} size={THUMB} />
           {value}
         </WithThumb>
       </td>
@@ -974,22 +1094,28 @@ const EntryTable = ({
     <TableShell>
       <TableBox ref={box} data-fits={fits ? '' : undefined}>
         <EntryTableEl
-          style={{ minWidth }}
+          style={{ minWidth: widths.total }}
           data-pinned={fits ? undefined : ''}
           data-scrolled={scrolled ? '' : undefined}
+          data-tall={columns.some(isGtcrAddress) ? '' : undefined}
         >
+          <colgroup>
+            {lead && <col style={{ width: widths.lead }} />}
+            <col style={{ width: widths.status }} />
+            {widths.others.map((each, index) => (
+              <col key={others[index].label} style={{ width: each }} />
+            ))}
+            {opensLists && <col style={{ width: widths.openList }} />}
+            <col style={{ width: widths.open }} />
+          </colgroup>
           <thead>
             <tr>
-              {lead && (
-                <th className={leadClass} title={labelOf(lead)}>
-                  {labelOf(lead)}
-                </th>
-              )}
+              {lead && <th title={labelOf(lead)}>{labelOf(lead)}</th>}
               <th className="status">Status</th>
-              {others.map((column) => (
+              {others.map((column, index) => (
                 <th
                   key={column.label}
-                  className={isNumber(column) ? 'num' : undefined}
+                  className={plans[index].kind === 'number' ? 'num' : undefined}
                   title={labelOf(column)}
                 >
                   {labelOf(column)}
@@ -1007,14 +1133,16 @@ const EntryTable = ({
             </tr>
           </thead>
           <tbody>
-            {entries.map((entry, index) => {
-              const name = title ? textOf(fieldFor(entry, title)) : undefined
+            {entries.map((entry) => {
               const blank = entry.hidden || !!entry.problem
+              const name =
+                title && !blank
+                  ? textOf(fieldFor(entry, title))
+                  : entry.problem && truncateMiddle(entry.id, 6, 4)
               return (
                 <tr
                   key={entry.id}
                   data-href={entry.href}
-                  style={{ ['--i' as string]: Math.min(index, 12) }}
                   onClick={(event) => {
                     if ((event.target as HTMLElement).closest('a, button'))
                       return
@@ -1031,7 +1159,9 @@ const EntryTable = ({
                           {!noticeInLead && <FieldsNotice entry={entry} />}
                         </td>
                       )
-                    : others.map((column) => cell(entry, column))}
+                    : others.map((column, at) =>
+                        cell(entry, column, plans[at].kind),
+                      )}
                   {opensLists && (
                     <td className="list">
                       {entry.openListTo && (
@@ -1053,108 +1183,343 @@ const EntryTable = ({
           </tbody>
         </EntryTableEl>
       </TableBox>
+      <More aria-hidden data-on={!fits && !atEnd ? '' : undefined} />
     </TableShell>
+  )
+}
+
+/* ---------- A phone's rows ---------- */
+
+const PhoneRows = styled.ul`
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid var(--glass-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+  list-style: none;
+  box-shadow:
+    inset 0 1px 0 var(--glass-highlight),
+    var(--shadow-card);
+`
+
+const PhoneRow = styled.li<{ $picture: boolean }>`
+  position: relative;
+  display: grid;
+  grid-template-columns: ${({ $picture }) =>
+    $picture ? '36px minmax(0, 1fr) auto' : 'minmax(0, 1fr) auto'};
+  align-items: center;
+  gap: 8px 12px;
+  min-height: 62px;
+  padding: 10px 14px;
+  ${lifted}
+
+  & + & {
+    border-top: 1px solid var(--glass-border);
+  }
+
+  &:active {
+    background: var(--color-raised);
+  }
+
+  /* A notice needs the width: the status goes under it. */
+  &[data-wide] > [data-status] {
+    grid-column: ${({ $picture }) => ($picture ? 2 : 1)} / -1;
+    justify-self: start;
+  }
+
+  &[data-wide] > [data-words] {
+    grid-column: ${({ $picture }) => ($picture ? 2 : 1)} / -1;
+  }
+
+  > a[data-open-list] {
+    grid-column: ${({ $picture }) => ($picture ? 2 : 1)} / -1;
+    justify-self: start;
+  }
+`
+
+const PhoneWords = styled.span`
+  display: block;
+  min-width: 0;
+`
+
+/* A name is what a reader looks for, and what tells two long ones apart is
+   often at their end: it wraps before it is cut. */
+const PhoneName = styled.span`
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: ${NAME_LINES + 1};
+  color: var(--color-text);
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 500;
+  overflow-wrap: anywhere;
+
+  &[data-mono] {
+    font-family: var(--font-mono);
+    font-size: 13px;
+  }
+
+  > span {
+    display: inline-flex;
+    margin-left: 6px;
+    vertical-align: -3px;
+  }
+`
+
+const PhoneUnder = styled.span`
+  display: block;
+  overflow: hidden;
+  color: var(--color-muted);
+  font-size: 12px;
+  line-height: 18px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+
+  &[data-wrap] {
+    white-space: normal;
+  }
+
+  code {
+    font-family: var(--font-mono);
+  }
+`
+
+const PhoneStatus = styled.span`
+  max-width: 152px;
+`
+
+/** An entry's fields as the ones who name entries read them. */
+const entryProps = (fields: V2Field[]): EntryProp[] =>
+  fields.map((field) => ({
+    label: typeof field.label === 'string' ? field.label : '',
+    value: textOf(field) ?? '',
+    type: normalizeType(field.type) || 'text',
+    identifier: !!field.isIdentifier,
+  }))
+
+/**
+ * What a row says under an entry's name: the address it is about with its
+ * network; where it has none, the list's other identifying values.
+ */
+const underName = (
+  entry: EntryRow,
+  line: EntryLine | undefined,
+  columns: V2Field[],
+): React.ReactNode[] => {
+  const note = entry.note ? [entry.note.text] : []
+  const at = line?.address ?? line?.name
+  const network = at?.network && (
+    <NetworkName key="network" network={at.networkId} name={at.network} />
+  )
+  if (line?.address)
+    return [
+      ...(network ? [network] : []),
+      <code key="address">{line.address.text}</code>,
+      ...note,
+    ]
+  if (network) return [network, ...note]
+  const name = line?.name?.text.toLowerCase() ?? ''
+  const others = columns.flatMap((column): React.ReactNode[] => {
+    if (column.label === entry.note?.column) return []
+    const field = fieldFor(entry, column)
+    const value = isImage(field) ? undefined : textOf(field)?.trim()
+    if (!value) return []
+    const link = /^https?:\/\//i.test(value)
+    const text = link ? linkText(value) : value
+    if (name.includes(text.toLowerCase())) return []
+    // A repository named "kleros/atq" is that link.
+    if (link && name && text.toLowerCase().endsWith(`/${name}`)) return []
+    if (/^(0x)?[0-9a-f]{20,}$/i.test(text))
+      return [<code key={column.label}>{truncateMiddle(text, 6, 4)}</code>]
+    const chain = chainOfId(column.label, text)
+    return [
+      chain ? (
+        <NetworkName
+          key={column.label}
+          network={networkIdOf(chain)}
+          name={shortNetworkName(chain.name)}
+        />
+      ) : (
+        text
+      ),
+    ]
+  })
+  return [...others.slice(0, 2), ...note]
+}
+
+/** The list an entry of a list of lists points to: its logo, name, address. */
+const PhoneList = styled.span`
+  display: block;
+  min-width: 0;
+
+  /* The name opens the list; the rest of the row opens the entry. */
+  && a {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    color: var(--color-primary);
+    line-height: 20px;
+    white-space: normal;
+  }
+`
+
+const EntryPhoneRows = ({
+  entries,
+  columns,
+  now,
+  itemName,
+}: {
+  entries: EntryRow[]
+  columns: V2Field[]
+  now: number
+  itemName: string
+}) => {
+  const pictures = entries.some((entry) =>
+    entry.fields.some((field) => isEntryPicture(field) && hasValue(field)),
+  )
+  const lead = leadColumn(columns)
+  const ofLists = !!lead && isGtcrAddress(lead)
+  return (
+    <PhoneRows>
+      {entries.map((entry) => {
+        const { hidden, problem } = entry
+        const line =
+          hidden || problem
+            ? undefined
+            : describeEntry(entryProps(entry.fields))
+        const name = line?.name?.list ?? line?.name?.text
+        const under = hidden
+          ? []
+          : problem
+            ? [problem]
+            : underName(entry, line, columns)
+        return (
+          <PhoneRow
+            key={entry.id}
+            $picture={pictures}
+            data-wide={hidden ? '' : undefined}
+          >
+            <Overlay
+              to={entry.href}
+              aria-label={openLabel(
+                entry,
+                itemName,
+                name ?? truncateMiddle(entry.id, 6, 4),
+              )}
+            />
+            {pictures && <EntryThumb entry={entry} size={36} />}
+            <PhoneWords data-words="">
+              {hidden ? (
+                <FieldsNotice entry={entry} />
+              ) : ofLists && !problem ? (
+                <PhoneList>
+                  <TitleValue entry={entry} field={fieldFor(entry, lead)} />
+                </PhoneList>
+              ) : (
+                <>
+                  <PhoneName
+                    data-mono={
+                      !name || (line?.name?.address && !line.name.list)
+                        ? ''
+                        : undefined
+                    }
+                  >
+                    {/* The dot stays with the word before it. */}
+                    {name?.replace(/ · /g, '\u00A0· ') ??
+                      truncateMiddle(entry.id, 6, 4)}
+                    {entry.verified && (
+                      <span>
+                        <VerifiedBadge size={15} />
+                      </span>
+                    )}
+                  </PhoneName>
+                  {under.length > 0 && (
+                    <PhoneUnder data-wrap={problem ? '' : undefined}>
+                      {under.map((part, index) => (
+                        <React.Fragment key={index}>
+                          {index > 0 && ' · '}
+                          {part}
+                        </React.Fragment>
+                      ))}
+                    </PhoneUnder>
+                  )}
+                </>
+              )}
+            </PhoneWords>
+            <PhoneStatus data-status="">
+              {entry.status ? (
+                <EntryStatus
+                  status={entry.status}
+                  now={now}
+                  stacked={hidden ? undefined : 'end'}
+                />
+              ) : (
+                <Small $faint>Loading status</Small>
+              )}
+            </PhoneStatus>
+            {entry.openListTo && !ofLists && (
+              <OpenList to={entry.openListTo} data-open-list="">
+                Open list
+              </OpenList>
+            )}
+          </PhoneRow>
+        )
+      })}
+    </PhoneRows>
   )
 }
 
 /* ---------- Cards ---------- */
 
 const Card = styled.article`
-  /* Declared here, so the edge survives a browser without @property. */
-  --edge-angle: 210deg;
   position: relative;
   display: flex;
   flex-direction: column;
   min-width: 0;
   overflow: hidden;
-  /* The hairline is drawn in the border box, so hover can swap it for the
-     app's lit edge without the card moving. */
-  border: 1px solid transparent;
+  border: 1px solid var(--glass-border);
   border-radius: var(--radius-lg);
-  background:
-    linear-gradient(var(--color-surface), var(--color-surface)) padding-box,
-    linear-gradient(var(--glass-border), var(--glass-border)) border-box;
-  box-shadow:
-    inset 0 1px 0 var(--glass-highlight),
-    var(--shadow-card);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-card);
   transition:
-    transform var(--motion),
-    box-shadow var(--motion),
-    ${edgeTransition};
-  ${reveal}
-  animation-fill-mode: backwards;
+    border-color var(--motion),
+    box-shadow var(--motion);
   ${lifted}
 
-  /* Hover and keyboard focus: the lit edge sweeps round, as it does on the
-     primary action, and the card lifts. */
   &:hover,
   &:focus-within {
-    --edge-angle: 570deg;
-    transform: translateY(-2px);
-    background: ${litEdgeBackground(
-      'linear-gradient(var(--color-surface), var(--color-surface))',
-    )};
-    box-shadow:
-      inset 0 1px 0 var(--glass-highlight),
-      var(--shadow-card-hover);
-  }
-
-  &:hover [data-cover] img:last-child,
-  &:focus-within [data-cover] img:last-child {
-    transform: scale(1.04);
+    border-color: var(--color-border-strong);
+    box-shadow: var(--shadow-card-hover);
   }
 
   &:hover [data-chevron],
   &:focus-within [data-chevron] {
-    ${neonGlow}
-    transform: translateX(2px);
+    ${openHover}
   }
 
   @media (prefers-reduced-motion: reduce) {
     transition: none;
-
-    &:hover,
-    &:focus-within {
-      transform: none;
-    }
-
-    &:hover [data-cover] img:last-child,
-    &:focus-within [data-cover] img:last-child,
-    &:hover [data-chevron],
-    &:focus-within [data-chevron] {
-      transform: none;
-    }
   }
 `
 
-/* The image field as a cover: a blurred wash of the image, the image whole on top. */
+/* The entry's picture as a cover: whole, on a plain ground. */
 const Cover = styled.div`
   position: relative;
   display: flex;
   align-items: center;
   justify-content: center;
-  height: 156px;
+  height: 132px;
   overflow: hidden;
   border-bottom: 1px solid var(--glass-border);
   background: var(--color-raised);
 
-  img:first-child {
-    position: absolute;
-    inset: -20%;
-    width: 140%;
-    height: 140%;
-    object-fit: cover;
-    filter: blur(28px) saturate(1.4);
-    opacity: 0.5;
-  }
-
-  img:last-child {
-    position: relative;
-    max-width: 72%;
-    max-height: 112px;
+  img {
+    max-width: 78%;
+    max-height: 96px;
     object-fit: contain;
     border-radius: 12px;
-    transition: transform 420ms cubic-bezier(0.16, 1, 0.3, 1);
   }
 `
 
@@ -1174,15 +1539,12 @@ const CoverImage = ({ src, alt }: { src: string; alt: string }) => {
         <ImageNotPreviewedLabel />
       ) : (
         image.status === 'ready' && (
-          <>
-            <img src={image.src} alt="" aria-hidden loading="lazy" />
-            <img
-              src={image.src}
-              alt={alt}
-              loading="lazy"
-              onError={() => setBroken(image.src)}
-            />
-          </>
+          <img
+            src={image.src}
+            alt={alt}
+            loading="lazy"
+            onError={() => setBroken(image.src)}
+          />
         )
       )}
     </Cover>
@@ -1190,7 +1552,7 @@ const CoverImage = ({ src, alt }: { src: string; alt: string }) => {
 }
 
 const CoverEmpty = styled.div`
-  height: 156px;
+  height: 132px;
   border-bottom: 1px solid var(--glass-border);
   background: var(--color-raised);
 `
@@ -1203,7 +1565,7 @@ const Veil = styled.div`
   flex: 1 1 auto;
   align-items: center;
   justify-content: center;
-  min-height: 156px;
+  min-height: 132px;
   padding: 24px 18px;
   background: var(--color-raised);
 
@@ -1235,7 +1597,36 @@ const CardTitle = styled.div`
   text-overflow: ellipsis;
   white-space: nowrap;
   ${insetFocus}
+
+  /* A list of sentences (markets' questions) or links, in the size of text. */
+  &[data-long] {
+    font-family: var(--font-sans);
+    font-size: 15px;
+    line-height: 20px;
+    letter-spacing: -0.005em;
+  }
+
+  /* As in the table, a name or a link that names the entry wraps before it
+     is cut: two long ones often differ only at their end. */
+  &[data-words],
+  &[data-words] ${WithOutLink} > span:first-child,
+  > a > span:first-child {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: ${NAME_LINES + 1};
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+
+  /* The page elsewhere beside it goes under it when it needs the width. */
+  &[data-words] ${WithOutLink} {
+    flex-wrap: wrap;
+    gap: 2px 10px;
+  }
 `
+
+/** The width of a usual name (planColumn) past which a list's names wrap. */
+const LONG_NAMES = 330
 
 /* Each label over its value, so the value (often an address) gets the
    card's full width. */
@@ -1316,7 +1707,14 @@ const EntryCards = ({
   now: number
   itemName: string
 }) => {
-  const { title, meta } = splitColumns(columns)
+  const { title, meta } = splitColumns(columns, entries)
+  const long =
+    !!title &&
+    planColumn(
+      title,
+      entries.map((entry) => fieldFor(entry, title).value),
+      { lead: true },
+    ).need > LONG_NAMES
   const labelOf = useColumnLabels(columns)
   const listHasImages = entries.some((entry) =>
     entry.fields.some((field) => isImage(field) && hasValue(field)),
@@ -1327,7 +1725,7 @@ const EntryCards = ({
   // widths its covers keep three wider cards to a row.
   return (
     <Grid $min={listHasImages ? 272 : 260}>
-      {entries.map((entry, index) => {
+      {entries.map((entry) => {
         const image = entry.fields.find(
           (field) => isImage(field) && hasValue(field),
         )
@@ -1335,10 +1733,7 @@ const EntryCards = ({
         const name = textOf(titleField)
         const src = image ? parseIpfs(String(image.value)) : undefined
         return (
-          <Card
-            key={entry.id}
-            style={{ ['--i' as string]: Math.min(index, 12) }}
-          >
+          <Card key={entry.id}>
             <Overlay
               to={entry.href}
               aria-label={openLabel(entry, itemName, name)}
@@ -1361,7 +1756,12 @@ const EntryCards = ({
                   <FieldsNotice entry={entry} />
                 ) : (
                   <>
-                    <CardTitle>
+                    <CardTitle
+                      data-words={
+                        titleField && isPlainText(titleField) ? '' : undefined
+                      }
+                      data-long={long ? '' : undefined}
+                    >
                       <TitleValue
                         entry={entry}
                         field={titleField}
@@ -1376,9 +1776,10 @@ const EntryCards = ({
                               <Label $tone="faint">{labelOf(column)}</Label>
                             </dt>
                             <dd>
-                              <FieldValue
-                                field={fieldFor(entry, column)}
-                                link={outLinkFor(entry, column)}
+                              <ColumnValue
+                                entry={entry}
+                                column={column}
+                                label={labelOf(column)}
                               />
                             </dd>
                           </div>
@@ -1390,7 +1791,7 @@ const EntryCards = ({
               </CardBody>
             )}
             <CardFooter>
-              <StatusSlot entry={entry} now={now} />
+              <StatusSlot entry={entry} now={now} stacked="start" />
               <CardWays>
                 {entry.openListTo && (
                   <OpenList to={entry.openListTo}>Open list</OpenList>
@@ -1407,7 +1808,10 @@ const EntryCards = ({
   )
 }
 
-/* ---------- Switch ---------- */
+/* ---------- Which one ---------- */
+
+/** Where a table becomes one row per entry. */
+const PHONE = '(max-width: 720px)'
 
 const LoadingNote = styled(Surface)`
   color: var(--color-muted);
@@ -1427,7 +1831,7 @@ export const EntryList = ({
   emptyTitle,
   emptyLine = 'Change the filters or search, or be the first to submit.',
 }: {
-  layout: RegistryLayout
+  layout: ListLayout
   entries: EntryRow[]
   columns: V2Field[]
   now: number
@@ -1440,6 +1844,7 @@ export const EntryList = ({
   /** The line under it; the page says why the list is empty. */
   emptyLine?: string
 }) => {
+  const narrow = useMediaQuery(PHONE)
   if (loading && entries.length === 0)
     return (
       <LoadingNote $padding="compact" role="status">
@@ -1459,17 +1864,10 @@ export const EntryList = ({
         </EmptyState>
       </Surface>
     )
-  if (layout === 'cards')
-    return (
-      <EntryCards
-        entries={entries}
-        columns={columns}
-        now={now}
-        itemName={itemName}
-      />
-    )
+  const Entries =
+    layout === 'cards' ? EntryCards : narrow ? EntryPhoneRows : EntryTable
   return (
-    <EntryTable
+    <Entries
       entries={entries}
       columns={columns}
       now={now}

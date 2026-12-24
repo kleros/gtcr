@@ -8,24 +8,26 @@ import { ItemTypes } from '@kleros/gtcr-encoder'
 import useDocumentHead from 'hooks/use-document-head'
 import ListingCriteriaLink from 'components/listing-criteria-link'
 import { getArticleFor } from 'utils/string'
-import { parseIpfs } from 'utils/ipfs-parse'
-import { toGatewayUrl } from 'utils/image-guard'
-import { useCheckedImage } from 'hooks/use-checked-image'
-import { ImageNotPreviewedLabel } from 'components/image-not-previewed'
-import { parseRichAddress } from 'utils/rich-address'
 import { reveal } from 'components/curate/motion/reveal'
-import { tableColumns } from 'components/curate/entry-list'
+import { CurateIcon } from 'components/curate/icons'
 import {
   ButtonLink,
   Label,
   Page,
   SkeletonBlock,
-  StatusDot,
   Surface,
-  truncateMiddle,
+  VisuallyHidden,
 } from 'components/curate/primitives'
 import { useFileDropGuard } from 'components/file-drop'
-import { ColumnField, useObjectUrl } from './fields'
+import { ColumnField } from './fields'
+import { EntryPreview } from './entry-preview'
+import {
+  ChainNote,
+  ContractDifference,
+  ContractNote,
+  useAddressFacts,
+  type AddressFacts,
+} from './contract-note'
 import { Notice } from 'components/curate/item-standard-notice'
 import { useDuplicateEntry, type DuplicateCheck } from './duplicate-entry'
 import { hasEntry } from './draft'
@@ -33,16 +35,15 @@ import { useSubmitDraft } from './use-submit-draft'
 import {
   buildInitialValues,
   fieldPath,
-  isEmptyField,
   isRequired,
-  type FieldValue,
   missingRequired,
   normaliseValues,
   validateSubmission,
   type FactoryChecks,
+  type SubmissionErrors,
   type SubmissionValues,
 } from './form'
-import type { Amount } from './amounts'
+import { amountText, type Amount } from './amounts'
 import {
   DepositPanel,
   type Outcome,
@@ -53,14 +54,14 @@ import { ConfirmAction, type ConfirmGate } from './confirm-action'
 import type { SubmitHandler, SubmitPhase } from './use-submit-actions'
 
 /*
- * Submission page, laid out like a checkout: on the left the title, one line
- * and the form as one calm panel (a live preview of the entry's row in the
- * list, built with the list's own column rules, then one field per column);
- * on the right, sticky, the featured "what happens next" panel with the
- * exact amount, its breakdown, the window, the outcomes, the policy, the one
- * action and a way back. Below 1000px the panel follows the form and a bar
- * with the amount, the action and Cancel sticks to the bottom. Every number comes
- * from the registry's own data.
+ * The submit page, laid out like a checkout. On the left what is being asked:
+ * the rule that decides whether the deposit comes back, with the policy
+ * beside it, then one field per column of the list. On the right, kept in
+ * view, what it comes to: the entry as the list will read it, the exact
+ * amount, the list's window, what each outcome does to the money, and the
+ * one action. Below 1000px the summary follows the form, and a bar at the
+ * bottom carries the amount and the action. Every number comes from the
+ * list's own contracts.
  */
 
 export type { ConfirmGate }
@@ -76,8 +77,6 @@ export interface SubmitTerms {
   amountText: string
   period?: WindowTerms
   outcomes: Outcome[]
-  /** The entry's status right after submission, for the preview row. */
-  status: { label: string; detail?: string }
 }
 
 /**
@@ -94,6 +93,21 @@ const DUPLICATE_PHRASE: Record<string, string> = {
   Disputed: 'is on this list, under a challenge',
 }
 
+/** Columns whose value a contract can be read at. */
+const ADDRESS_TYPES = new Set<string>([
+  ItemTypes.ADDRESS,
+  ItemTypes.GTCR_ADDRESS,
+  ItemTypes.RICH_ADDRESS,
+])
+/** Another address column than the one the entry is read by. */
+const NONE: AddressFacts = { failed: false, retry: () => {} }
+
+/** Where a field's value is typed; an upload has its button instead. */
+const FIELD_CONTROLS = [
+  'input:not([type="file"]):not(:disabled), textarea:not(:disabled)',
+  'button:not(:disabled)',
+]
+
 const capitalizeFirst = (text: string) =>
   text.charAt(0).toUpperCase() + text.slice(1)
 
@@ -108,11 +122,11 @@ export interface SubmitPageProps {
   registryTitle?: string
   itemName: string
   chainId?: number
-  /** The one line under the title; a skeleton until every word is known. */
-  lede?: string
-  /** A quiet fact under it on narrow screens ("Challenge period · 3 days"),
-   *  where the panel that shows the window sits below the form. */
-  ledeMeta?: string
+  /**
+   * What decides whether the deposit comes back, under the title, around the
+   * link to the policy; a skeleton until every word is known.
+   */
+  lede?: (policy: React.ReactNode) => React.ReactNode
   columns?: Column[]
   initialValues?: unknown[]
   disabledFields?: boolean[]
@@ -136,13 +150,13 @@ export interface SubmitPageProps {
 
 const Layout = styled.div`
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 408px;
-  gap: 28px 36px;
+  grid-template-columns: minmax(0, 1fr) 400px;
+  gap: 24px 36px;
   align-items: start;
 
   @media (max-width: 1180px) {
-    grid-template-columns: minmax(0, 1fr) 372px;
-    gap: 28px 24px;
+    grid-template-columns: minmax(0, 1fr) 360px;
+    gap: 24px;
   }
 
   @media (max-width: 1000px) {
@@ -153,8 +167,12 @@ const Layout = styled.div`
 const Main = styled.div`
   display: flex;
   flex-direction: column;
-  gap: 32px;
+  gap: 24px;
   min-width: 0;
+
+  @media (max-width: 720px) {
+    gap: 20px;
+  }
 `
 
 const Aside = styled.aside`
@@ -182,7 +200,11 @@ const DesktopAction = styled.div`
 `
 
 const CancelLink = styled(ButtonLink)`
-  margin-top: 4px;
+  margin-top: 6px;
+
+  @media (max-width: 1000px) {
+    margin-top: 0;
+  }
 `
 
 /* ---------- Header ---------- */
@@ -190,98 +212,71 @@ const CancelLink = styled(ButtonLink)`
 const Header = styled.header`
   display: flex;
   flex-direction: column;
-  gap: 14px;
 
   > * {
     ${reveal}
   }
 `
 
-const Crumbs = styled.nav`
-  ol {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 6px;
-    margin: 0;
-    padding: 0;
-    list-style: none;
+/* The title names the list; this is the way back to it. */
+const Back = styled(Link)`
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--color-muted);
+  font-size: var(--fs-small);
+  line-height: 20px;
+  text-decoration: none;
+  transition: color var(--motion);
+
+  svg {
+    transform: rotate(180deg);
   }
 
-  li {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    min-width: 0;
-    color: var(--color-faint);
-    font-size: var(--fs-small);
-    line-height: var(--lh-small);
-  }
-
-  li[aria-current] {
-    color: var(--color-muted);
-  }
-
-  a {
-    color: inherit;
-    text-decoration: none;
-    transition: color var(--motion);
-  }
-
-  a:hover {
+  &:hover {
     color: var(--color-text);
   }
 `
 
-const Chevron = () => (
-  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" aria-hidden>
-    <path
-      d="M9 6l6 6-6 6"
-      stroke="currentColor"
-      strokeWidth="2"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    />
-  </svg>
-)
-
+/* The list it goes to is half of what is being done, so the title says it,
+   in the accent; its size leaves the first fields in the first screen. */
 const Title = styled.h1`
-  margin: 4px 0 0;
-  max-width: 18ch;
+  margin: 6px 0 0;
   color: var(--color-text);
   font-family: var(--font-display);
-  font-size: clamp(36px, 2.6vw + 16px, 56px);
-  line-height: 1;
+  font-size: clamp(28px, 1.6vw + 21px, 44px);
+  line-height: 1.1;
   font-weight: 500;
-  letter-spacing: -0.035em;
+  letter-spacing: -0.03em;
+  overflow-wrap: anywhere;
   text-wrap: balance;
 
   em {
-    font-style: normal;
     color: var(--color-primary);
+    font-style: normal;
   }
 `
 
 const Lede = styled.p`
-  margin: 0;
-  max-width: 56ch;
+  margin: 10px 0 0;
+  max-width: 68ch;
   color: var(--color-muted);
-  font-size: 17px;
-  line-height: 26px;
+  font-size: var(--fs-body-lg);
+  line-height: 24px;
+  text-wrap: pretty;
 `
 
-const LedeMeta = styled.p`
-  display: none;
-  align-items: center;
-  gap: 10px;
-  margin: 0;
-  color: var(--color-muted);
-  font-size: var(--fs-small);
-  line-height: var(--lh-small);
-  font-variant-numeric: tabular-nums;
+/** The lede's place while its words are read: as tall as they will be. */
+const LedeSkeleton = styled.div`
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  height: 48px;
+  margin-top: 10px;
+  padding-top: 4px;
 
-  @media (max-width: 1000px) {
-    display: inline-flex;
+  @media (max-width: 720px) {
+    height: 72px;
   }
 `
 
@@ -297,11 +292,12 @@ const FormTop = styled.div`
   align-items: center;
   justify-content: space-between;
   flex-wrap: wrap;
-  gap: 12px 20px;
-  padding: 22px 28px 18px;
+  gap: 8px 20px;
+  padding: 16px 28px 14px;
+  border-bottom: 1px solid var(--glass-border);
 
   @media (max-width: 720px) {
-    padding: 18px 16px 14px;
+    padding: 14px 16px 12px;
   }
 `
 
@@ -357,186 +353,30 @@ const ClearDraft = styled.button`
 const Segments = styled.span`
   display: inline-flex;
   gap: 3px;
-  width: clamp(72px, 12vw, 132px);
+  width: clamp(72px, 10vw, 112px);
 
   i {
     flex: 1;
-    height: 6px;
+    height: 4px;
     border-radius: var(--radius-pill);
-    background: var(--color-raised);
-    box-shadow: inset 0 0 0 1px var(--glass-border);
-    transition:
-      background 420ms cubic-bezier(0.16, 1, 0.3, 1),
-      box-shadow 420ms cubic-bezier(0.16, 1, 0.3, 1);
+    background: color-mix(in srgb, var(--color-text) 12%, transparent);
+    transition: background var(--motion);
   }
 
   i[data-on='true'] {
     background: var(--color-primary);
-    box-shadow: 0 0 10px
-      color-mix(in srgb, var(--color-primary) 55%, transparent);
   }
-`
-
-const PreviewWrap = styled.div`
-  padding: 0 28px 26px;
-  border-bottom: 1px solid var(--glass-border);
-
-  @media (max-width: 720px) {
-    padding: 0 16px 20px;
-  }
-`
-
-const PreviewRow = styled.div<{ $thumb: boolean }>`
-  display: grid;
-  grid-template-columns: ${({ $thumb }) =>
-    $thumb ? '44px minmax(0, 1fr) auto' : 'minmax(0, 1fr) auto'};
-  align-items: center;
-  gap: 14px;
-  min-height: 72px;
-  padding: 12px 18px;
-  border: 1px solid var(--glass-border);
-  border-radius: var(--radius);
-  background: var(--color-raised);
-
-  @media (max-width: 520px) {
-    grid-template-columns: ${({ $thumb }) =>
-      $thumb ? '44px minmax(0, 1fr)' : 'minmax(0, 1fr)'};
-    padding: 12px 14px;
-  }
-`
-
-/** The list's thumbnail: the entry's image, or an empty slot until there is one. */
-const PreviewThumb = styled.span`
-  display: block;
-  width: 44px;
-  height: 44px;
-  overflow: hidden;
-  border: 1px solid var(--glass-border);
-  border-radius: 12px;
-  background: var(--color-surface);
-
-  img {
-    display: block;
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-  }
-`
-
-const PreviewText = styled.div`
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  min-width: 0;
-
-  strong {
-    overflow: hidden;
-    color: var(--color-text);
-    font-size: 15px;
-    line-height: 22px;
-    font-weight: 500;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-
-  strong[data-empty='true'] {
-    color: var(--color-faint);
-    font-weight: 400;
-  }
-
-  strong[data-mono='true'] {
-    font-family: var(--font-mono);
-    font-size: var(--fs-body);
-  }
-`
-
-const PreviewMeta = styled.div`
-  display: flex;
-  align-items: center;
-  gap: 2px 10px;
-  min-width: 0;
-  overflow: hidden;
-  color: var(--color-muted);
-  font-size: var(--fs-small);
-  line-height: var(--lh-small);
-  white-space: nowrap;
-
-  span {
-    min-width: 0;
-    max-width: 280px;
-    overflow: hidden;
-    text-overflow: ellipsis;
-  }
-
-  /* Narrow rows wrap whole cells instead of cutting each one mid-word. */
-  @media (max-width: 520px) {
-    flex-wrap: wrap;
-
-    span {
-      max-width: 100%;
-    }
-  }
-
-  span[data-empty='true'] {
-    color: var(--color-faint);
-  }
-
-  [data-mono='true'] {
-    font-family: var(--font-mono);
-    font-size: 12px;
-  }
-`
-
-const PreviewStatus = styled.div`
-  display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-  gap: 2px;
-  text-align: right;
-
-  b {
-    display: inline-flex;
-    align-items: center;
-    gap: 8px;
-    color: var(--color-text);
-    font-size: var(--fs-body);
-    line-height: var(--lh-body);
-    font-weight: 500;
-  }
-
-  span {
-    color: var(--color-muted);
-    font-size: var(--fs-small);
-    line-height: var(--lh-small);
-    white-space: nowrap;
-  }
-
-  @media (max-width: 520px) {
-    grid-column: 1 / -1;
-    flex-direction: row;
-    align-items: center;
-    justify-content: space-between;
-    padding-top: 10px;
-    border-top: 1px solid var(--glass-border);
-  }
-`
-
-const PreviewCaption = styled.p`
-  margin: 10px 0 0 2px;
-  color: var(--color-faint);
-  font-size: 12px;
-  line-height: 16px;
 `
 
 const Fields = styled.div`
   display: flex;
   flex-direction: column;
-  gap: 32px;
-  padding: 30px 28px 34px;
+  gap: 26px;
+  padding: 22px 28px 30px;
 
   @media (max-width: 720px) {
-    gap: 28px;
-    padding: 22px 16px 26px;
+    gap: 24px;
+    padding: 18px 16px 24px;
   }
 `
 
@@ -547,15 +387,16 @@ const PolicyLink = styled(ListingCriteriaLink)`
 
   &:hover {
     text-decoration: underline;
+    text-underline-offset: 3px;
   }
 `
 
-/* ---------- Phone bar ---------- */
+/* ---------- Bar ---------- */
 
 /*
- * Shown from the width where the panel drops under the form. Tablets keep
- * the amount and the action on one row; phones stack them. The bottom margin
- * cancels the page's bottom padding so the bar ends flush with the page.
+ * Shown from the width where the panel drops under the form: the amount and
+ * the action on one line, so that the form keeps the screen. The bottom
+ * margin cancels the page's bottom padding so the bar ends flush with it.
  */
 const StickyBar = styled.div`
   display: none;
@@ -565,36 +406,48 @@ const StickyBar = styled.div`
     bottom: 0;
     z-index: 3;
     display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(280px, 380px);
+    grid-template-columns: minmax(0, 1fr) minmax(0, 340px);
     align-items: center;
     gap: 0 24px;
     margin: 28px calc(-1 * var(--horizontal-padding)) -96px;
-    padding: 14px var(--horizontal-padding)
-      calc(14px + env(safe-area-inset-bottom));
+    padding: 12px var(--horizontal-padding)
+      calc(12px + env(safe-area-inset-bottom));
     border-top: 1px solid var(--glass-border);
     background: var(--color-surface);
-    box-shadow: 0 -16px 40px -24px var(--color-bg);
 
-    /* The action's status line sits under the button. */
+    /* What stops the button has the bar's whole width, under both. */
     > p {
-      grid-column: 2;
+      grid-column: 1 / -1;
+      margin-top: 8px;
+      text-align: right;
     }
   }
 
   @media (max-width: 720px) {
-    display: flex;
-    flex-direction: column;
-    align-items: stretch;
-    gap: 10px;
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 0 16px;
     margin: 20px calc(-1 * var(--horizontal-padding)) -64px;
+
+    > p {
+      text-align: center;
+    }
+  }
+
+  /* The longest label keeps clear of the button's round ends. */
+  @media (max-width: 359px) {
+    gap: 0 12px;
+
+    > button {
+      padding: 0 10px;
+      font-size: var(--fs-body);
+    }
   }
 `
 
 /*
  * While the form shows, a field the browser scrolls into view (by Tab, or
- * to an error) clears the sticky bar at the bottom as it clears the app bar
- * at the top: the bar is about 77px tall up to 1000px and 141px on phones,
- * where a field tabbed to near the bottom used to land under it.
+ * to an error) clears the bar at the bottom, about 70px tall, as it clears
+ * the app bar at the top.
  */
 const ClearStickyBar = createGlobalStyle`
   @media (max-width: 1000px) {
@@ -602,178 +455,33 @@ const ClearStickyBar = createGlobalStyle`
       scroll-padding-bottom: 96px;
     }
   }
-
-  @media (max-width: 720px) {
-    html {
-      scroll-padding-bottom: 168px;
-    }
-  }
 `
 
-const BarTotal = styled.div`
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-
-  > a {
-    margin-left: -10px;
-  }
-`
-
-/** Label over the amount, so a two-asset amount stays on one line. */
+/** The label over the amount; two assets take a line each instead. */
 const BarAmount = styled.div`
   display: flex;
   flex-direction: column;
-  align-items: flex-end;
-  gap: 2px;
   min-width: 0;
 
   strong {
     color: var(--color-text);
     font-family: var(--font-figure, var(--font-display));
-    font-size: 22px;
-    line-height: 26px;
+    font-size: 18px;
+    line-height: 24px;
     font-weight: 500;
     letter-spacing: -0.02em;
     font-variant-numeric: tabular-nums;
-    text-align: right;
+    white-space: nowrap;
+  }
+
+  strong + span {
+    color: var(--color-muted);
+    font-size: var(--fs-small);
+    line-height: var(--lh-small);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
   }
 `
-
-/* ---------- Preview content ---------- */
-
-const PLAIN_TEXT = new Set<string>([ItemTypes.TEXT, ItemTypes.LONG_TEXT])
-const isImageColumn = (column: Column) => column.type === ItemTypes.IMAGE
-
-/**
- * The list's own rules (entry-list): the row shows the identifier columns,
- * at most four, with the image apart as its thumbnail; the title is the
- * first plain-text one, else the first non-image one, and the rest follow as
- * the meta line.
- */
-const rowColumns = (columns: Column[]) => {
-  const shown = tableColumns(columns) as Column[]
-  const textual = shown.filter((column) => !isImageColumn(column))
-  const title =
-    textual.find((column) => !column.type || PLAIN_TEXT.has(column.type)) ??
-    textual[0]
-  return { title, meta: textual.filter((column) => column !== title) }
-}
-
-/**
- * A value as the row prints it: addresses truncated in mono, files by name.
- * Until a value is typed, the row shows the column's name in its place.
- */
-const rowText = (
-  column: Column,
-  value: FieldValue | undefined,
-): { text: string; mono?: boolean } | undefined => {
-  if (value instanceof File) return { text: value.name }
-  if (typeof value !== 'string' || isEmptyField(column, value)) return undefined
-  const text = value.trim()
-  if (
-    column.type === ItemTypes.ADDRESS ||
-    column.type === ItemTypes.GTCR_ADDRESS
-  )
-    return { text: truncateMiddle(text, 6, 4), mono: true }
-  if (column.type === ItemTypes.RICH_ADDRESS) {
-    const parsed = parseRichAddress(text)
-    return parsed
-      ? {
-          text: `${parsed.reference.label} ${truncateMiddle(parsed.address, 6, 4)}`,
-          mono: true,
-        }
-      : { text, mono: true }
-  }
-  if (column.type === ItemTypes.BOOLEAN)
-    return { text: text === 'true' ? 'Yes' : 'No' }
-  return { text }
-}
-
-const EntryPreview = ({
-  columns,
-  values,
-  itemName,
-  registryTitle,
-  status,
-}: {
-  columns: Column[]
-  values: SubmissionValues
-  itemName: string
-  registryTitle?: string
-  status: SubmitTerms['status']
-}) => {
-  const { title, meta } = rowColumns(columns)
-  // Lists with an image column show a thumbnail on every row.
-  const imageColumn = columns.find(isImageColumn)
-  const imageValue = imageColumn ? values[imageColumn.label] : undefined
-  const file = imageValue instanceof File ? imageValue : undefined
-  const objectUrl = useObjectUrl(file)
-  // A stored value is size-checked; the user's own picked file is shown as is.
-  const stored = useCheckedImage(
-    !file && typeof imageValue === 'string' && imageValue
-      ? toGatewayUrl(parseIpfs(imageValue))
-      : null,
-  )
-  const image = objectUrl || (stored.status === 'ready' ? stored.src : '')
-  const notPreviewed = !file && !!imageValue && stored.status === 'failed'
-  const titleText = title ? rowText(title, values[title.label]) : undefined
-
-  return (
-    <PreviewWrap>
-      <PreviewRow
-        $thumb={!!imageColumn}
-        aria-label={`Preview of your ${itemName} as a row in the list`}
-      >
-        {imageColumn && (
-          <PreviewThumb aria-hidden={!notPreviewed} ref={stored.ref}>
-            {notPreviewed ? (
-              <ImageNotPreviewedLabel side={44} />
-            ) : (
-              image && <img src={image} alt="" />
-            )}
-          </PreviewThumb>
-        )}
-        <PreviewText>
-          <strong
-            data-empty={!titleText}
-            data-mono={titleText?.mono || undefined}
-          >
-            {titleText?.text ?? title?.label ?? `Your ${itemName}`}
-          </strong>
-          {meta.length > 0 && (
-            <PreviewMeta>
-              {meta.map((column) => {
-                const cell = rowText(column, values[column.label])
-                return (
-                  <span
-                    key={column.label}
-                    title={column.label}
-                    data-empty={!cell}
-                    data-mono={cell?.mono || undefined}
-                  >
-                    {cell?.text ?? column.label}
-                  </span>
-                )
-              })}
-            </PreviewMeta>
-          )}
-        </PreviewText>
-        <PreviewStatus>
-          <b>
-            <StatusDot $tone="window" aria-hidden />
-            {status.label}
-          </b>
-          {status.detail && <span>{status.detail}</span>}
-        </PreviewStatus>
-      </PreviewRow>
-      <PreviewCaption>
-        How your {itemName} will read in {registryTitle ?? 'the list'}
-      </PreviewCaption>
-    </PreviewWrap>
-  )
-}
 
 const RequiredMeter = ({
   total,
@@ -803,60 +511,57 @@ const RequiredMeter = ({
 
 /* ---------- Page ---------- */
 
+type HeaderProps = Pick<
+  SubmitPageProps,
+  'registryPath' | 'registryTitle' | 'itemName' | 'lede' | 'policyURI'
+>
+
 const PageHeader = ({
   registryPath,
   registryTitle,
   itemName,
   lede,
-  ledeMeta,
-}: Pick<
-  SubmitPageProps,
-  'registryPath' | 'registryTitle' | 'itemName' | 'lede' | 'ledeMeta'
->) => {
-  const article = getArticleFor(itemName)
-  return (
-    <Header>
-      <Crumbs aria-label="Breadcrumb" style={{ ['--i' as string]: 0 }}>
-        <ol>
-          <li>
-            <Link to="/browse">Lists</Link>
-          </li>
-          <li>
-            <Chevron />
-            <Link to={registryPath}>{registryTitle ?? 'List'}</Link>
-          </li>
-          <li aria-current="page">
-            <Chevron />
-            Submit {article} {itemName}
-          </li>
-        </ol>
-      </Crumbs>
+  policyURI,
+}: HeaderProps) => (
+  <Header>
+    <div style={{ ['--i' as string]: 0 }}>
+      <Back to={registryPath}>
+        <CurateIcon name="arrow" size={14} />
+        Back to the list
+      </Back>
+    </div>
+    <Title style={{ ['--i' as string]: 1 }}>
       {registryTitle ? (
-        <Title style={{ ['--i' as string]: 1 }}>
-          Submit {article} {itemName} to <em>{registryTitle}</em>
-        </Title>
+        <>
+          Submit {getArticleFor(itemName)} {itemName}
+          {' to '}
+          <em>{registryTitle}</em>
+        </>
       ) : (
-        <SkeletonBlock $height="52px" $width="min(100%, 560px)" />
+        <>
+          <VisuallyHidden>Submit an entry</VisuallyHidden>
+          <SkeletonBlock $height="1.1em" $width="7em" />
+        </>
       )}
-      {lede ? (
-        <Lede style={{ ['--i' as string]: 2 }}>{lede}</Lede>
-      ) : (
-        <SkeletonBlock $height="26px" $width="min(100%, 600px)" />
-      )}
-      {lede && ledeMeta && (
-        <LedeMeta style={{ ['--i' as string]: 2 }}>
-          <StatusDot $tone="window" aria-hidden />
-          {ledeMeta}
-        </LedeMeta>
-      )}
-    </Header>
-  )
-}
-
-type HeaderProps = Pick<
-  SubmitPageProps,
-  'registryPath' | 'registryTitle' | 'itemName' | 'lede' | 'ledeMeta'
->
+    </Title>
+    {lede ? (
+      <Lede style={{ ['--i' as string]: 2 }}>
+        {lede(
+          policyURI ? (
+            <PolicyLink fileURI={policyURI}>listing policy</PolicyLink>
+          ) : (
+            'listing policy'
+          ),
+        )}
+      </Lede>
+    ) : (
+      <LedeSkeleton>
+        <SkeletonBlock $height="16px" $width="min(100%, 620px)" />
+        <SkeletonBlock $height="16px" $width="min(80%, 420px)" />
+      </LedeSkeleton>
+    )}
+  </Header>
+)
 
 const LoadingWorkspace = (props: HeaderProps) => (
   <Layout aria-busy>
@@ -864,18 +569,17 @@ const LoadingWorkspace = (props: HeaderProps) => (
       <PageHeader {...props} />
       <FormPanel>
         <FormTop>
-          <SkeletonBlock $height="16px" $width="120px" />
+          <SkeletonBlock $height="16px" $width="96px" />
           <SkeletonBlock $height="16px" $width="160px" />
         </FormTop>
-        <PreviewWrap>
-          <SkeletonBlock $height="72px" />
-        </PreviewWrap>
         <Fields>
-          {[0, 1, 2].map((index) => (
+          {[0, 1, 2, 3].map((index) => (
             <div key={index}>
-              <SkeletonBlock $height="20px" $width="28%" />
+              <SkeletonBlock $height="16px" $width="28%" />
+              <div style={{ height: 8 }} />
+              <SkeletonBlock $height="14px" $width="56%" />
               <div style={{ height: 10 }} />
-              <SkeletonBlock $height="48px" />
+              <SkeletonBlock $height="44px" />
             </div>
           ))}
         </Fields>
@@ -883,15 +587,15 @@ const LoadingWorkspace = (props: HeaderProps) => (
     </Main>
     <Aside>
       <Surface $padding="standard">
-        <SkeletonBlock $height="14px" $width="40%" />
-        <div style={{ height: 14 }} />
-        <SkeletonBlock $height="56px" $width="70%" />
-        <div style={{ height: 22 }} />
-        <SkeletonBlock $height="96px" />
-        <div style={{ height: 22 }} />
-        <SkeletonBlock $height="160px" />
-        <div style={{ height: 22 }} />
-        <SkeletonBlock $height="50px" />
+        <SkeletonBlock $height="44px" $width="62%" />
+        <div style={{ height: 32 }} />
+        <SkeletonBlock $height="44px" $width="44%" />
+        <div style={{ height: 16 }} />
+        <SkeletonBlock $height="92px" />
+        <div style={{ height: 32 }} />
+        <SkeletonBlock $height="188px" />
+        <div style={{ height: 32 }} />
+        <SkeletonBlock $height="46px" />
       </Surface>
     </Aside>
   </Layout>
@@ -913,7 +617,6 @@ const Workspace = ({
     terms,
     policyURI,
     itemName,
-    registryTitle,
     registryPath,
     chainId,
     duplicateCheck,
@@ -927,15 +630,23 @@ const Workspace = ({
   const draft = useSubmitDraft(registryPath, columns, initial)
   const asideRef = useStickyTop(20)
   const fieldsRef = useRef<HTMLDivElement>(null)
+  /** What the last check of the form found. */
+  const found = useRef<SubmissionErrors>({})
+  const blocked = useRef(false)
+  blocked.current = !!gate.blocker || submitting
   const formik = useFormik<SubmissionValues>({
     initialValues: draft.restored?.values ?? initial,
     // Validation runs the list-creator subgraph checks for GTCR address
     // columns, so it waits for blur and submit instead of every keystroke.
     validateOnChange: false,
-    validate: (values) => validateSubmission(columns, values, factoryChecks),
+    validate: async (values) => {
+      found.current = await validateSubmission(columns, values, factoryChecks)
+      return found.current
+    },
+    // Checking the form can take a request, and the wallet's side can change
+    // meanwhile: whether it may be sent is asked again when it is.
     onSubmit: (values, helpers) => {
-      // Enter in a field submits the form too: the gate still applies.
-      if (gate.blocker || submitting) return undefined
+      if (blocked.current) return undefined
       return onSubmit(
         normaliseValues(columns, values),
         columns,
@@ -964,16 +675,22 @@ const Workspace = ({
   const filesToPick = !!draft.restored?.files.some(
     (label) => !(formik.values[label] instanceof File),
   )
+  /** Takes the reader to a field: its label in view, its control in focus. */
+  const goToField = (index: number) => {
+    const field =
+      fieldsRef.current?.querySelectorAll<HTMLElement>('[data-field]')[index]
+    field?.scrollIntoView?.({ block: 'nearest' })
+    const [control] = FIELD_CONTROLS.flatMap(
+      (selector) => field?.querySelector<HTMLElement>(selector) ?? [],
+    )
+    control?.focus()
+  }
   const clearForm = () => {
     draft.discard()
     formik.resetForm({ values: initial })
     setDraftNoted(false)
     // The note's button goes with it: focus moves to the first field.
-    fieldsRef.current
-      ?.querySelector<HTMLElement>(
-        'input:not([type="file"]):not(:disabled), textarea:not(:disabled), button:not(:disabled)',
-      )
-      ?.focus()
+    goToField(0)
   }
 
   const requiredColumns = columns.filter((column) => isRequired(column))
@@ -994,6 +711,11 @@ const Workspace = ({
       return typeof value === 'string' ? value : null
     }),
   })
+  // What the typed address answers on its own network, and the values the
+  // form may take from it when asked to.
+  const address = useAddressFacts(columns, sent, chainId)
+  const fill = (values: Record<string, string>) =>
+    void formik.setValues({ ...formik.values, ...values }, true)
   const highlighted = columns.some(
     (column) => formik.errors[column.label] && formik.touched[column.label],
   )
@@ -1004,10 +726,26 @@ const Workspace = ({
         ? 'Fix the highlighted fields to submit'
         : ''
 
-  const confirm = () => {
-    formik.submitForm().catch((err) => {
+  /*
+   * The button and Enter in a field both come here, unless the wallet's side
+   * still blocks the entry. A form with something missing or wrong says so
+   * at every such field (formik shows them all on submit) and goes to the
+   * first of them.
+   */
+  const confirming = useRef(false)
+  const confirm = async () => {
+    // One press sends one entry, also while the form is still being checked.
+    if (blocked.current || confirming.current) return
+    confirming.current = true
+    try {
+      await formik.submitForm()
+      const first = columns.findIndex(({ label }) => found.current[label])
+      if (first >= 0) goToField(first)
+    } catch (err) {
       console.error('Error validating the submission:', err)
-    })
+    } finally {
+      confirming.current = false
+    }
   }
 
   // The draft keeps what was typed through a reload or a trip elsewhere in
@@ -1053,18 +791,14 @@ const Workspace = ({
   // a list with no image or file column is covered too.
   useFileDropGuard()
 
-  const action = (
-    <ConfirmAction
-      gate={gate}
-      formBlocker={formBlocker}
-      submitting={submitting}
-      phase={phase}
-      itemName={itemName}
-      confirmLabel={confirmLabel}
-      amountText={terms.amountText}
-      onConfirm={confirm}
-    />
-  )
+  const action = {
+    gate,
+    submitting,
+    phase,
+    itemName,
+    confirmLabel,
+    onConfirm: () => void confirm(),
+  }
 
   const policy = policyURI ? (
     <>
@@ -1083,10 +817,13 @@ const Workspace = ({
               id="submit-item-form"
               noValidate
               aria-busy={submitting}
-              onSubmit={formik.handleSubmit}
+              onSubmit={(event) => {
+                event.preventDefault()
+                void confirm()
+              }}
             >
               <FormTop>
-                <Label $tone="faint">Your {itemName}</Label>
+                <Label>Your {itemName}</Label>
                 {requiredColumns.length > 0 && (
                   <RequiredMeter
                     total={requiredColumns.length}
@@ -1108,64 +845,78 @@ const Workspace = ({
                   </DraftNote>
                 )}
               </FormTop>
-              <EntryPreview
-                columns={columns}
-                values={formik.values}
-                itemName={itemName}
-                registryTitle={registryTitle}
-                status={terms.status}
-              />
               <Fields ref={fieldsRef}>
                 {columns.map((column, index) => (
-                  <React.Fragment key={column.label}>
-                    <ColumnField
-                      column={column}
-                      value={formik.values[column.label]}
-                      error={formik.errors[column.label]}
-                      showError={!!formik.touched[column.label]}
-                      disabled={submitting || !!disabledFields?.[index]}
-                      submitting={submitting}
-                      onChange={(value) =>
-                        formik.setFieldValue(fieldPath(column.label), value)
-                      }
-                      onBlur={() =>
-                        formik.setFieldTouched(fieldPath(column.label), true)
-                      }
-                      onCommit={(value) => {
-                        formik.setFieldTouched(
-                          fieldPath(column.label),
-                          true,
-                          false,
-                        )
-                        formik.setFieldValue(
-                          fieldPath(column.label),
-                          value,
-                          true,
-                        )
-                      }}
-                    />
-                    {column === keyColumn && duplicate && (
-                      <Notice tone="contested" role="status">
-                        {`${capitalizeFirst(getArticleFor(itemName))} ${itemName} with the same ${
-                          duplicate.allMatch
-                            ? joinLabels(identifiers.map(({ label }) => label))
-                            : column.label
-                        } ${DUPLICATE_PHRASE[duplicate.status] ?? 'is already on this list'}: `}
-                        {/* In a new tab: the form stays as it is, picked
-                            files included (its draft keeps only text). */}
-                        <a
-                          href={`${registryPath}/${duplicate.itemID}`}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                        >
-                          open it
-                        </a>
-                        {duplicate.allMatch
-                          ? '. Most lists reject duplicates, so a second one is likely to be challenged and lose its deposit.'
-                          : '.'}
-                      </Notice>
-                    )}
-                  </React.Fragment>
+                  <ColumnField
+                    key={column.label}
+                    column={column}
+                    value={formik.values[column.label]}
+                    error={formik.errors[column.label]}
+                    showError={!!formik.touched[column.label]}
+                    disabled={submitting || !!disabledFields?.[index]}
+                    submitting={submitting}
+                    onChange={(value) =>
+                      formik.setFieldValue(fieldPath(column.label), value)
+                    }
+                    onBlur={() =>
+                      formik.setFieldTouched(fieldPath(column.label), true)
+                    }
+                    onCommit={(value) => {
+                      formik.setFieldTouched(
+                        fieldPath(column.label),
+                        true,
+                        false,
+                      )
+                      formik.setFieldValue(fieldPath(column.label), value, true)
+                    }}
+                    notes={
+                      <>
+                        {ADDRESS_TYPES.has(column.type) && (
+                          <ContractNote
+                            columns={columns}
+                            values={sent}
+                            address={column === address.column ? address : NONE}
+                            disabled={submitting}
+                            onFill={fill}
+                          />
+                        )}
+                        <ChainNote column={column} values={sent} />
+                        {formik.touched[column.label] && (
+                          <ContractDifference
+                            column={column}
+                            columns={columns}
+                            values={sent}
+                            facts={address.facts}
+                            disabled={submitting}
+                            onFill={fill}
+                          />
+                        )}
+                        {column === keyColumn && duplicate && (
+                          <Notice tone="contested" role="status">
+                            {`${capitalizeFirst(getArticleFor(itemName))} ${itemName} with the same ${
+                              duplicate.allMatch
+                                ? joinLabels(
+                                    identifiers.map(({ label }) => label),
+                                  )
+                                : column.label
+                            } ${DUPLICATE_PHRASE[duplicate.status] ?? 'is already on this list'}: `}
+                            {/* In a new tab: the form stays as it is, picked
+                                files included (its draft keeps only text). */}
+                            <a
+                              href={`${registryPath}/${duplicate.itemID}`}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                            >
+                              open it
+                            </a>
+                            {duplicate.allMatch
+                              ? '. Most lists reject duplicates, so a second one is likely to be challenged and lose its deposit.'
+                              : '. The listing policy says whether there can be another.'}
+                          </Notice>
+                        )}
+                      </>
+                    }
+                  />
                 ))}
               </Fields>
             </form>
@@ -1175,6 +926,13 @@ const Workspace = ({
         <Aside ref={asideRef}>
           <DepositPanel
             chainId={chainId}
+            preview={
+              <EntryPreview
+                columns={columns}
+                values={formik.values}
+                itemName={itemName}
+              />
+            }
             headline={terms.headline}
             extra={terms.extra}
             parts={terms.parts}
@@ -1182,8 +940,14 @@ const Workspace = ({
             outcomes={terms.outcomes}
             policy={policy}
             action={
-              <DesktopAction>
-                {action}
+              <>
+                <DesktopAction>
+                  <ConfirmAction
+                    {...action}
+                    formBlocker={formBlocker}
+                    amountText={terms.amountText}
+                  />
+                </DesktopAction>
                 <CancelLink
                   to={registryPath}
                   $variant="ghost"
@@ -1193,7 +957,7 @@ const Workspace = ({
                 >
                   Cancel
                 </CancelLink>
-              </DesktopAction>
+              </>
             }
           />
         </Aside>
@@ -1201,21 +965,12 @@ const Workspace = ({
 
       <ClearStickyBar />
       <StickyBar>
-        <BarTotal>
-          <ButtonLink
-            to={registryPath}
-            $variant="ghost"
-            $size="sm"
-            onClick={confirmLeave}
-          >
-            Cancel
-          </ButtonLink>
-          <BarAmount>
-            <Label $tone="faint">You send now</Label>
-            <strong>{terms.amountText}</strong>
-          </BarAmount>
-        </BarTotal>
-        {action}
+        <BarAmount>
+          {!terms.extra && <Label>You send now</Label>}
+          <strong>{amountText(terms.headline)}</strong>
+          {terms.extra && <span>+ {amountText(terms.extra.amount)}</span>}
+        </BarAmount>
+        <ConfirmAction {...action} />
       </StickyBar>
     </>
   )
@@ -1251,6 +1006,7 @@ export const SubmitPageSkeleton = () => {
     chainId: string
     tcrAddress: string
   }>()
+  useDocumentHead('Submit an entry | Kleros Curate')
   return (
     <Page>
       <LoadingWorkspace

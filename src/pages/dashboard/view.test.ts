@@ -16,6 +16,7 @@ import {
   entryCount,
   formatAgoLong,
   formatUnits,
+  groupOpen,
   historySeries,
   isOwnCase,
   newestVerified,
@@ -33,10 +34,12 @@ import {
   scopedRulings,
   scopedSeries,
   scopedWins,
-  sortRegistries,
   toAmount,
   validChain,
   windowsPending,
+  byActivity,
+  mostActive,
+  openToChallenge,
 } from './view'
 
 const ETHEREUM = 1
@@ -86,7 +89,6 @@ const dashboard = (overrides: Partial<DashboardData> = {}): DashboardData => ({
   unchallengedCount: {},
   unchallengedRows: {},
   challengePeriods: {},
-  closingSoon: {},
   decided: [],
   rulings: {},
   rulingsCapped: {},
@@ -302,7 +304,7 @@ describe('challenge windows', () => {
     ).toBe(false)
   })
 
-  it('waits on a chain’s periods and its closing-soon cards', () => {
+  it('waits on a chain’s periods', () => {
     const periods = { [ETHEREUM]: { [A]: 1, [B]: 1 } }
     const rowsByChain = { [ETHEREUM]: rows }
     expect(
@@ -311,16 +313,6 @@ describe('challenge windows', () => {
     expect(
       windowsPending(
         dashboard({ unchallengedRows: rowsByChain, challengePeriods: periods }),
-        ETHEREUM,
-      ),
-    ).toBe(true)
-    expect(
-      windowsPending(
-        dashboard({
-          unchallengedRows: rowsByChain,
-          challengePeriods: periods,
-          closingSoon: { [ETHEREUM]: [] },
-        }),
         ETHEREUM,
       ),
     ).toBe(false)
@@ -775,11 +767,11 @@ describe('rulingCard', () => {
   const NOW = 100_000
 
   it.each([
-    ['registered', 'Registered by ruling', 'registered'],
-    ['kept', 'Kept by ruling', 'registered'],
-    ['rejected', 'Rejected by ruling', 'off'],
-    ['removed', 'Removed by ruling', 'off'],
-    ['no-ruling', 'Court refused to rule', 'neutral'],
+    ['registered', 'Registered', 'registered'],
+    ['kept', 'Kept', 'registered'],
+    ['rejected', 'Rejected', 'off'],
+    ['removed', 'Removed', 'off'],
+    ['no-ruling', 'Refused to rule', 'neutral'],
   ] as const)('labels a %s ruling “%s”', (outcome, detail, tone) => {
     expect(rulingCard(ruling({ outcome }), NOW)).toMatchObject({ detail, tone })
   })
@@ -797,14 +789,14 @@ describe('rulingCard', () => {
       NOW,
       activity({
         registryTitle: 'Tokens',
-        previewProps: [{ label: 'Name', value: 'Kleros' }],
+        entry: { name: { text: 'Kleros' } },
         actor: '0xc1',
       }),
       '30 xDAI',
     )
     expect(card).toMatchObject({
       registry: 'Tokens',
-      identifiers: [{ label: 'Name', value: 'Kleros' }],
+      entry: { name: { text: 'Kleros' } },
       actor: '0xc1',
       bounty: '30 xDAI',
       when: 'decided 3h ago',
@@ -854,19 +846,15 @@ describe('scopedSeries', () => {
   })
 })
 
-describe('sortRegistries', () => {
+describe('byActivity', () => {
   const lists = [
-    registry({
-      address: A,
-      title: 'Community',
-      itemCount: 900,
-      pendingCount: 1,
-    }),
+    registry({ address: A, title: 'Large', itemCount: 900 }),
     registry({
       address: B,
-      title: 'Verified',
-      trustStatus: 'verified',
+      title: 'In court',
       itemCount: 1,
+      pendingCount: 1,
+      disputeCount: 1,
     }),
     registry({
       address: C,
@@ -874,45 +862,42 @@ describe('sortRegistries', () => {
       kind: 'permanent',
       itemCount: 50,
       pendingCount: 40,
-      disputeCount: 1,
       lastActivityAt: 500,
     }),
     registry({
       address: D,
       title: 'Busy',
       pendingCount: 5,
+      disputeCount: 1,
       lastActivityAt: 100,
     }),
   ]
-  const titles = (sort: Parameters<typeof sortRegistries>[1]) =>
-    sortRegistries(lists, sort).map((list) => list.title)
 
-  it('leads with Verified lists by signal', () => {
-    expect(titles('signal')[0]).toBe('Verified')
-  })
-
-  it('ranks by open requests, a Stake list’s listed entries counting as none', () => {
-    expect(titles('activity')).toEqual([
+  it('ranks by what can be challenged, then court, then the latest request', () => {
+    expect([...lists].sort(byActivity).map((list) => list.title)).toEqual([
       'Busy',
-      'Community',
+      'In court',
       'Stake',
-      'Verified',
+      'Large',
     ])
   })
 
-  it('ranks by entries and by the latest activity', () => {
-    expect(titles('items')).toEqual(['Community', 'Stake', 'Busy', 'Verified'])
-    expect(titles('recent').slice(0, 2)).toEqual(['Stake', 'Busy'])
+  it('leaves the Kleros lists of lists, now or before, to Browse', () => {
+    const own = [
+      '0x5f688a4bac5e2787ef1d9de325831e537ee4cffa',
+      '0x2418d887d0d0fe03b793a6af4321fa488226a0b5',
+    ].map((address) => registry({ address, chainId: 100, pendingCount: 9 }))
+    expect(mostActive([...own, ...lists]).map((list) => list.title)).toEqual([
+      'Busy',
+      'In court',
+      'Stake',
+      'Large',
+    ])
   })
 
-  it('leaves the input as it was', () => {
-    sortRegistries(lists, 'items')
-    expect(lists.map((list) => list.title)).toEqual([
-      'Community',
-      'Verified',
-      'Stake',
-      'Busy',
-    ])
+  it('counts what can be challenged as the list’s own page does', () => {
+    // Five open, one of them in court; a Stake list has no requests.
+    expect(lists.map(openToChallenge)).toEqual([0, 0, 0, 4])
   })
 })
 
@@ -949,55 +934,41 @@ describe('buildBoard', () => {
     })
     // With no window known, every unchallenged row counts for its list.
     expect(board.openLists).toEqual([
-      { chainId: ETHEREUM, registry: A, count: 1 },
+      { chainId: ETHEREUM, registry: A, count: 1, deposits: 0n },
     ])
   })
 
-  it('orders the open windows soonest first, as far as the loaded cards keep it exact', () => {
+  it('shows the newest open requests first, and says when the next one closes', () => {
     const data = dashboard({
-      challengePeriods: { [ETHEREUM]: { [A]: 1000 }, [GNOSIS]: { [C]: 1000 } },
+      challengePeriods: { [ETHEREUM]: { [A]: 1000 }, [GNOSIS]: { [C]: 900 } },
       unchallengedRows: {
-        // Five open on Ethereum, of which only the first two cards loaded.
-        [ETHEREUM]: [9100, 9200, 9300, 9400, 9500].map((at) =>
-          row(`e${at}`, A, at),
-        ),
-        [GNOSIS]: [row('g9150', C, 9150), row('g9900', C, 9900)],
+        [ETHEREUM]: [row('e9100', A, 9100), row('e9500', A, 9500)],
+        [GNOSIS]: [row('g9150', C, 9150)],
       },
-      closingSoon: {
-        [ETHEREUM]: [
-          activity({ id: 'e9100', timestamp: 9100 }),
-          activity({ id: 'e9200', timestamp: 9200 }),
-        ],
-        [GNOSIS]: [
-          activity({
-            id: 'g9150',
-            chainId: GNOSIS,
-            registryAddress: C,
-            timestamp: 9150,
-          }),
-          activity({
-            id: 'g9900',
-            chainId: GNOSIS,
-            registryAddress: C,
-            timestamp: 9900,
-          }),
-        ],
-      },
+      unchallenged: [
+        activity({ id: 'e9100', timestamp: 9100 }),
+        activity({
+          id: 'g9150',
+          chainId: GNOSIS,
+          registryAddress: C,
+          timestamp: 9150,
+        }),
+        activity({ id: 'e9500', timestamp: 9500 }),
+      ],
     })
     const board = buildBoard(data, NOW, ALL)
     expect(board.windowsKnown).toBe(true)
-    // Ethereum's unloaded cards may close before 10900, so Gnosis's g9900
-    // waits until they are shown.
     expect(
       board.open.map((card) => [card.id, card.windowStart, card.windowEnd]),
     ).toEqual([
+      ['e9500', 9500, 10_500],
+      ['g9150', 9150, 10_050],
       ['e9100', 9100, 10_100],
-      ['g9150', 9150, 10_150],
-      ['e9200', 9200, 10_200],
     ])
+    expect(board.nextClose).toBe(10_050)
     expect(board.openLists).toEqual([
-      { chainId: ETHEREUM, registry: A, count: 5 },
-      { chainId: GNOSIS, registry: C, count: 2 },
+      { chainId: ETHEREUM, registry: A, count: 2, deposits: 0n },
+      { chainId: GNOSIS, registry: C, count: 1, deposits: 0n },
     ])
   })
 
@@ -1005,17 +976,52 @@ describe('buildBoard', () => {
     const data = dashboard({
       challengePeriods: { [ETHEREUM]: { [A]: 1000 } },
       unchallengedRows: { [ETHEREUM]: [row('open', A, 9500)] },
-      closingSoon: {
-        [ETHEREUM]: [
-          activity({ id: 'closed', timestamp: 8000 }),
-          activity({ id: 'open', timestamp: 9500 }),
-          activity({ id: 'unplaced', registryAddress: B, timestamp: 9900 }),
-        ],
-      },
+      unchallenged: [
+        activity({ id: 'closed', timestamp: 8000 }),
+        activity({ id: 'open', timestamp: 9500 }),
+        activity({ id: 'unplaced', registryAddress: B, timestamp: 9900 }),
+      ],
     })
     expect(
       buildBoard(data, NOW, [ETHEREUM]).open.map((card) => card.id),
     ).toEqual(['open'])
+  })
+
+  it('puts requests that share a name in one row, and no others', () => {
+    const named = (id: string, text: string, more: object = {}) =>
+      ({
+        id,
+        chainId: GNOSIS,
+        registryAddress: A,
+        request: 'submission',
+        actor: B,
+        entry: { name: { text } },
+        ...more,
+      }) as never
+    expect(
+      groupOpen([
+        named('1', 'crypy.org'),
+        named('2', 'vfat.tools'),
+        named('3', 'Crypy.org'),
+        named('4', 'crypy.org', { actor: C }),
+        named('5', 'crypy.org', { request: 'removal' }),
+        named('6', '0xaa…aa', {
+          entry: { name: { text: 'x', address: true } },
+        }),
+        named('7', '0xaa…aa', {
+          entry: { name: { text: 'x', address: true } },
+        }),
+        named('8', '', { entry: undefined }),
+      ]).map(({ card, count }) => [card.id, count]),
+    ).toEqual([
+      ['1', 2],
+      ['2', 1],
+      ['4', 1],
+      ['5', 1],
+      ['6', 1],
+      ['7', 1],
+      ['8', 1],
+    ])
   })
 
   it('lists the disputes open now in scope, each once, with its case number', () => {

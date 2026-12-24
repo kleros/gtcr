@@ -186,6 +186,17 @@ interface RpcCall {
 const rpcKey = (service: string, call: RpcCall) =>
   hash(`${service}\n${call.method}\n${canonical(call.params ?? [])}`)
 
+/**
+ * The app's last-resort node of each chain (src/config/rpc.ts), and the one it
+ * stands in for. It is asked only when the first is slow, which a busy machine
+ * makes of any recorded answer: the same chain then gives the same answer.
+ */
+const STANDS_IN_FOR: Record<string, string> = {
+  'rpc:ethereum-rpc.publicnode.com': 'rpc:eth.drpc.org',
+  'rpc:gnosis-rpc.publicnode.com': 'rpc:rpc.gnosischain.com',
+  'rpc:ethereum-sepolia-rpc.publicnode.com': 'rpc:11155111.rpc.thirdweb.com',
+}
+
 /* ---------- Answers that are never recorded ---------- */
 
 /** A 1×1 transparent PNG: every picture, logo and cover. */
@@ -487,7 +498,12 @@ export const routeNetwork = async (
         call.method === 'eth_call' && target?.to
           ? `${service.name} eth_call ${target.to.slice(0, 10)}… ${target.data?.slice(0, 10) ?? ''}`
           : `${service.name} ${call.method}`
-      const entry = recordings.entries[key]
+      const first = STANDS_IN_FOR[service.name]
+      const entry =
+        recordings.entries[key] ??
+        (!RECORDING && first
+          ? recordings.entries[rpcKey(first, call)]
+          : undefined)
       let outcome = entry ? (JSON.parse(entry.body) as object) : undefined
       let callStatus = entry?.status ?? 200
       if (!outcome && RECORDING) {

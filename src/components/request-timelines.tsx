@@ -20,7 +20,7 @@ import StandardEvidenceModal from 'pages/standard-item-details/modals/evidence'
 import { klerosAddresses } from 'config/tcr-addresses'
 import { CurateIcon } from 'components/curate/icons'
 import {
-  Chip,
+  Tag,
   SkeletonBlock,
   Small,
   StatusDot,
@@ -47,7 +47,7 @@ import {
 
 /*
  * An entry's history: one panel, one group per request (newest first), each
- * a glowing vertical timeline of its submission, evidence, rulings, appeals
+ * a vertical timeline of its submission, evidence, rulings, appeals
  * and resolution with absolute UTC dates and the court case linked; then the
  * inline evidence composer, folded to one row, while a request is open.
  * Used by the Standard item page. The case link sits on the
@@ -706,7 +706,7 @@ const RequestGroup = ({
       >
         <GroupMeta>
           <Ordinal>{toOrdinal(ordinal)} request</Ordinal>
-          <Chip>{REQUEST_TYPE_LABEL[request.requestType] ?? 'Request'}</Chip>
+          <Tag>{REQUEST_TYPE_LABEL[request.requestType] ?? 'Request'}</Tag>
           <GroupState>
             <StatusDot $tone={state.tone} aria-hidden />
             {state.label}

@@ -7,7 +7,6 @@ import {
   RailNode,
   SchematicFrame,
   SchematicSvg as Svg,
-  TokenGlow,
   Tokens,
   delay,
   type NodeSpec,
@@ -100,8 +99,6 @@ const NARROW_RUNS = runs(
   'M26 20 V386 H18 Q8 386 8 376 V306 Q8 296 18 296 H26 V488',
 )
 
-const GLOW = 'lifecycle-token-glow'
-
 const SUMMARY =
   'How a request moves through a Standard Curate list. A request, with its deposit, opens a challenge period set by the list. If nobody challenges, it is executed: the entry is registered or removed and the deposit comes back in full. If someone challenges, a dispute goes to Kleros jurors, who vote on the list’s policy, followed by an appeal period. If both sides fund an appeal, a new round starts with twice the jurors plus one; otherwise the ruling is final and the winner takes both deposits minus one arbitration cost.'
 
@@ -112,7 +109,6 @@ const WideMap = ({ armed }: { armed: boolean }) => (
     aria-label={SUMMARY}
     data-on={armed ? 'true' : 'false'}
   >
-    <TokenGlow id={GLOW} />
     <Edge
       d="M200 76 H262"
       head="M262 70 L270 76 L262 82"
@@ -152,7 +148,7 @@ const WideMap = ({ armed }: { armed: boolean }) => (
     <EdgeLabel x={510} y={360} anchor="middle" ms={EDGE_DELAY.loop}>
       {LOOP_LABEL}
     </EdgeLabel>
-    <Tokens runs={WIDE_RUNS} armed={armed} glow={GLOW} />
+    <Tokens runs={WIDE_RUNS} armed={armed} />
     <BoxNode spec={NODES.request} x={0} y={34} w={200} />
     <BoxNode spec={NODES.window} x={270} y={34} w={220} />
     <BoxNode spec={NODES.executed} x={750} y={34} w={250} />
@@ -177,7 +173,6 @@ const MidMap = ({ armed }: { armed: boolean }) => (
     data-on={armed ? 'true' : 'false'}
     $max={800}
   >
-    <TokenGlow id={GLOW} />
     <Edge
       d="M156 76 H180"
       head="M180 70 L188 76 L180 82"
@@ -217,7 +212,7 @@ const MidMap = ({ armed }: { armed: boolean }) => (
     <EdgeLabel x={360} y={360} anchor="middle" ms={EDGE_DELAY.loop}>
       {LOOP_LABEL}
     </EdgeLabel>
-    <Tokens runs={MID_RUNS} armed={armed} glow={GLOW} />
+    <Tokens runs={MID_RUNS} armed={armed} />
     <BoxNode spec={NODES.request} x={0} y={34} w={156} />
     <BoxNode spec={NODES.window} x={188} y={34} w={168} />
     <BoxNode
@@ -241,7 +236,6 @@ const NarrowMap = ({ armed }: { armed: boolean }) => (
     data-on={armed ? 'true' : 'false'}
     $max={440}
   >
-    <TokenGlow id={GLOW} />
     <Edge d="M26 30 V78" head="M20 77 L26 84 L32 77" ms={EDGE_DELAY.toWindow} />
     <Edge
       d="M26 102 V282"
@@ -282,7 +276,7 @@ const NarrowMap = ({ armed }: { armed: boolean }) => (
         Both sides funded: a new round
       </text>
     </g>
-    <Tokens runs={NARROW_RUNS} armed={armed} glow={GLOW} />
+    <Tokens runs={NARROW_RUNS} armed={armed} />
     <RailNode
       spec={NODES.request}
       x={26}

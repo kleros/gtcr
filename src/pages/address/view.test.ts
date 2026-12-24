@@ -1,35 +1,41 @@
 import { describe, expect, it, vi } from 'vitest'
-import { LAYOUT_OPTIONS } from 'hooks/use-stored-layout'
 import { ZERO_ADDRESS, windowStart } from 'pages/dashboard/data'
 import { historySeries } from 'pages/dashboard/view'
 import { emptyStats, type AddressStats, type ProfileActivity } from './data'
 import type { CurateJury } from './jury'
 import {
-  ACTIVITY_LAYOUT_OPTIONS,
+  actionStatus,
   activeChains,
-  activityLayout,
-  activityStatus,
   bucketAxisLabel,
   bucketLabel,
   chainNames,
-  challengeRecord,
   coverage,
-  filterActivities,
-  filterCount,
+  eitherChain,
   formatInt,
+  hasStatus,
   inScope,
+  isKind,
   jurorBadge,
   jurorTip,
+  kindOf,
+  listKeyOf,
+  listOptions,
+  listsNamed,
+  openingRange,
+  openingScope,
   otherParty,
-  parseFilter,
   parsePage,
   parseScope,
-  parseTab,
+  parseStatus,
+  parseView,
   profileRoles,
   rangeBuckets,
-  registryShares,
+  recordOf,
+  resultOf,
+  scopeChains,
   searchActivities,
-  type ActivityFilter,
+  searchTerms,
+  statusOptions,
 } from './view'
 
 // The wagmi config reads window.location when it loads; these helpers never
@@ -49,16 +55,35 @@ const NOW = Date.UTC(2026, 10, 22, 12) / 1000
 const TODAY = Date.UTC(2026, 10, 22) / 1000
 const at = (iso: string) => Date.parse(iso) / 1000
 
+/** An accepted submission, unless told otherwise. */
 const action = (overrides: Partial<ProfileActivity> = {}): ProfileActivity => ({
   id: 'standard-1',
   chainId: ETHEREUM,
   registryAddress: A,
   registryTitle: 'Tokens',
+  registryKind: 'standard',
   kind: 'submission',
+  asked: 'submission',
   status: 'Submitted',
+  resolved: true,
   timestamp: NOW - 3600,
   href: `/tcr/1/${A}/0x01`,
   ...overrides,
+})
+const removal = (overrides: Partial<ProfileActivity> = {}) =>
+  action({ kind: 'removal', asked: 'removal', ...overrides })
+const challenge = (overrides: Partial<ProfileActivity> = {}) =>
+  action({
+    kind: 'challenge',
+    asked: undefined,
+    challenged: true,
+    disputed: true,
+    ...overrides,
+  })
+const ruled = (disputeOutcome: string) => ({
+  disputed: true,
+  resolved: true,
+  disputeOutcome,
 })
 
 const stats = (overrides: Partial<AddressStats> = {}): AddressStats => ({
@@ -66,26 +91,33 @@ const stats = (overrides: Partial<AddressStats> = {}): AddressStats => ({
   ...overrides,
 })
 
+const ids = (activities: ProfileActivity[]) => activities.map(({ id }) => id)
+
 describe('URL parameters', () => {
   it.each([
-    ['submission', 'submission'],
-    ['removal', 'removal'],
-    ['challenge', 'challenge'],
-    ['disputed', 'disputed'],
-    ['all', 'all'],
-    ['bogus', 'all'],
-    [null, 'all'],
-  ] as const)('reads ?show=%j as %s', (value, filter) => {
-    expect(parseFilter(value)).toBe(filter)
+    ['show=submission', 'submission'],
+    ['show=removal', 'removal'],
+    ['show=challenge', 'challenge'],
+    ['tab=governed', 'governed'],
+    ['tab=governed&show=removal', 'governed'],
+    ['tab=activity', 'all'],
+    // It was a kind of action once, and is a status now.
+    ['show=disputed', 'all'],
+    ['show=bogus', 'all'],
+    ['', 'all'],
+  ])('opens ?%s on %s', (search, view) => {
+    expect(parseView(new URLSearchParams(search))).toBe(view)
   })
 
   it.each([
-    ['governed', 'governed'],
-    ['activity', 'activity'],
-    ['Governed', 'activity'],
-    [null, 'activity'],
-  ] as const)('reads ?tab=%j as %s', (value, tab) => {
-    expect(parseTab(value)).toBe(tab)
+    ['status=yes', 'yes'],
+    ['status=court', 'court'],
+    ['status=disputed', 'disputed'],
+    ['show=disputed', 'disputed'],
+    ['status=bogus', 'any'],
+    ['', 'any'],
+  ])('narrows ?%s to %s', (search, status) => {
+    expect(parseStatus(new URLSearchParams(search))).toBe(status)
   })
 
   it.each([
@@ -103,84 +135,194 @@ describe('URL parameters', () => {
     ['1', ETHEREUM],
     ['100', GNOSIS],
     ['11155111', SEPOLIA],
-    ['137', 'all'],
-    ['all', 'all'],
-    ['', 'all'],
-    [null, 'all'],
-  ] as const)('reads ?chain=%j as %s', (value, scope) => {
+    ['137', undefined],
+    ['all', undefined],
+    ['', undefined],
+    [null, undefined],
+  ])('reads ?chain=%j as %s', (value, scope) => {
     expect(parseScope(value)).toBe(scope)
   })
+})
 
-  it('covers one chain, or every mainnet under All chains', () => {
+describe('the scope', () => {
+  it('covers one chain, or the main networks under All chains', () => {
     expect(inScope(GNOSIS, GNOSIS)).toBe(true)
     expect(inScope(GNOSIS, ETHEREUM)).toBe(false)
-    expect(inScope(SEPOLIA, ETHEREUM)).toBe(false)
-    expect(inScope('all', ETHEREUM)).toBe(true)
-    expect(inScope('all', GNOSIS)).toBe(true)
+    expect(inScope(SEPOLIA, SEPOLIA)).toBe(true)
+    expect(scopeChains('all')).toEqual([ETHEREUM, GNOSIS])
+    expect(scopeChains(SEPOLIA)).toEqual([SEPOLIA])
+  })
+
+  it('opens on the main networks, unless the address is only on a test one', () => {
+    const on = (...chainIds: number[]) =>
+      chainIds.map((chainId) => ({ chainId, stats: stats({ activity: 1 }) }))
+    expect(openingScope(on(SEPOLIA))).toBe(SEPOLIA)
+    expect(openingScope(on(SEPOLIA, GNOSIS))).toBe('all')
+    expect(openingScope(on(GNOSIS))).toBe('all')
+    expect(openingScope([])).toBe('all')
   })
 })
 
-describe('the activity layout', () => {
+describe('how an action ended', () => {
   it.each([
-    ['table', 'rows'],
-    ['rows', 'rows'],
-    ['cards', 'cards'],
-  ] as const)(
-    'opens a stored %s as %s: the profile has no table',
-    (stored, layout) => {
-      expect(activityLayout(stored)).toBe(layout)
-    },
-  )
+    ['an open request', action({ resolved: false }), 'open'],
+    ['a request nobody challenged', action(), 'yes'],
+    [
+      'a request in court',
+      action({ disputed: true, resolved: false }),
+      'court',
+    ],
+    ['a submission the jurors kept', action(ruled('Accept')), 'yes'],
+    ['a submission they turned down', action(ruled('Reject')), 'no'],
+    ['a removal they turned down', removal(ruled('Reject')), 'no'],
+    ['a challenge they agreed with', challenge(ruled('Reject')), 'yes'],
+    ['a challenge they did not', challenge(ruled('Accept')), 'no'],
+    ['a challenge in court', challenge({ resolved: false }), 'court'],
+    ['a case with no ruling', action(ruled('None')), 'none'],
+    ['a ruling it cannot read', action(ruled('7')), 'none'],
+    [
+      'a Stake entry taken back',
+      action({ registryKind: 'permanent', withdrawn: true }),
+      'back',
+    ],
+  ] as const)('reads %s as %s', (_name, activity, result) => {
+    expect(resultOf(activity)).toBe(result)
+  })
 
-  it('offers cards and rows as icons, with the shared glyphs', () => {
-    expect(ACTIVITY_LAYOUT_OPTIONS).toEqual(
-      LAYOUT_OPTIONS.filter((option) => option.value !== 'table').map(
-        (option) => ({ ...option, hideLabel: true }),
-      ),
-    )
+  it('reads a self-challenge from the side it is looked at from', () => {
+    const own = action({
+      challenged: true,
+      kind: 'challenge',
+      ...ruled('Accept'),
+    })
+    expect(kindOf(own)).toBe('challenge')
+    expect(resultOf(own, 'submission')).toBe('yes')
+    expect(resultOf(own, 'challenge')).toBe('no')
+    expect(isKind(own, 'submission')).toBe(true)
+    expect(isKind(own, 'challenge')).toBe(true)
+    expect(isKind(own, 'removal')).toBe(false)
+  })
+
+  it('counts each kind with what came of it, leaving out what never happened', () => {
+    const activities = [
+      action(),
+      action({ resolved: false }),
+      action(ruled('Reject')),
+      action(),
+      removal(),
+      challenge(ruled('Reject')),
+      action({ challenged: true, kind: 'challenge', ...ruled('Accept') }),
+    ]
+    expect(recordOf(activities, 'submission')).toEqual({
+      kind: 'submission',
+      total: 5,
+      parts: [
+        { result: 'yes', count: 3 },
+        { result: 'open', count: 1 },
+        { result: 'no', count: 1 },
+      ],
+    })
+    expect(recordOf(activities, 'challenge')).toEqual({
+      kind: 'challenge',
+      total: 2,
+      parts: [
+        { result: 'yes', count: 1 },
+        { result: 'no', count: 1 },
+      ],
+    })
+    expect(recordOf([], 'removal')).toEqual({
+      kind: 'removal',
+      total: 0,
+      parts: [],
+    })
   })
 })
 
-describe('filters and search', () => {
+describe('the filters', () => {
   const actions = [
     action({ id: 's1' }),
-    action({ id: 's2', disputed: true }),
-    action({ id: 'r1', kind: 'removal', status: 'Removal requested' }),
-    action({
-      id: 'c1',
-      kind: 'challenge',
-      status: 'Challenged',
-      disputed: true,
-    }),
+    action({ id: 's2', ...ruled('Reject') }),
+    removal({ id: 'r1', registryAddress: B, registryTitle: 'Tags' }),
+    challenge({ id: 'c1', ...ruled('Reject') }),
+    challenge({ id: 'c2', resolved: false }),
   ]
 
-  it.each([
-    ['all', ['s1', 's2', 'r1', 'c1']],
-    ['submission', ['s1', 's2']],
-    ['removal', ['r1']],
-    ['challenge', ['c1']],
-    // Whatever their kind: the actions whose request went to court.
-    ['disputed', ['s2', 'c1']],
-  ] as const)('shows %s', (filter: ActivityFilter, ids) => {
-    expect(filterActivities(actions, filter).map((a) => a.id)).toEqual(ids)
-    expect(filterCount(actions, filter)).toBe(ids.length)
+  it('offers only the statuses the actions have, with their counts', () => {
+    expect(statusOptions(actions, 'all')).toEqual([
+      { value: 'yes', label: 'Accepted, removed or won', count: 3 },
+      { value: 'court', label: 'In court', count: 1 },
+      { value: 'no', label: 'Rejected', count: 1 },
+      { value: 'disputed', label: 'Was ever challenged', count: 3 },
+    ])
+    expect(statusOptions(actions, 'submission')).toEqual([
+      { value: 'yes', label: 'Accepted', count: 1 },
+      { value: 'no', label: 'Rejected', count: 1 },
+      { value: 'disputed', label: 'Was ever challenged', count: 1 },
+    ])
   })
 
+  it('leaves "was ever challenged" out of the challenges, where it is all of them', () => {
+    expect(
+      statusOptions(actions, 'challenge').map(({ label }) => label),
+    ).toEqual(['Won', 'In court'])
+  })
+
+  it.each([
+    ['any', 'all', ['s1', 's2', 'r1', 'c1', 'c2']],
+    ['yes', 'all', ['s1', 'r1', 'c1']],
+    ['no', 'all', ['s2']],
+    ['disputed', 'all', ['s2', 'c1', 'c2']],
+    ['yes', 'challenge', ['c1']],
+  ] as const)('narrows to %s under %s', (status, view, left) => {
+    expect(
+      ids(
+        actions.filter(
+          (activity) =>
+            isKind(activity, view) && hasStatus(activity, status, view),
+        ),
+      ),
+    ).toEqual(left)
+  })
+
+  it('offers the lists the actions touch, busiest first, one per chain', () => {
+    const lists = listOptions([
+      ...actions,
+      action({ chainId: GNOSIS }),
+      action({ chainId: GNOSIS }),
+    ])
+    expect(lists).toEqual([
+      { key: `1:${A}`, chainId: ETHEREUM, title: 'Tokens', count: 4 },
+      { key: `100:${A}`, chainId: GNOSIS, title: 'Tokens', count: 2 },
+      { key: `1:${B}`, chainId: ETHEREUM, title: 'Tags', count: 1 },
+    ])
+    expect(listKeyOf(actions[2])).toBe(`1:${B}`)
+    // The indexer's half of a search: which lists a word names, per chain.
+    expect(listsNamed(lists, 'token', GNOSIS)).toEqual([A])
+    expect(listsNamed(lists, 'tags', GNOSIS)).toEqual([])
+  })
+})
+
+describe('the search', () => {
   const searched = [
     action({
       id: 'binance',
-      entry: { text: 'Binance · Hot Wallet 34' },
-      entryFields: ['Address: 0x3f5c…e5a6', 'Project: Binance'],
+      entry: {
+        name: { text: 'Binance · Hot Wallet 34' },
+        address: {
+          text: '0x3f5c…e5a6',
+          value: '0x3f5c000000000000000000000000000000e5a6',
+          network: 'Polygon',
+        },
+        fields: ['Project: Binance'],
+      },
     }),
-    action({
+    challenge({
       id: 'pnk',
       chainId: GNOSIS,
-      kind: 'challenge',
-      status: 'Challenged · case 12',
       disputeID: '12',
       registryTitle: 'Address Tags',
       registryAddress: B,
-      entryFields: ['Symbol: PNK'],
+      entry: { fields: ['Symbol: PNK'] },
       secondaryActor: '0x00000000000000000000000000000000000000c0',
     }),
     action({
@@ -194,116 +336,106 @@ describe('filters and search', () => {
   it.each([
     ['binance wallet', ['binance']],
     ['HOT', ['binance']],
+    ['polygon', ['binance']],
+    // The middle of an address, which its short form leaves out.
+    ['0x3f5c000000', ['binance']],
     ['binance tags', []],
     ['case 12', ['pnk']],
     ['gnosis', ['pnk']],
     ['pnk', ['pnk']],
     ['address tags', ['pnk']],
     [B.slice(-6), ['pnk']],
-    ['c0', ['pnk']],
+    ['0000c0', ['pnk']],
     ['0xfeed', ['test']],
     ['sepolia', ['test']],
     ['tokens', ['binance']],
-  ])('finds %j: every word must match', (query, ids) => {
-    expect(searchActivities(searched, query).map((a) => a.id)).toEqual(ids)
+    // In an address by chance, and in no name: two characters say nothing.
+    ['aa', []],
+    ['34', ['binance']],
+    ['0x3f', ['binance']],
+    // The profile's own address is in every row of it.
+    [ME, []],
+  ])('finds %j: every word must match', (query, found) => {
+    expect(ids(searchActivities(searched, ME, query))).toEqual(found)
+  })
+
+  it('adds what the indexer found among the entries not read yet', () => {
+    expect(
+      ids(searchActivities(searched, ME, 'usdc', new Set(['test']))),
+    ).toEqual(['test'])
   })
 
   it('returns every action for an empty query', () => {
-    expect(searchActivities(searched, '   ')).toBe(searched)
+    expect(searchActivities(searched, ME, '   ')).toBe(searched)
+    expect(searchTerms('  Hot   Wallet ')).toEqual(['hot', 'wallet'])
   })
 })
 
-describe('activityStatus', () => {
+describe('a row’s status', () => {
   it.each([
-    ['an open request', {}, { resolved: false }, 'window', 'open'],
+    ['a submission kept', action(), 'registered', 'Accepted'],
+    ['a removal done', removal(), 'registered', 'Removed'],
+    ['a submission refused', action(ruled('Reject')), 'off', 'Rejected'],
+    ['a removal refused', removal(ruled('Reject')), 'off', 'Removal refused'],
     [
-      'an executed submission',
-      {},
-      { resolved: true },
-      'registered',
-      'accepted',
-    ],
-    [
-      'an executed removal',
-      { kind: 'removal' },
-      { resolved: true },
-      'registered',
-      'removed',
-    ],
-    [
-      'a request in court',
-      {},
-      { disputed: true, resolved: false },
+      'a removal in court',
+      removal({ disputed: true, resolved: false }),
       'contested',
-      'in court',
+      'Removal in court',
     ],
     [
-      'a dispute of unknown state',
-      {},
-      { disputed: true },
-      'neutral',
-      undefined,
-    ],
-    [
-      'a submission the court accepted',
-      {},
-      { disputed: true, resolved: true, disputeOutcome: 'Accept' },
+      'a challenge won',
+      challenge(ruled('Reject')),
       'registered',
-      'dispute won',
+      'Challenge won',
     ],
+    ['a challenge lost', challenge(ruled('Accept')), 'off', 'Challenge lost'],
+    ['a case with no ruling', action(ruled('None')), 'neutral', 'No ruling'],
     [
-      'a submission the court rejected',
-      {},
-      { disputed: true, resolved: true, disputeOutcome: 'Reject' },
-      'off',
-      'dispute lost',
-    ],
-    [
-      'a challenge the court upheld',
-      { kind: 'challenge' },
-      { disputed: true, resolved: true, disputeOutcome: 'Reject' },
+      'a Stake entry still there',
+      action({ registryKind: 'permanent' }),
       'registered',
-      'dispute won',
+      'Staked',
     ],
     [
-      'a challenge the court refused',
-      { kind: 'challenge' },
-      { disputed: true, resolved: true, disputeOutcome: 'Accept' },
-      'off',
-      'dispute lost',
+      'a Stake entry a ruling kept',
+      action({ registryKind: 'permanent', ...ruled('Accept') }),
+      'registered',
+      'Accepted',
     ],
     [
-      'a removal the court rejected',
-      { kind: 'removal' },
-      { disputed: true, resolved: true, disputeOutcome: 'Reject' },
-      'off',
-      'dispute lost',
-    ],
-    [
-      'a dispute with no ruling',
-      {},
-      { disputed: true, resolved: true, disputeOutcome: 'None' },
+      'a Stake entry taken back',
+      action({ registryKind: 'permanent', withdrawn: true }),
       'neutral',
-      'no ruling',
+      'Withdrawn',
     ],
-    [
-      'a ruling it cannot read',
-      {},
-      { disputed: true, resolved: true, disputeOutcome: '7' },
-      'neutral',
-      'dispute resolved',
-    ],
-    ['nothing known', {}, {}, 'neutral', undefined],
-  ] as const)('dots %s', (_name, kind, state, tone, detail) => {
-    const activity = action({
-      ...kind,
-      ...state,
-      status: 'The data’s own words',
+  ] as const)('calls %s by its outcome', (_name, activity, tone, label) => {
+    expect(actionStatus(activity)).toEqual({ tone, label })
+  })
+
+  it('counts an open request down to the end of its challenge period', () => {
+    const open = removal({ resolved: false })
+    expect(actionStatus(open, 'all', NOW, NOW + DAY)).toMatchObject({
+      tone: 'window',
+      label: 'Removal requested',
+      deadline: NOW + DAY,
+      deadlineVerb: 'to challenge',
     })
-    expect(activityStatus(activity)).toEqual({
-      tone,
-      label: 'The data’s own words',
-      detail,
+    // The period not read yet: open, with no time claimed.
+    expect(actionStatus(open, 'all', NOW)).toEqual({
+      tone: 'window',
+      label: 'Removal requested',
+      detail: 'open to challenge',
+    })
+  })
+
+  it('says when a period is over and only the execution is left', () => {
+    expect(
+      actionStatus(action({ resolved: false }), 'all', NOW, NOW - 1),
+    ).toEqual({
+      tone: 'neutral',
+      label: 'Ready to execute',
+      detail: 'unchallenged submission',
     })
   })
 })
@@ -354,24 +486,19 @@ describe('activeChains', () => {
   })
 })
 
-describe('chainNames', () => {
+describe('chain names', () => {
   it.each([
     [[ETHEREUM], 'Ethereum'],
     [[ETHEREUM, GNOSIS], 'Ethereum and Gnosis'],
+    // No serial comma, as Browse and the dashboard write lists.
+    [[ETHEREUM, GNOSIS, SEPOLIA], 'Ethereum, Gnosis and Sepolia'],
     [[137], 'Chain 137'],
   ])('names %j “%s”', (chainIds, text) => {
     expect(chainNames(chainIds)).toBe(text)
   })
 
-  // Regression: the comment over chainNames promises "Ethereum, Gnosis
-  // and Sepolia", as Browse (en-GB) and the dashboard write lists, but the
-  // formatter is Intl.ListFormat('en'), which adds a serial comma: "Ethereum,
-  // Gnosis, and Sepolia". profile.tsx shows it in the quiet line of an
-  // address with no action under All chains.
-  it('names three chains without a serial comma', () => {
-    expect(chainNames([ETHEREUM, GNOSIS, SEPOLIA])).toBe(
-      'Ethereum, Gnosis and Sepolia',
-    )
+  it('says “or” after a negative', () => {
+    expect(eitherChain([ETHEREUM, GNOSIS])).toBe('Ethereum or Gnosis')
   })
 
   it('groups a figure’s thousands', () => {
@@ -473,25 +600,21 @@ describe('profileRoles', () => {
   })
 })
 
-describe('bucket labels', () => {
-  const start = at('2026-10-08T14:00:00Z')
+describe('activity over time', () => {
+  const sum = (values: number[]) => values.reduce((total, n) => total + n, 0)
 
   it.each([
-    ['hour', '8 Oct, 14:00 UTC', '14:00'],
     ['day', '8 Oct 2026', '8 Oct'],
     ['week', 'Week of 8 Oct 2026', '8 Oct'],
     ['month', 'Oct 2026', 'Oct 2026'],
   ] as const)('labels a %s “%s”, “%s” on the axis', (unit, label, axis) => {
+    const start = at('2026-10-08T00:00:00Z')
     expect(bucketLabel(start, unit)).toBe(label)
     expect(bucketAxisLabel(start, unit)).toBe(axis)
   })
-})
-
-describe('rangeBuckets', () => {
-  const sum = (values: number[]) => values.reduce((total, n) => total + n, 0)
 
   it('draws 30 UTC days, today so far included, from the dashboard’s window start', () => {
-    const buckets = rangeBuckets([action()], '30d', NOW, true)
+    const buckets = rangeBuckets([action()], '30d', NOW)
     expect(buckets?.unit).toBe('day')
     expect(buckets?.starts).toHaveLength(30)
     expect(buckets?.starts.at(-1)).toBe(TODAY)
@@ -499,10 +622,16 @@ describe('rangeBuckets', () => {
     expect(buckets?.starts[0]).toBe(windowStart(NOW))
   })
 
-  it.each(['6m', '1y', '3y'] as const)(
-    'draws %s in the dashboard’s own buckets',
-    (range) => {
-      const buckets = rangeBuckets([action()], range, NOW, true)
+  it.each([
+    ['6m', 'week', 26],
+    ['1y', 'week', 52],
+    ['3y', 'month', 36],
+  ] as const)(
+    'counts %s in the same %ss as the dashboard’s chart',
+    (range, unit, count) => {
+      const buckets = rangeBuckets([action()], range, NOW)
+      expect(buckets?.unit).toBe(unit)
+      expect(buckets?.starts).toHaveLength(count)
       expect(buckets?.starts).toEqual(historySeries([], range, NOW).starts)
     },
   )
@@ -510,323 +639,43 @@ describe('rangeBuckets', () => {
   it('counts requests and challenges in the bucket they were made in', () => {
     const buckets = rangeBuckets(
       [
-        action({ timestamp: NOW - 60 }),
-        action({ kind: 'removal', timestamp: TODAY - 1 }),
-        action({ kind: 'challenge', timestamp: TODAY }),
-        action({ timestamp: TODAY - 29 * DAY }),
-        // Before the window, in the future, and undated.
-        action({ timestamp: TODAY - 29 * DAY - 1 }),
-        action({ timestamp: NOW + 60 }),
+        action({ timestamp: at('2026-11-22T00:00:00Z') }),
+        removal({ timestamp: at('2026-11-22T11:00:00Z') }),
+        challenge({ timestamp: at('2026-11-21T23:59:59Z') }),
+        // Before the window, and one the data has no date for.
+        action({ timestamp: at('2026-10-01T00:00:00Z') }),
         action({ timestamp: 0 }),
       ],
       '30d',
       NOW,
-      true,
     )
-    expect(buckets?.requests.at(-1)).toBe(1)
-    expect(buckets?.requests.at(-2)).toBe(1)
-    expect(buckets?.requests[0]).toBe(1)
-    expect(buckets?.challenges.at(-1)).toBe(1)
-    expect(sum(buckets?.requests ?? [])).toBe(3)
+    expect(buckets?.requests.at(-1)).toBe(2)
+    expect(buckets?.challenges.at(-2)).toBe(1)
+    expect(sum(buckets?.requests ?? [])).toBe(2)
     expect(sum(buckets?.challenges ?? [])).toBe(1)
-    expect(buckets?.cut).toBe(false)
   })
 
-  it('draws zeros for an address with actions, none in the range', () => {
-    const buckets = rangeBuckets(
-      [action({ timestamp: NOW - 400 * DAY })],
-      '30d',
-      NOW,
-      true,
-    )
-    expect(buckets?.starts).toHaveLength(30)
-    expect(sum(buckets?.requests ?? [])).toBe(0)
+  it('draws zeros when the range holds none of its actions, and nothing without a dated one', () => {
+    const old = [action({ timestamp: at('2020-01-01T00:00:00Z') })]
+    expect(sum(rangeBuckets(old, '3y', NOW)?.requests ?? [1])).toBe(0)
+    expect(rangeBuckets([action({ timestamp: 0 })], '3y', NOW)).toBeUndefined()
+    expect(rangeBuckets([], '3y', NOW)).toBeUndefined()
   })
 
-  it('draws nothing for an address with no dated action', () => {
-    expect(rangeBuckets([], '3y', NOW, true)).toBeUndefined()
+  it.each([
+    ['2026-11-20T00:00:00Z', '30d'],
+    ['2026-10-01T00:00:00Z', '6m'],
+    ['2026-01-10T00:00:00Z', '1y'],
+    ['2024-06-01T00:00:00Z', '3y'],
+    // Longer than the longest: the longest.
+    ['2021-01-01T00:00:00Z', '3y'],
+  ])('opens a history that starts on %s at %s', (first, range) => {
     expect(
-      rangeBuckets([action({ timestamp: 0 })], '30d', NOW, true),
-    ).toBeUndefined()
-    expect(
-      rangeBuckets([action({ timestamp: NOW + DAY })], '30d', NOW, true),
-    ).toBeUndefined()
+      openingRange([action(), action({ timestamp: at(first) })], NOW),
+    ).toBe(range)
   })
 
-  it('starts a cut list at the bucket after the cut, drawing no short count', () => {
-    const oldest = TODAY - 10 * DAY + 3600
-    const buckets = rangeBuckets(
-      [action({ timestamp: oldest }), action({ timestamp: NOW - 60 })],
-      '30d',
-      NOW,
-      false,
-    )
-    expect(buckets?.cut).toBe(true)
-    expect(buckets?.starts[0]).toBe(TODAY - 9 * DAY)
-    expect(buckets?.starts).toHaveLength(10)
-    expect(sum(buckets?.requests ?? [])).toBe(1)
-    expect(buckets?.partialFrom).toBeUndefined()
-  })
-
-  it('keeps the cut bucket, marked partial, rather than draw a single bucket', () => {
-    const oldest = TODAY - DAY + 9.5 * 3600
-    const buckets = rangeBuckets(
-      [action({ timestamp: oldest })],
-      '30d',
-      NOW,
-      false,
-    )
-    expect(buckets?.starts).toEqual([TODAY - DAY, TODAY])
-    expect(buckets?.partialFrom).toBe(oldest)
-    expect(buckets?.labels[0]).toBe('21 Nov 2026 · listed from 09:30 UTC')
-    expect(buckets?.requests).toEqual([1, 0])
-  })
-
-  it('names the day and time a cut week is listed from', () => {
-    const oldest = at('2026-11-10T08:15:00Z')
-    const buckets = rangeBuckets(
-      [action({ timestamp: oldest })],
-      '6m',
-      NOW,
-      false,
-    )
-    expect(buckets?.starts).toEqual([
-      at('2026-11-09T00:00:00Z'),
-      at('2026-11-16T00:00:00Z'),
-    ])
-    expect(buckets?.labels[0]).toBe(
-      'Week of 9 Nov 2026 · listed from 10 Nov, 08:15 UTC',
-    )
-  })
-
-  it('draws a cut list whole when the cut is older than the range', () => {
-    const buckets = rangeBuckets(
-      [action({ timestamp: NOW - 60 * DAY }), action()],
-      '30d',
-      NOW,
-      false,
-    )
-    expect(buckets?.cut).toBe(false)
-    expect(buckets?.starts).toHaveLength(30)
-  })
-
-  it('keeps the cut bucket, marked partial, when nothing listed falls after it', () => {
-    // A burst five days ago and nothing since: the days after the cut alone
-    // would draw an empty range, and the profile would say "No submission,
-    // removal or challenge in the last 30 days" over those 120 actions.
-    const oldest = TODAY - 5 * DAY + 3600
-    const buckets = rangeBuckets(
-      [action({ timestamp: oldest }), action({ timestamp: oldest + 60 })],
-      '30d',
-      NOW,
-      false,
-    )
-    expect(buckets?.cut).toBe(true)
-    expect(buckets?.starts[0]).toBe(TODAY - 5 * DAY)
-    expect(buckets?.partialFrom).toBe(oldest)
-    expect(buckets?.requests).toEqual([2, 0, 0, 0, 0, 0])
-  })
-
-  /*
-   * The busiest profiles (review F33): a list cut in the bucket that holds
-   * now left a single bucket, so the profile drew no chart, said "No dated
-   * action in this scope." and dropped the range switch with it. The next
-   * finer unit draws the listed span instead, and never reaches before the
-   * oldest listed action unless that bucket is marked partial.
-   */
-  describe('a list cut in the bucket that holds now', () => {
-    const H = 3_600
-    const MONDAY_23 = at('2026-11-23T12:30:00Z')
-    /** `count` actions spread evenly from `from` to `to`, newest first. */
-    const busy = (from: number, to: number, count = 120) =>
-      Array.from({ length: count }, (_, index) =>
-        action({
-          id: `standard-${index}`,
-          timestamp: to - Math.round(((to - from) * index) / (count - 1)),
-        }),
-      )
-    const drawsOnlyListed = (
-      buckets: ReturnType<typeof rangeBuckets>,
-      oldest: number,
-    ) =>
-      buckets !== undefined &&
-      (buckets.starts[0] > oldest ||
-        (buckets.partialFrom === oldest && buckets.starts[1] > oldest))
-
-    it('draws a month cut this month by week, from the week after the cut', () => {
-      const oldest = at('2026-11-03T08:00:00Z')
-      const buckets = rangeBuckets(
-        [
-          action({ timestamp: oldest }),
-          action({ timestamp: at('2026-11-12T08:00:00Z') }),
-          action({ kind: 'challenge', timestamp: NOW - 60 }),
-        ],
-        '3y',
-        NOW,
-        false,
-      )
-      expect(buckets?.unit).toBe('week')
-      expect(buckets?.cut).toBe(true)
-      expect(buckets?.starts).toEqual([
-        at('2026-11-09T00:00:00Z'),
-        at('2026-11-16T00:00:00Z'),
-      ])
-      expect(buckets?.requests).toEqual([1, 0])
-      expect(buckets?.challenges).toEqual([0, 1])
-      expect(buckets?.partialFrom).toBeUndefined()
-      expect(drawsOnlyListed(buckets, oldest)).toBe(true)
-    })
-
-    it.each(['3y', '1y', '6m'] as const)(
-      'draws %s by day when the cut is this week',
-      (range) => {
-        const buckets = rangeBuckets(
-          [
-            action({ timestamp: at('2026-11-18T09:00:00Z') }),
-            action({ timestamp: at('2026-11-20T09:00:00Z') }),
-          ],
-          range,
-          NOW,
-          false,
-        )
-        expect(buckets?.unit).toBe('day')
-        expect(buckets?.starts).toEqual([
-          TODAY - 3 * DAY,
-          TODAY - 2 * DAY,
-          TODAY - DAY,
-          TODAY,
-        ])
-        expect(buckets?.requests).toEqual([0, 1, 0, 0])
-      },
-    )
-
-    it('draws a day cut today by hour', () => {
-      const buckets = rangeBuckets(
-        [
-          action({ timestamp: TODAY + 8.5 * H }),
-          action({ timestamp: NOW - 60 }),
-        ],
-        '30d',
-        NOW,
-        false,
-      )
-      expect(buckets?.unit).toBe('hour')
-      expect(buckets?.axisLabels).toEqual(['09:00', '10:00', '11:00', '12:00'])
-      expect(buckets?.requests).toEqual([0, 0, 1, 0])
-      expect(buckets?.labels.at(-1)).toBe('22 Nov, 12:00 UTC')
-    })
-
-    it('keeps the cut hour, marked partial, rather than draw a single hour', () => {
-      const buckets = rangeBuckets([action()], '30d', NOW, false)
-      expect(buckets?.starts).toEqual([NOW - H, NOW])
-      expect(buckets?.partialFrom).toBe(NOW - H)
-      expect(buckets?.labels[0]).toBe(
-        '22 Nov, 11:00 UTC · listed from 11:00 UTC',
-      )
-      expect(buckets?.requests).toEqual([1, 0])
-    })
-
-    it('returns the hour that holds now alone when every listed action is in it', () => {
-      const buckets = rangeBuckets(
-        [action({ timestamp: NOW + 600 }), action({ timestamp: NOW + 1200 })],
-        '3y',
-        NOW + 1800,
-        false,
-      )
-      expect(buckets?.unit).toBe('hour')
-      expect(buckets?.starts).toEqual([NOW])
-      expect(buckets?.partialFrom).toBe(NOW + 600)
-      expect(buckets?.requests).toEqual([2])
-    })
-
-    // The two curators the review found, as read on 23 Nov 2026: the oldest
-    // and newest of their 120 listed actions, and the 30D and 1Y windows the
-    // live page drew for them.
-    it.each([
-      [
-        '0x03f2…02aa',
-        at('2026-11-09T02:21:40Z'),
-        at('2026-11-23T10:37:25Z'),
-        at('2026-11-10T00:00:00Z'),
-        at('2026-11-16T00:00:00Z'),
-      ],
-      [
-        '0x2088…fef7',
-        at('2026-11-05T21:09:15Z'),
-        at('2026-11-22T18:44:40Z'),
-        at('2026-11-06T00:00:00Z'),
-        at('2026-11-09T00:00:00Z'),
-      ],
-    ])(
-      'draws every range for %s, 3Y by week like 1Y',
-      (_, oldest, newest, dayFrom, weekFrom) => {
-        const activities = busy(oldest, newest)
-        const ranges = Object.fromEntries(
-          (['30d', '6m', '1y', '3y'] as const).map((range) => [
-            range,
-            rangeBuckets(activities, range, MONDAY_23, false),
-          ]),
-        )
-        for (const buckets of Object.values(ranges)) {
-          expect(buckets?.cut).toBe(true)
-          expect(buckets?.starts.length).toBeGreaterThanOrEqual(2)
-          expect(drawsOnlyListed(buckets, oldest)).toBe(true)
-        }
-        expect(ranges['30d']?.starts[0]).toBe(dayFrom)
-        expect(ranges['1y']?.starts[0]).toBe(weekFrom)
-        expect(ranges['3y']?.unit).toBe('week')
-        expect(ranges['3y']?.starts).toEqual(ranges['1y']?.starts)
-        expect(ranges['3y']?.requests).toEqual(ranges['1y']?.requests)
-      },
-    )
-  })
-})
-
-describe('registryShares', () => {
-  it('ranks the lists the actions touch, busiest first, a list per chain', () => {
-    const shares = registryShares([
-      action({ registryAddress: A }),
-      action({
-        registryAddress: B,
-        registryTitle: 'Tags',
-        registryVerified: true,
-      }),
-      action({ registryAddress: A }),
-      action({ chainId: GNOSIS, registryAddress: A }),
-      action({ registryAddress: B, registryTitle: 'Tags' }),
-      action({ registryAddress: B, registryTitle: 'Tags' }),
-    ])
-    expect(shares.map(({ key, count }) => [key, count])).toEqual([
-      [`1:${B}`, 3],
-      [`1:${A}`, 2],
-      [`100:${A}`, 1],
-    ])
-    expect(shares[0]).toMatchObject({
-      title: 'Tags',
-      href: `/tcr/1/${B}`,
-      verified: true,
-    })
-  })
-})
-
-describe('challengeRecord', () => {
-  it('splits the challenges into decided and in court', () => {
-    expect(
-      challengeRecord(
-        stats({
-          successfulChallenges: 3,
-          challengesLost: 2,
-          challengesNoRuling: 1,
-          challengesInCourt: 4,
-        }),
-      ),
-    ).toEqual({
-      won: 3,
-      lost: 2,
-      noRuling: 1,
-      inCourt: 4,
-      decided: 6,
-      total: 10,
-    })
+  it('opens an address with no action on the longest range', () => {
+    expect(openingRange([], NOW)).toBe('3y')
   })
 })

@@ -4,29 +4,11 @@ import {
   P_FILTER_KEYS,
   searchStrToFilterObjPermanent,
   searchStrToFilterObjStandard,
-  selectStatusFilter,
   updateStandardFilter,
 } from './filters'
 
 const params = (search: string): Record<string, string> =>
   Object.fromEntries(new URLSearchParams(search))
-
-/** The status menu of each list page, "Previously disputed" last. */
-const STANDARD_MENU = [
-  FILTER_KEYS.REGISTERED,
-  FILTER_KEYS.SUBMITTED,
-  FILTER_KEYS.REMOVAL_REQUESTED,
-  FILTER_KEYS.CHALLENGED_SUBMISSIONS,
-  FILTER_KEYS.CHALLENGED_REMOVALS,
-  FILTER_KEYS.ABSENT,
-  FILTER_KEYS.DISPUTED_BEFORE,
-]
-const STAKE_MENU = [
-  P_FILTER_KEYS.REGISTERED,
-  P_FILTER_KEYS.DISPUTED,
-  P_FILTER_KEYS.ABSENT,
-  P_FILTER_KEYS.DISPUTED_BEFORE,
-]
 
 describe('searchStrToFilterObjStandard', () => {
   it('starts with every filter off on the first page', () => {
@@ -156,79 +138,6 @@ describe('searchStrToFilterObjPermanent', () => {
     expect(
       searchStrToFilterObjPermanent('?disputed=true&absent=true').countField,
     ).toBe('numberOfAbsent')
-  })
-})
-
-describe('selectStatusFilter', () => {
-  it('puts the chosen status alone in the link, back on the first page', () => {
-    const search = selectStatusFilter({
-      prevQuery: '?registered=true&absent=true&disputedBefore=true&page=3',
-      keys: STANDARD_MENU,
-      value: FILTER_KEYS.SUBMITTED,
-    })
-    expect(search.startsWith('?')).toBe(true)
-    expect(params(search)).toEqual({ submitted: 'true', page: '1' })
-  })
-
-  it('clears every status for "all"', () => {
-    expect(
-      params(
-        selectStatusFilter({
-          prevQuery:
-            '?registered=true&challengedRemovals=true&disputedBefore=true&page=2',
-          keys: STANDARD_MENU,
-          value: 'all',
-        }),
-      ),
-    ).toEqual({ page: '1' })
-  })
-
-  it('keeps the search, the sort and anything the menu does not offer', () => {
-    expect(
-      params(
-        selectStatusFilter({
-          prevQuery:
-            '?q=kleros&oldestFirst=true&mySubmissions=true&absent=true',
-          keys: STANDARD_MENU,
-          value: FILTER_KEYS.REGISTERED,
-        }),
-      ),
-    ).toEqual({
-      q: 'kleros',
-      oldestFirst: 'true',
-      mySubmissions: 'true',
-      registered: 'true',
-      page: '1',
-    })
-  })
-
-  it('builds a link from an empty query', () => {
-    expect(
-      selectStatusFilter({
-        prevQuery: '',
-        keys: STANDARD_MENU,
-        value: FILTER_KEYS.SUBMITTED,
-      }),
-    ).toBe('?submitted=true&page=1')
-    expect(
-      selectStatusFilter({ prevQuery: '', keys: STANDARD_MENU, value: 'all' }),
-    ).toBe('?page=1')
-  })
-
-  it('narrows an old Stake link with several statuses to the one shown', () => {
-    const search = selectStatusFilter({
-      prevQuery: '?registered=true&disputed=true&oldestFirst=true&page=5',
-      keys: STAKE_MENU,
-      value: P_FILTER_KEYS.REGISTERED,
-    })
-    expect(searchStrToFilterObjPermanent(search)).toMatchObject({
-      registered: true,
-      disputed: false,
-      absent: false,
-      disputedBefore: false,
-      oldestFirst: true,
-      page: '1',
-    })
   })
 })
 

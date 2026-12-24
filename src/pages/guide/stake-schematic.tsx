@@ -6,7 +6,6 @@ import {
   RailNode,
   SchematicFrame,
   SchematicSvg as Svg,
-  TokenGlow,
   Tokens,
   type NodeSpec,
   type TokenRun,
@@ -118,8 +117,6 @@ const NARROW_RUNS = runs(
   'M26 20 V424 Q26 452 50 452 Q70 452 70 486',
 )
 
-const GLOW = 'stake-token-glow'
-
 const SUMMARY =
   'How an entry moves through a Stake Curate list. The submitter stakes the list’s token, plus an arbitration deposit in the chain’s currency, and the entry is listed with its stake locked. Anyone can challenge it at any time, which opens a dispute where Kleros jurors vote on the list’s policy. If they remove it, the challenger takes the entry’s whole stake. If they keep it, the challenger’s stake is added to the entry’s stake and the entry stays listed. The submitter can start a withdrawal: the entry stays open to challenge for the withdrawing period, then the stake and the arbitration deposit go back to the submitter. An entry kept while it is withdrawing is withdrawn at the ruling.'
 
@@ -130,7 +127,6 @@ const WideMap = ({ armed }: { armed: boolean }) => (
     aria-label={SUMMARY}
     data-on={armed ? 'true' : 'false'}
   >
-    <TokenGlow id={GLOW} />
     <Edge
       d="M190 76 H252"
       head="M252 70 L260 76 L252 82"
@@ -181,7 +177,7 @@ const WideMap = ({ armed }: { armed: boolean }) => (
     <EdgeLabel x={610} y={244} anchor="middle" ms={EDGE_DELAY.toRemoved}>
       {REMOVED}
     </EdgeLabel>
-    <Tokens runs={WIDE_RUNS} armed={armed} glow={GLOW} />
+    <Tokens runs={WIDE_RUNS} armed={armed} />
     <BoxNode spec={NODES.submit} x={0} y={34} w={190} />
     <BoxNode spec={NODES.listed} x={260} y={34} w={220} />
     <BoxNode spec={NODES.withdrawing} x={550} y={34} w={220} />
@@ -202,7 +198,6 @@ const MidMap = ({ armed }: { armed: boolean }) => (
     data-on={armed ? 'true' : 'false'}
     $max={820}
   >
-    <TokenGlow id={GLOW} />
     <Edge
       d="M150 76 H168"
       head="M168 70 L176 76 L168 82"
@@ -253,7 +248,7 @@ const MidMap = ({ armed }: { armed: boolean }) => (
     <EdgeLabel x={446} y={244} anchor="middle" ms={EDGE_DELAY.toRemoved}>
       {REMOVED}
     </EdgeLabel>
-    <Tokens runs={MID_RUNS} armed={armed} glow={GLOW} />
+    <Tokens runs={MID_RUNS} armed={armed} />
     <BoxNode spec={NODES.submit} x={0} y={34} w={150} />
     <BoxNode spec={NODES.listed} x={176} y={34} w={176} />
     <BoxNode spec={NODES.withdrawing} x={378} y={34} w={196} />
@@ -271,7 +266,6 @@ const NarrowMap = ({ armed }: { armed: boolean }) => (
     data-on={armed ? 'true' : 'false'}
     $max={440}
   >
-    <TokenGlow id={GLOW} />
     <Edge d="M26 30 V78" head="M20 77 L26 84 L32 77" ms={EDGE_DELAY.toListed} />
     <Edge
       d="M26 102 V356"
@@ -311,7 +305,7 @@ const NarrowMap = ({ armed }: { armed: boolean }) => (
     <EdgeLabel x={84} y={456} ms={EDGE_DELAY.toRemoved}>
       {KEPT}
     </EdgeLabel>
-    <Tokens runs={NARROW_RUNS} armed={armed} glow={GLOW} />
+    <Tokens runs={NARROW_RUNS} armed={armed} />
     <RailNode
       spec={NODES.submit}
       x={26}

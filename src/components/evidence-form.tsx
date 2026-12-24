@@ -26,11 +26,6 @@ import {
   FileDropWell,
   useFileDrop,
 } from 'components/file-drop'
-import {
-  edgeTransition,
-  flatFill,
-  litEdgeBackground,
-} from 'components/ui/kit-styles'
 import EvidenceText from 'components/curate/evidence-text'
 import { TimelineQuote } from 'components/curate/item-standard-timeline'
 
@@ -197,7 +192,6 @@ const Box = styled.div<{
   $over?: boolean
   $refusing?: boolean
 }>`
-  --edge-angle: 210deg;
   position: relative;
   display: flex;
   flex-direction: column;
@@ -211,8 +205,7 @@ const Box = styled.div<{
   box-shadow: inset 0 1px 0 var(--glass-highlight);
   transition:
     border-color var(--motion),
-    box-shadow var(--motion),
-    ${edgeTransition};
+    box-shadow var(--motion);
 
   &:hover {
     border-color: var(--color-border-strong);
@@ -249,16 +242,8 @@ const Box = styled.div<{
     !$refusing &&
     css`
       &&& {
-        --edge-angle: 570deg;
-        border-color: transparent;
-        background: ${litEdgeBackground(
-          flatFill(
-            'color-mix(in srgb, var(--color-primary) 6%, var(--color-raised))',
-          ),
-        )};
-        box-shadow:
-          inset 0 1px 0 var(--glass-highlight),
-          0 0 0 4px color-mix(in srgb, var(--edge-2) 12%, transparent);
+        border-color: var(--color-primary);
+        background: var(--color-primary-soft);
       }
     `}
 
@@ -836,9 +821,8 @@ const EvidenceForm = ({
                   onClick={() => inputRef.current?.click()}
                 >
                   <PaperclipIcon />
-                  Attach a file
                   <span>
-                    <span aria-hidden>· </span>up to {sizeLabel}
+                    Attach a file<span aria-hidden> ·</span> up to {sizeLabel}
                   </span>
                 </Attach>
               )}

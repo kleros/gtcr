@@ -218,7 +218,7 @@ describe('currentPeriod', () => {
       start: 1000,
       end: 1100,
       estimated: false,
-      title: 'Jurors are deciding',
+      title: 'Evidence is open',
       measure: 'Evidence period',
       verb: 'before jurors can vote',
       closeLabel: 'Can end from',

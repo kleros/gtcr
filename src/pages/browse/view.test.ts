@@ -1,12 +1,9 @@
 import { describe, expect, it } from 'vitest'
-import type {
-  DashboardActivity,
-  DashboardRegistry,
-} from 'pages/dashboard/types'
+import type { DashboardRegistry } from 'pages/dashboard/types'
 import {
   VERIFICATION_CHAIN_IDS,
-  activityTone,
   chainName,
+  createdOn,
   entryCount,
   filterRegistries,
   hasAddressTitle,
@@ -14,22 +11,18 @@ import {
   kindLabel,
   listOfListsHref,
   mediaUrl,
-  openRequests,
   parseChains,
   parseKinds,
   parsePage,
   parseSort,
   parseTrust,
-  pendingLabel,
   registryBlurb,
   scopeChainIds,
   scopeText,
-  shownCreation,
   sortRegistries,
   summarize,
   trustParam,
   verificationHref,
-  verifiedShowcase,
   type BrowseSort,
   type TrustMode,
 } from './view'
@@ -194,15 +187,6 @@ describe('registry figures', () => {
     ).toBe(4)
   })
 
-  it('never calls a Stake list’s listed entries open requests', () => {
-    expect(openRequests(registry({ pendingCount: 3 }))).toBe(3)
-    expect(openRequests(registry({ kind: 'permanent', pendingCount: 3 }))).toBe(
-      0,
-    )
-    expect(pendingLabel('permanent')).toBe('Listed')
-    expect(pendingLabel('standard')).toBe('Open requests')
-  })
-
   it('names the two kinds Standard and Stake', () => {
     expect(kindLabel('standard')).toBe('Standard')
     expect(kindLabel('permanent')).toBe('Stake')
@@ -225,16 +209,20 @@ describe('registry figures', () => {
     ['...', null],
     [' — ', null],
     ['  Verified tokens. ', 'Verified tokens.'],
+    ['Domains they are used from .', 'Domains they are used from.'],
   ])('shows the description %j as %j', (description, blurb) => {
     expect(registryBlurb(registry({ description }))).toBe(blurb)
   })
 
-  it('shows a creation date only while sorting by newest, and only an exact one', () => {
-    const exact = registry({ createdAt: 1000, createdAtExact: true })
-    const guessed = registry({ createdAt: 1000, createdAtExact: false })
-    expect(shownCreation(exact, 'recent-creation')).toBe(1000)
-    expect(shownCreation(exact, 'recent-submission')).toBeNull()
-    expect(shownCreation(guessed, 'recent-creation')).toBeNull()
+  it('gives a creation date only when it is the list’s own', () => {
+    expect(createdOn(registry({ createdAt: 1000, createdAtExact: true }))).toBe(
+      1000,
+    )
+    // The list's first request, standing in for it.
+    expect(
+      createdOn(registry({ createdAt: 1000, createdAtExact: false })),
+    ).toBeUndefined()
+    expect(createdOn(registry({ createdAtExact: true }))).toBeUndefined()
   })
 
   it('reads a logo through the IPFS gateway only', () => {
@@ -374,97 +362,40 @@ describe('sortRegistries', () => {
 })
 
 describe('summarize', () => {
-  it('counts the scope’s lists, entries and open requests', () => {
+  it('sums the scope’s entries, what can be challenged and what is in court', () => {
     const lists = [
-      registry({ trustStatus: 'verified', itemCount: 3, pendingCount: 1 }),
+      // One request open, two more in court.
+      registry({
+        trustStatus: 'verified',
+        itemCount: 3,
+        pendingCount: 3,
+        disputeCount: 2,
+      }),
       registry({
         address: LIST_OF_LISTS[ETHEREUM],
         trustStatus: 'verified',
         itemCount: 20,
       }),
+      // A Stake list's entries are listed, not open requests.
       registry({
         chainId: GNOSIS,
         kind: 'permanent',
         itemCount: 5,
         pendingCount: 5,
+        disputeCount: 1,
       }),
-      registry({ address: FORMER_GNOSIS, chainId: GNOSIS, itemCount: 6 }),
       registry({ chainId: GNOSIS, trustStatus: 'unknown', itemCount: 1 }),
       registry({ chainId: SEPOLIA, trustStatus: 'verified', itemCount: 100 }),
     ]
     expect(summarize(lists, [])).toEqual({
-      verified: 1,
-      community: 1,
-      entries: 4 + 20 + 5 + 6 + 1,
-      openRequests: 1,
+      entries: 6 + 20 + 5 + 1,
+      open: 1,
+      inCourt: 3,
     })
     expect(summarize(lists, [SEPOLIA])).toEqual({
-      verified: 1,
-      community: 0,
       entries: 100,
-      openRequests: 0,
+      open: 0,
+      inCourt: 0,
     })
-  })
-})
-
-describe('verifiedShowcase', () => {
-  it('shows the Verified lists in scope, most open requests first', () => {
-    const few = registry({
-      trustStatus: 'verified',
-      pendingCount: 1,
-      title: 'Few',
-    })
-    const many = registry({
-      trustStatus: 'verified',
-      pendingCount: 9,
-      title: 'Many',
-    })
-    const lists = [
-      few,
-      registry({
-        address: LIST_OF_LISTS[ETHEREUM],
-        trustStatus: 'verified',
-        pendingCount: 99,
-      }),
-      registry({ pendingCount: 50 }),
-      many,
-      registry({ chainId: SEPOLIA, trustStatus: 'verified', pendingCount: 70 }),
-      registry({ chainId: GNOSIS, trustStatus: 'verified', title: 'Quiet' }),
-    ]
-    expect(verifiedShowcase(lists, [], 10).map((list) => list.title)).toEqual([
-      'Many',
-      'Few',
-      'Quiet',
-    ])
-    expect(verifiedShowcase(lists, [], 1)).toEqual([many])
-  })
-})
-
-describe('activityTone', () => {
-  const activity = (
-    overrides: Partial<DashboardActivity>,
-  ): DashboardActivity => ({
-    id: 'a',
-    chainId: ETHEREUM,
-    registryAddress: LIST_OF_LISTS[ETHEREUM],
-    registryTitle: 'List',
-    kind: 'submission',
-    status: 'Submitted',
-    timestamp: 0,
-    href: '/',
-    ...overrides,
-  })
-
-  it.each([
-    [{ kind: 'submission' }, 'window'],
-    [{ kind: 'removal' }, 'window'],
-    [{ kind: 'challenge' }, 'contested'],
-    [{ kind: 'resolution', outcome: 'registered' }, 'registered'],
-    [{ kind: 'resolution', outcome: 'kept' }, 'registered'],
-    [{ kind: 'resolution', outcome: 'removed' }, 'off'],
-    [{ kind: 'resolution', outcome: 'rejected' }, 'off'],
-    [{ kind: 'resolution', outcome: 'no-ruling' }, 'neutral'],
-  ] as const)('tones %j as %s', (overrides, tone) => {
-    expect(activityTone(activity(overrides))).toBe(tone)
   })
 })

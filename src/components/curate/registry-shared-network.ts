@@ -1,5 +1,5 @@
 import { ItemTypes } from '@kleros/gtcr-encoder'
-import { references } from 'utils/rich-address'
+import { networkIdOf, references } from 'utils/rich-address'
 import { FILTER_KEYS } from 'utils/filters'
 
 /*
@@ -34,16 +34,15 @@ export const NETWORK_OPTIONS: NetworkOption[] = (() => {
   const byName = new Map<string, NetworkOption>()
   references.forEach((reference) => {
     const group = `${reference.namespaceId}|${reference.name}`
-    const prefix = `${reference.namespaceId}:${reference.id}:`
+    const prefix = `${networkIdOf(reference)}:`
     const known = byName.get(group)
     if (known) {
       known.prefixes.push(prefix)
-      if (!reference.deprecated)
-        known.key = `${reference.namespaceId}:${reference.id}`
+      if (!reference.deprecated) known.key = networkIdOf(reference)
       return
     }
     byName.set(group, {
-      key: `${reference.namespaceId}:${reference.id}`,
+      key: networkIdOf(reference),
       name: reference.name,
       prefixes: [prefix],
     })

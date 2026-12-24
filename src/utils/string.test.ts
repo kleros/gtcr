@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
   addPeriod,
+  asSentence,
   capitalizeFirstLetter,
   encodeExtraData,
   getArticleFor,
@@ -224,5 +225,23 @@ describe('isVowel', () => {
 
   it.each(['b', 'y', 'H', '1', '-', ''])('%j is not', (letter) => {
     expect(isVowel(letter)).toBe(false)
+  })
+})
+
+describe('asSentence', () => {
+  it('ends a list’s description once, with nothing loose before the stop', () => {
+    expect(asSentence('A list of tokens')).toBe('A list of tokens.')
+    expect(asSentence('  the domains they are used from . ')).toBe(
+      'the domains they are used from.',
+    )
+    expect(asSentence('First , then second')).toBe('First, then second.')
+  })
+
+  it('leaves a version, a domain and nothing alone', () => {
+    expect(asSentence('Tokens of v 1.2 on app.kleros.io.')).toBe(
+      'Tokens of v 1.2 on app.kleros.io.',
+    )
+    expect(asSentence('Where does .eth stand?')).toBe('Where does .eth stand?')
+    expect(asSentence()).toBe('')
   })
 })

@@ -8,8 +8,14 @@ import { getAddressPage } from '../utils/network-utils'
 /*
  * An account or contract address: middle-truncated mono that opens the
  * explorer of the chain in the URL (else the wallet's chain), plus copy.
+ * `whole` shows every character, where the address is what is being judged;
+ * `line` does so on one line, in a table with the room for it.
  */
-const ETHAddress: React.FC<{ address: string }> = ({ address }) => {
+const ETHAddress: React.FC<{
+  address: string
+  whole?: boolean
+  line?: boolean
+}> = ({ address, whole = false, line = false }) => {
   const { networkId } = useWeb3Context()
   const urlChainId = useUrlChainId()
 
@@ -21,7 +27,8 @@ const ETHAddress: React.FC<{ address: string }> = ({ address }) => {
     <ChromeAddress
       address={address}
       href={fullPage}
-      display={truncateMiddle(address, 6, 4)}
+      display={whole || line ? address : truncateMiddle(address, 6, 4)}
+      whole={whole}
     />
   )
 }

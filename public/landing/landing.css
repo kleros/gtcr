@@ -1,33 +1,9 @@
 /*
- * Kleros Curate landing (round 2): full bleed on the stage colour, the
- * aurora as a soft glow behind the top of the page only, a full-width app
- * bar, and the "Lit edge" controls (DESIGN.md, Surfaces and controls): the
- * primary action is a glass pill whose edge is lit in the theme's three edge
- * hues, selectors are a recessed track with a raised, lit thumb. Colours
- * are defined once per theme below (the values of
+ * Kleros Curate landing: full bleed on the stage colour, flat panels and one
+ * solid accent for the main action, as in the app (DESIGN.md, Surfaces and
+ * controls). Colours are defined once per theme below (the values of
  * src/contexts/theme-context.tsx); everything else reads tokens.
  */
-
-@property --cv-comet {
-  syntax: '<angle>';
-  inherits: false;
-  initial-value: 0deg;
-}
-
-/* The lit edge's angle: it turns on hover. Every element that draws the
-   edge also declares it, so the edge survives a browser without @property. */
-@property --edge-angle {
-  syntax: '<angle>';
-  inherits: false;
-  initial-value: 210deg;
-}
-
-/* The light that travels the bar's call to action. */
-@property --cv-sweep {
-  syntax: '<angle>';
-  inherits: false;
-  initial-value: 0deg;
-}
 
 /* ---------- Tokens (same values as src/contexts/theme-context.tsx) ---------- */
 
@@ -56,90 +32,85 @@
   --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
   --ease-spring: cubic-bezier(0.34, 1.3, 0.64, 1);
   --motion: 180ms cubic-bezier(0.2, 0.8, 0.2, 1);
-
-  --noise: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 .6 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
 }
 
 :root,
 :root[data-theme='dark'] {
   color-scheme: dark;
   --stage: #02040b;
-  --color-bg: #060912;
-  --color-surface: #0c111d;
-  --color-raised: rgba(255, 255, 255, 0.045);
-  --color-text: #f4f6fb;
-  --color-muted: #a1abc0;
-  --color-faint: #7a849e;
-  --color-border: rgba(255, 255, 255, 0.07);
-  --color-border-strong: rgba(255, 255, 255, 0.16);
-  --color-primary: #3d7bff;
-  --color-primary-hover: #5a8fff;
-  --color-on-primary: #ffffff;
-  --color-primary-soft: rgba(61, 123, 255, 0.16);
-  --color-success: #34d399;
-  --color-success-soft: rgba(52, 211, 153, 0.14);
-  --color-warning: #f5b04a;
-  --color-warning-soft: rgba(245, 176, 74, 0.14);
-  --color-danger: #ff6b7a;
-  --color-danger-soft: rgba(255, 107, 122, 0.14);
-  --glass: rgba(255, 255, 255, 0.03);
-  --glass-border: rgba(255, 255, 255, 0.07);
-  --glass-highlight: rgba(255, 255, 255, 0.06);
   --aurora-a: #1b2fff;
   --aurora-b: #0a7cff;
   --aurora-c: #5b2bff;
-  --aurora-opacity: 1;
-  --shadow-overlay: 0 24px 80px rgba(0, 0, 0, 0.6);
-  --white-core: #ffffff;
-  --comet-head: var(--white-core);
-  /* Lit edge controls */
+  /* The light (theme-context.tsx): lit edges, the main button, glass, glow. */
   --edge-1: #7aa7ff;
   --edge-2: #45d4ff;
   --edge-3: #9b7bff;
-  --edge-width: 1px;
-  --cta-top: #15264f;
-  --cta-bottom: #0a1226;
-  --cta-ink: #f4f6fb;
-  --cta-glow: rgba(61, 123, 255, 0.55);
-  --cta-sheen: rgba(244, 246, 251, 0.09);
-  --cta-highlight: rgba(244, 246, 251, 0.16);
-  --sweep-head: #ffffff;
-  --recess: rgba(0, 0, 0, 0.32);
-  --recess-shadow:
-    inset 0 1px 2px rgba(0, 0, 0, 0.55),
-    inset 0 0 0 1px rgba(255, 255, 255, 0.05), 0 1px 0 rgba(255, 255, 255, 0.04);
-  --thumb: linear-gradient(
-    180deg,
-    rgba(255, 255, 255, 0.14),
-    rgba(255, 255, 255, 0.05)
-  );
-  --thumb-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.2),
-    inset 0 0 0 1px rgba(255, 255, 255, 0.07), 0 2px 6px rgba(0, 0, 0, 0.5);
+  --cta-top: #2c66ff;
+  --cta-bottom: #1a43c8;
+  --glass-top: #15264f;
+  --glass-bottom: #0a1226;
+  --glass-ink: #f4f6fb;
+  --glow: rgba(61, 123, 255, 0.55);
+  --color-bg: #080c15;
+  --color-surface: #0c111c;
+  --color-raised: rgba(255, 255, 255, 0.05);
+  --color-text: #f2f5fb;
+  --color-muted: #a7b0c4;
+  --color-faint: #8a94aa;
+  --color-border: rgba(255, 255, 255, 0.08);
+  --color-border-strong: rgba(255, 255, 255, 0.17);
+  --color-primary: #4f86ff;
+  --color-primary-hover: #85adff;
+  --color-primary-fill: #2b63fb;
+  --color-primary-fill-hover: #1f55ec;
+  --color-on-primary: #ffffff;
+  --color-primary-soft: rgba(79, 134, 255, 0.15);
+  --color-success: #3ecf8e;
+  --color-success-soft: rgba(62, 207, 142, 0.13);
+  --color-warning: #eeb04f;
+  --color-warning-soft: rgba(238, 176, 79, 0.13);
+  --color-danger: #ff7480;
+  --color-danger-soft: rgba(255, 116, 128, 0.13);
+  --glass: rgba(255, 255, 255, 0.03);
+  --glass-border: rgba(255, 255, 255, 0.08);
+  --glass-highlight: rgba(255, 255, 255, 0.03);
+  --shadow-overlay: 0 24px 70px rgba(0, 0, 0, 0.55);
+  --recess: rgba(255, 255, 255, 0.045);
+  --recess-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.045);
+  --thumb: rgba(255, 255, 255, 0.11);
+  --thumb-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.08);
+  /* The Kleros Verified seal */
+  --mark-top: #15264f;
+  --mark-bottom: #0a1226;
+  --mark-ink: #f4f6fb;
+  --mark-1: #7aa7ff;
+  --mark-2: #45d4ff;
+  --mark-3: #9b7bff;
   /* Chart categories (theme-context.tsx viz): chains keep one hue each,
      Gnosis 1 and Ethereum 2; each clears 3:1 on the surface. */
   --viz-1: #3d7bff;
   --viz-2: #1aa3c4;
   --viz-3: #a274ff;
   --viz-4: #d9558f;
-  --grain-opacity: 0.05;
 }
 
 :root[data-theme='light'] {
   color-scheme: light;
-  --stage: #f5f7fc;
-  --color-bg: #fbfcfe;
+  --stage: #f4f6fb;
+  --color-bg: #fafbfe;
   --color-surface: #ffffff;
-  --color-raised: #f1f4fa;
-  --color-text: #0b1220;
-  --color-muted: #4d5a6e;
-  --color-faint: #5e6a7d;
-  --color-border: rgba(16, 24, 40, 0.08);
-  --color-border-strong: rgba(16, 24, 40, 0.16);
-  --color-primary: #2a63f0;
-  --color-primary-hover: #2459e0;
+  --color-raised: #f0f3f9;
+  --color-text: #0c1322;
+  --color-muted: #4b576b;
+  --color-faint: #5f6a7e;
+  --color-border: rgba(16, 24, 40, 0.09);
+  --color-border-strong: rgba(16, 24, 40, 0.18);
+  --color-primary: #255ceb;
+  --color-primary-hover: #1c48bf;
+  --color-primary-fill: #2a63f0;
+  --color-primary-fill-hover: #1f52d6;
   --color-on-primary: #ffffff;
-  --color-primary-soft: rgba(42, 99, 240, 0.1);
+  --color-primary-soft: rgba(42, 99, 240, 0.09);
   --color-success: #127d47;
   --color-success-soft: rgba(20, 138, 78, 0.1);
   --color-warning: #9a5b00;
@@ -147,57 +118,57 @@
   --color-danger: #c92a2a;
   --color-danger-soft: rgba(201, 42, 42, 0.1);
   --glass: #ffffff;
-  --glass-border: rgba(16, 24, 40, 0.08);
+  --glass-border: rgba(16, 24, 40, 0.1);
   --glass-highlight: rgba(255, 255, 255, 1);
-  --aurora-a: #9db7ff;
-  --aurora-b: #b8e3ff;
-  --aurora-c: #c9b8ff;
-  /* The pale aurora is set lower so faint text keeps 4.5:1 over it. */
-  --aurora-opacity: 0.48;
   --shadow-overlay: 0 20px 60px rgba(16, 24, 40, 0.16);
-  /* A white comet head would vanish on the white panel. */
-  --comet-head: var(--color-primary);
-  /* Lit white glass: a white pill tinted toward the lower lip, a 1.5px edge
-     in higher-chroma hues and a blue glow pooled inside and under it. */
-  --edge-1: #2a63f0;
-  --edge-2: #00a0dc;
-  --edge-3: #8a4dff;
-  --edge-width: 1.5px;
-  --cta-top: #ffffff;
-  --cta-bottom: #dde7ff;
-  --cta-ink: #0d1838;
-  --cta-glow: rgba(42, 99, 240, 0.5);
-  --cta-sheen: rgba(255, 255, 255, 0.85);
-  --cta-highlight: #ffffff;
-  --sweep-head: #2a63f0;
-  --recess: rgba(16, 24, 40, 0.055);
-  --recess-shadow:
-    inset 0 1px 2px rgba(16, 24, 40, 0.12),
-    inset 0 0 0 1px rgba(16, 24, 40, 0.06), 0 1px 0 #ffffff;
-  --thumb: linear-gradient(180deg, #ffffff, #f1f5ff);
+  --recess: rgba(16, 24, 40, 0.05);
+  --recess-shadow: inset 0 0 0 1px rgba(16, 24, 40, 0.04);
+  --thumb: #ffffff;
   --thumb-shadow:
-    0 0 0 1px rgba(42, 99, 240, 0.24), 0 1px 2px rgba(16, 24, 40, 0.1),
-    0 6px 14px -6px rgba(42, 99, 240, 0.45);
+    0 0 0 1px rgba(16, 24, 40, 0.08), 0 1px 2px rgba(16, 24, 40, 0.12);
+  /* The Kleros Verified seal */
+  --mark-top: #ffffff;
+  --mark-bottom: #dde7ff;
+  --mark-ink: #0d1838;
+  --mark-1: #2a63f0;
+  --mark-2: #00a0dc;
+  --mark-3: #8a4dff;
+  /* Chart categories (theme-context.tsx viz): chains keep one hue each,
+     Gnosis 1 and Ethereum 2; each clears 3:1 on the surface. */
   --viz-1: #2a63f0;
   --viz-2: #0a87ad;
   --viz-3: #7b4fd6;
   --viz-4: #c43c84;
-  --grain-opacity: 0.035;
 }
 
 :root[data-theme='kleros'] {
   color-scheme: dark;
-  --stage: #07001a;
+  --stage: #0d0121;
+  --aurora-a: #7e1bd4;
+  --aurora-b: #4d00b4;
+  --aurora-c: #27cdfe;
+  /* The light (theme-context.tsx): lit edges, the main button, glass, glow. */
+  --edge-1: #c084ff;
+  --edge-2: #27cdfe;
+  --edge-3: #6cc5ff;
+  --cta-top: #8fd5ff;
+  --cta-bottom: #5ab4f2;
+  --glass-top: #2c1266;
+  --glass-bottom: #150437;
+  --glass-ink: #eaf4ff;
+  --glow: rgba(180, 95, 255, 0.5);
   --color-bg: #10022a;
   --color-surface: #1a073d;
   --color-raised: rgba(255, 255, 255, 0.05);
   --color-text: #eaf4ff;
   --color-muted: #b9c6e0;
-  --color-faint: #8f87bd;
+  --color-faint: #9c95c8;
   --color-border: rgba(255, 255, 255, 0.1);
   --color-border-strong: rgba(255, 255, 255, 0.2);
   --color-primary: #6cc5ff;
   --color-primary-hover: #a5dbff;
+  --color-primary-fill: #6cc5ff;
+  --color-primary-fill-hover: #a5dbff;
   --color-on-primary: #14002f;
   --color-primary-soft: rgba(108, 197, 255, 0.16);
   --color-success: #65dc7f;
@@ -208,40 +179,41 @@
   --color-danger-soft: rgba(255, 90, 120, 0.14);
   --glass: rgba(255, 255, 255, 0.035);
   --glass-border: rgba(255, 255, 255, 0.1);
-  --glass-highlight: rgba(255, 255, 255, 0.1);
-  --aurora-a: #7e1bd4;
-  --aurora-b: #4d00b4;
-  --aurora-c: #27cdfe;
-  --aurora-opacity: 1;
+  --glass-highlight: rgba(255, 255, 255, 0.04);
   --shadow-overlay: 0 24px 80px rgba(0, 0, 0, 0.6);
-  --edge-1: #c084ff;
-  --edge-2: #27cdfe;
-  --edge-3: #6cc5ff;
-  --edge-width: 1px;
-  --cta-top: #2c1266;
-  --cta-bottom: #150437;
-  --cta-ink: #eaf4ff;
-  --cta-glow: rgba(180, 95, 255, 0.5);
-  --cta-sheen: rgba(234, 244, 255, 0.09);
-  --cta-highlight: rgba(234, 244, 255, 0.16);
-  --sweep-head: #ffffff;
-  --recess: rgba(0, 0, 0, 0.3);
-  --recess-shadow:
-    inset 0 1px 2px rgba(0, 0, 0, 0.55),
-    inset 0 0 0 1px rgba(255, 255, 255, 0.06), 0 1px 0 rgba(255, 255, 255, 0.05);
-  --thumb: linear-gradient(
-    180deg,
-    rgba(255, 255, 255, 0.16),
-    rgba(255, 255, 255, 0.06)
-  );
-  --thumb-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.22),
-    inset 0 0 0 1px rgba(255, 255, 255, 0.08), 0 2px 6px rgba(0, 0, 0, 0.5);
+  --recess: rgba(255, 255, 255, 0.05);
+  --recess-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.05);
+  --thumb: rgba(255, 255, 255, 0.13);
+  --thumb-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.1);
+  /* The Kleros Verified seal */
+  --mark-top: #2c1266;
+  --mark-bottom: #150437;
+  --mark-ink: #eaf4ff;
+  --mark-1: #c084ff;
+  --mark-2: #27cdfe;
+  --mark-3: #6cc5ff;
+  /* Chart categories (theme-context.tsx viz): chains keep one hue each,
+     Gnosis 1 and Ethereum 2; each clears 3:1 on the surface. */
   --viz-1: #3d7bff;
   --viz-2: #1aa3c4;
   --viz-3: #a274ff;
   --viz-4: #d9558f;
-  --grain-opacity: 0.05;
+}
+
+:root[data-theme='light'] {
+  --aurora-a: #9db7ff;
+  --aurora-b: #b8e3ff;
+  --aurora-c: #c9b8ff;
+  /* The light (theme-context.tsx): lit edges, the main button, glass, glow. */
+  --edge-1: #2a63f0;
+  --edge-2: #00a0dc;
+  --edge-3: #8a4dff;
+  --cta-top: #3069f5;
+  --cta-bottom: #1f52d6;
+  --glass-top: #ffffff;
+  --glass-bottom: #dde7ff;
+  --glass-ink: #0d1838;
+  --glow: rgba(42, 99, 240, 0.45);
 }
 
 :root {
@@ -249,15 +221,6 @@
   --status-window: var(--color-primary);
   --status-contested: var(--color-warning);
   --status-off: var(--color-danger);
-  /* The lit edge, a conic gradient in the three hues (kit-styles.ts). */
-  --lit-edge: conic-gradient(
-    from var(--edge-angle),
-    var(--edge-1),
-    var(--edge-2) 25%,
-    var(--edge-3) 50%,
-    color-mix(in srgb, var(--edge-1) 35%, transparent) 75%,
-    var(--edge-1)
-  );
 }
 
 /* ---------- Base ---------- */
@@ -269,7 +232,8 @@
 }
 
 html {
-  background: var(--stage);
+  min-height: 100%;
+  background-color: var(--stage);
   scroll-behavior: smooth;
   /* Anchor jumps and focus scrolling stop below the sticky bar. */
   scroll-padding-top: 80px;
@@ -280,7 +244,7 @@ body {
   position: relative;
   margin: 0;
   min-height: 100vh;
-  background: var(--stage);
+  background-color: var(--stage);
   color: var(--color-text);
   font-family: var(--font-sans);
   font-size: 14px;
@@ -289,6 +253,130 @@ body {
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   transition: background-color 0.3s ease;
+}
+
+/* The page's light: the same as in the app's own index.html, which says
+   what it is for. */
+#sky {
+  position: absolute;
+  top: 0;
+  right: 0;
+  left: 0;
+  z-index: 0;
+  height: 760px;
+  overflow: hidden;
+  pointer-events: none;
+}
+[data-theme='light'] #sky {
+  opacity: 0.56;
+}
+/* A phone's words start right under the bar, where the light is strongest. */
+@media (max-width: 720px) {
+  [data-theme='dark'] #sky {
+    opacity: 0.74;
+  }
+}
+#sky::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 .3 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  -webkit-mask-image: linear-gradient(#000 45%, transparent);
+  mask-image: linear-gradient(#000 45%, transparent);
+}
+[data-theme='light'] #sky::after {
+  content: none;
+}
+#sky i {
+  position: absolute;
+  animation: sky-left 48s ease-in-out infinite alternate;
+}
+#sky i:nth-child(1) {
+  top: -52vmax;
+  left: -30vmax;
+  width: 80vmax;
+  height: 80vmax;
+  background: radial-gradient(
+    closest-side,
+    color-mix(in srgb, var(--aurora-b) 27%, transparent),
+    color-mix(in srgb, var(--aurora-a) 13%, transparent) 48%,
+    color-mix(in srgb, var(--aurora-a) 4%, transparent) 68%,
+    transparent 84%
+  );
+}
+#sky i:nth-child(2) {
+  top: -46vmax;
+  right: -28vmax;
+  width: 70vmax;
+  height: 70vmax;
+  background: radial-gradient(
+    closest-side,
+    color-mix(in srgb, var(--aurora-c) 30%, transparent),
+    color-mix(in srgb, var(--aurora-a) 11%, transparent) 50%,
+    color-mix(in srgb, var(--aurora-a) 4%, transparent) 68%,
+    transparent 84%
+  );
+  animation-name: sky-right;
+  animation-duration: 56s;
+}
+#sky i:nth-child(3) {
+  top: -240px;
+  left: -20vw;
+  width: 140vw;
+  height: 440px;
+  background: linear-gradient(
+    90deg,
+    transparent 6%,
+    color-mix(in srgb, var(--aurora-a) 32%, transparent) 28%,
+    color-mix(in srgb, var(--aurora-b) 40%, transparent) 48%,
+    color-mix(in srgb, var(--aurora-c) 24%, transparent) 74%,
+    transparent 94%
+  );
+  -webkit-mask-image: radial-gradient(
+    closest-side,
+    #000,
+    rgba(0, 0, 0, 0.5) 55%,
+    transparent
+  );
+  mask-image: radial-gradient(
+    closest-side,
+    #000,
+    rgba(0, 0, 0, 0.5) 55%,
+    transparent
+  );
+  transform: rotate(-12deg);
+  animation-name: sky-band;
+  animation-duration: 40s;
+}
+@keyframes sky-left {
+  to {
+    transform: translate3d(6vmax, 2vmax, 0) scale(1.08);
+  }
+}
+@keyframes sky-right {
+  to {
+    transform: translate3d(-5vmax, 3vmax, 0) scale(1.06);
+  }
+}
+@keyframes sky-band {
+  from {
+    transform: rotate(-12deg);
+  }
+  to {
+    transform: translate3d(5vw, 26px, 0) rotate(-8deg) scale(1.05);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #sky i {
+    animation: none;
+  }
+}
+
+/* A lit edge's angle, registered so that it can turn under the pointer. */
+@property --edge-angle {
+  syntax: '<angle>';
+  inherits: false;
+  initial-value: 210deg;
 }
 
 a {
@@ -362,137 +450,13 @@ ol {
   z-index: 30;
   padding: 8px 14px;
   border-radius: var(--radius-pill);
-  background: linear-gradient(180deg, var(--cta-top), var(--cta-bottom));
-  box-shadow: inset 0 0 0 1px var(--edge-2);
-  color: var(--cta-ink);
+  background: var(--color-primary-fill);
+  color: var(--color-on-primary);
 }
 
 .skip:focus {
   top: 12px;
-  color: var(--cta-ink);
-}
-
-/* ---------- Stage: the aurora behind the top only (as src/components/layout/stage.tsx) ---------- */
-
-.stage {
-  position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-  z-index: 0;
-  height: 1040px;
-  overflow: hidden;
-  pointer-events: none;
-  -webkit-mask-image: linear-gradient(to bottom, #000 35%, transparent);
-  mask-image: linear-gradient(to bottom, #000 35%, transparent);
-  animation: stage-in 900ms var(--ease-in-out) both;
-}
-
-.stage > *,
-.aurora > * {
-  position: absolute;
-  will-change: transform;
-}
-
-.aurora {
-  inset: 0;
-  opacity: var(--aurora-opacity);
-}
-
-.pool-a {
-  width: 80vmax;
-  height: 80vmax;
-  left: -30vmax;
-  top: -52vmax;
-  background: radial-gradient(
-    closest-side,
-    color-mix(in srgb, var(--aurora-b) 25%, transparent),
-    color-mix(in srgb, var(--aurora-a) 11%, transparent) 48%,
-    transparent 74%
-  );
-  animation: drift-a 48s var(--ease-in-out) infinite alternate;
-}
-
-.band {
-  width: 140vw;
-  height: 420px;
-  left: -20vw;
-  top: -250px;
-  transform: rotate(-12deg);
-  background: linear-gradient(
-    90deg,
-    transparent 6%,
-    color-mix(in srgb, var(--aurora-a) 30%, transparent) 28%,
-    color-mix(in srgb, var(--aurora-b) 36%, transparent) 48%,
-    color-mix(in srgb, var(--aurora-c) 22%, transparent) 74%,
-    transparent 94%
-  );
-  -webkit-mask-image: radial-gradient(
-    closest-side,
-    #000,
-    rgba(0, 0, 0, 0.5) 55%,
-    transparent
-  );
-  mask-image: radial-gradient(
-    closest-side,
-    #000,
-    rgba(0, 0, 0, 0.5) 55%,
-    transparent
-  );
-  animation: drift-band 40s var(--ease-in-out) infinite alternate;
-}
-
-.pool-b {
-  width: 70vmax;
-  height: 70vmax;
-  right: -28vmax;
-  top: -46vmax;
-  background: radial-gradient(
-    closest-side,
-    color-mix(in srgb, var(--aurora-c) 28%, transparent),
-    color-mix(in srgb, var(--aurora-a) 10%, transparent) 50%,
-    transparent 75%
-  );
-  animation: drift-b 56s var(--ease-in-out) infinite alternate;
-}
-
-.grain {
-  inset: 0;
-  background-image: var(--noise);
-  background-size: 180px;
-  opacity: var(--grain-opacity);
-  mix-blend-mode: overlay;
-}
-
-[data-theme='light'] .grain {
-  filter: invert(1);
-}
-
-@keyframes drift-a {
-  to {
-    transform: translate3d(5vmax, 2vmax, 0) scale(1.06);
-  }
-}
-
-@keyframes drift-b {
-  to {
-    transform: translate3d(-4vmax, 3vmax, 0) scale(1.05);
-  }
-}
-
-@keyframes drift-band {
-  from {
-    transform: translate3d(0, 0, 0) rotate(-12deg) scale(1);
-  }
-  to {
-    transform: translate3d(3vw, 2vh, 0) rotate(-9deg) scale(1.05);
-  }
-}
-
-@keyframes stage-in {
-  from {
-    opacity: 0;
-  }
+  color: var(--color-on-primary);
 }
 
 main,
@@ -538,10 +502,13 @@ main,
   padding: 0 var(--hpad);
 }
 
+/* The logo as Kleros draws it, and the name in Curate's own drawn letters, a
+   third of its height: the app bar's own (app-bar.tsx, LogoLink), at every width. */
 .brand {
   display: inline-flex;
   align-items: center;
   justify-self: start;
+  gap: 12px;
   color: var(--color-text);
   transition: opacity var(--motion);
 }
@@ -551,28 +518,15 @@ main,
   opacity: 0.8;
 }
 
-/* The app bar's wordmark (src/assets/images/curate-v2-wordmark.svg) at the
-   app's size: 40px tall, the size Kleros v2 gives its header logo, a 40px
-   mark and 16px capitals (app-bar.tsx, LogoLink). */
 .brand svg {
   display: block;
   flex: 0 0 auto;
-  height: 40px;
+  height: 36px;
   width: auto;
 }
 
-/* Phones, as the app: only the hexagon mark (the first 36 of 145 units);
-   the eyebrow under the bar names Kleros Curate. */
-@media (max-width: 600px) {
-  .brand {
-    width: 36px;
-    overflow: hidden;
-  }
-
-  .brand svg {
-    width: 145px;
-    max-width: none;
-  }
+.brand svg[data-word] {
+  height: 14px;
 }
 
 .nav {
@@ -613,7 +567,7 @@ main,
   }
 }
 
-/* ---------- Buttons: the Lit edge (as the app's Button primitive) ---------- */
+/* ---------- Buttons (as the app's Button primitive) ---------- */
 
 .btn {
   position: relative;
@@ -635,10 +589,10 @@ main,
   transition:
     background-color var(--motion),
     border-color var(--motion),
-    box-shadow 260ms var(--ease-out),
+    box-shadow var(--motion),
     color var(--motion),
-    transform 260ms var(--ease-spring),
-    --edge-angle 900ms var(--ease-out);
+    --edge-angle 900ms var(--ease-out),
+    transform 260ms var(--ease-spring);
 }
 
 .btn svg {
@@ -654,83 +608,67 @@ main,
   font-size: 13px;
 }
 
-/* Primary: a glass pill, lit from above and deeper at the lip, inside a
-   conic edge in the three edge hues; a top sheen and a glow pooled inside
-   the lip and under it. Never a flat blue fill. */
+/* Primary: the accent with a lit edge; the light runs round it on hover
+   (kit-styles.ts, primaryButton). */
 .btn--primary {
   --edge-angle: 210deg;
-  border: var(--edge-width) solid transparent;
   background:
     linear-gradient(180deg, var(--cta-top), var(--cta-bottom)) padding-box,
-    var(--lit-edge) border-box;
-  color: var(--cta-ink);
+    conic-gradient(
+        from var(--edge-angle),
+        var(--edge-1),
+        var(--edge-2) 25%,
+        var(--edge-3) 50%,
+        color-mix(in srgb, var(--edge-1) 35%, transparent) 75%,
+        var(--edge-1)
+      )
+      border-box;
+  color: var(--color-on-primary);
   box-shadow:
-    inset 0 1px 0 var(--cta-highlight),
-    inset 0 -10px 18px -12px var(--cta-glow),
-    0 8px 26px -14px var(--cta-glow);
+    inset 0 1px 0 color-mix(in srgb, #fff 22%, transparent),
+    0 8px 24px -12px var(--glow);
 }
 
-.btn--primary::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  border-radius: inherit;
-  background: linear-gradient(180deg, var(--cta-sheen), transparent 58%);
-  pointer-events: none;
-}
-
-/* Hover and keyboard focus: the edge sweeps round and the glow blooms. */
 .btn--primary:hover,
 .btn--primary:focus-visible {
   --edge-angle: 570deg;
-  color: var(--cta-ink);
+  color: var(--color-on-primary);
   box-shadow:
-    inset 0 1px 0 var(--cta-highlight),
-    inset 0 -10px 20px -10px var(--cta-glow),
-    0 0 0 4px color-mix(in srgb, var(--edge-2) 12%, transparent),
-    0 12px 34px -10px var(--cta-glow);
+    inset 0 1px 0 color-mix(in srgb, #fff 26%, transparent),
+    0 0 0 4px color-mix(in srgb, var(--edge-2) 13%, transparent),
+    0 12px 30px -10px var(--glow);
 }
 
 .btn--primary:hover svg {
   transform: translateX(2px);
 }
 
-/* The bar's one call to action, as the app's Connect: 38px, and a brighter
-   light travels its edge (parked under reduced motion). */
+/* The bar's one call to action, as the app's Connect: 38px, on glass. */
 .btn--bar {
+  background:
+    linear-gradient(180deg, var(--glass-top), var(--glass-bottom)) padding-box,
+    conic-gradient(
+        from var(--edge-angle),
+        var(--edge-1),
+        var(--edge-2) 25%,
+        var(--edge-3) 50%,
+        color-mix(in srgb, var(--edge-1) 35%, transparent) 75%,
+        var(--edge-1)
+      )
+      border-box;
+  box-shadow:
+    inset 0 -10px 18px -12px var(--glow),
+    0 8px 24px -14px var(--glow);
   height: 38px;
   padding: 0 14px 0 16px;
   font-size: 13px;
   line-height: 16px;
 }
 
-.btn--bar::after {
-  content: '';
-  position: absolute;
-  inset: calc(-1 * var(--edge-width));
-  padding: var(--edge-width);
-  border-radius: inherit;
-  background: conic-gradient(
-    from var(--cv-sweep),
-    transparent 0deg 300deg,
-    color-mix(in srgb, var(--sweep-head) 45%, transparent) 335deg,
-    var(--sweep-head) 352deg,
-    transparent 360deg
-  );
-  -webkit-mask:
-    linear-gradient(#000 0 0) content-box,
-    linear-gradient(#000 0 0);
-  -webkit-mask-composite: xor;
-  mask-composite: exclude;
-  animation: sweep 5.5s linear infinite;
-  pointer-events: none;
-}
-
-@keyframes sweep {
-  to {
-    --cv-sweep: 360deg;
-  }
+.btn--bar,
+.btn--bar:hover,
+.btn--bar:focus-visible {
+  color: var(--glass-ink);
 }
 
 /* Secondary: a quiet ghost with a hairline; it fills on hover. */
@@ -745,7 +683,6 @@ main,
 .btn--quiet:hover {
   border-color: color-mix(in srgb, var(--color-text) 30%, transparent);
   background: var(--color-raised);
-  box-shadow: inset 0 1px 0 var(--glass-highlight);
   color: var(--color-text);
 }
 
@@ -823,10 +760,9 @@ main,
   padding: 0;
 }
 
-/* The thumb, with its lamp: a 2px line of light in the edge hues under the
-   chosen option, about half its width. It slides on a spring, the edge in
-   the direction of travel first (data-dir), placed without moving on the
-   first draw and on resize (data-instant). */
+/* The thumb. It slides on a spring, the edge in the direction of travel
+   first (data-dir), placed without moving on the first draw and on resize
+   (data-instant). */
 .seg-thumb {
   position: absolute;
   top: 3px;
@@ -836,22 +772,17 @@ main,
   z-index: -1;
   border-radius: var(--radius-pill);
   background: var(--thumb);
-  box-shadow:
-    var(--thumb-shadow),
-    0 6px 16px -10px var(--cta-glow);
+  box-shadow: var(--thumb-shadow);
   opacity: 0;
 }
 
-.seg-thumb[data-placed] {
-  opacity: 1;
-}
-
+/* The lamp under the chosen one (kit-styles.ts, lamp). */
 .seg-thumb::after {
   content: '';
   position: absolute;
-  left: 22%;
   right: 22%;
   bottom: 0;
+  left: 22%;
   height: 2px;
   border-radius: 2px;
   background: linear-gradient(
@@ -862,8 +793,11 @@ main,
     var(--edge-3) 78%,
     transparent
   );
-  box-shadow: 0 0 10px color-mix(in srgb, var(--edge-2) 75%, transparent);
-  pointer-events: none;
+  box-shadow: 0 0 10px color-mix(in srgb, var(--edge-2) 70%, transparent);
+}
+
+.seg-thumb[data-placed] {
+  opacity: 1;
 }
 
 .seg-thumb[data-dir='right'] {
@@ -897,8 +831,7 @@ main,
 @keyframes rise {
   from {
     opacity: 0;
-    transform: translateY(14px);
-    filter: blur(6px);
+    transform: translateY(10px);
   }
 }
 
@@ -925,40 +858,9 @@ main,
   margin: 0;
   color: var(--color-faint);
   font-family: var(--font-sans);
-  font-size: 11px;
-  line-height: 16px;
-  font-weight: 500;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-}
-
-.eyebrow {
-  display: inline-flex;
-  align-items: center;
-  gap: 10px;
-  height: 32px;
-  padding: 0 14px 0 12px;
-  border: 1px solid var(--glass-border);
-  border-radius: var(--radius-pill);
-  background: var(--glass);
-  color: var(--color-muted);
   font-size: 13px;
+  line-height: 18px;
   font-weight: 500;
-}
-
-.eyebrow b {
-  color: var(--color-text);
-  font-weight: 500;
-}
-
-.eyebrow-dot {
-  width: 7px;
-  height: 7px;
-  border-radius: var(--radius-pill);
-  background: var(--edge-2);
-  box-shadow:
-    0 0 0 3px color-mix(in srgb, var(--edge-2) 18%, transparent),
-    0 0 10px color-mix(in srgb, var(--edge-2) 70%, transparent);
 }
 
 /*
@@ -1004,12 +906,10 @@ main,
   from {
     opacity: 0;
     transform: translateY(0.3em);
-    filter: blur(4px);
   }
   to {
     opacity: 1;
     transform: none;
-    filter: none;
   }
 }
 
@@ -1025,27 +925,10 @@ main,
   display: flex;
   flex-direction: column;
   gap: 2px;
-  padding-left: 18px;
   color: var(--color-muted);
   font-size: 16px;
   line-height: 24px;
   text-wrap: pretty;
-}
-
-.incentives li::before {
-  content: '';
-  position: absolute;
-  left: 0;
-  top: 4px;
-  bottom: 4px;
-  width: 2px;
-  border-radius: 2px;
-  background: linear-gradient(180deg, var(--edge-1), var(--edge-2));
-  box-shadow: 0 0 10px color-mix(in srgb, var(--edge-2) 60%, transparent);
-}
-
-.incentives li + li::before {
-  background: linear-gradient(180deg, var(--edge-2), var(--edge-3));
 }
 
 .incentives b {
@@ -1078,12 +961,7 @@ main,
   padding: 22px 28px 18px;
   border: 1px solid var(--glass-border);
   border-radius: var(--radius-xl);
-  background: color-mix(in srgb, var(--color-surface) 78%, transparent);
-  box-shadow:
-    inset 0 1px 0 var(--glass-highlight),
-    0 30px 80px -48px var(--cta-glow);
-  -webkit-backdrop-filter: blur(14px);
-  backdrop-filter: blur(14px);
+  background: var(--color-surface);
 }
 
 .money-row {
@@ -1125,70 +1003,80 @@ main,
   line-height: 16px;
 }
 
-/* ---------- Featured panel: the one iridescent rim on the page ---------- */
+/* ---------- Who reads the lists ---------- */
+
+/* The app's strip (components/curate/readers-strip.tsx). */
+.readers {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 16px 44px;
+  margin-top: clamp(32px, 3.4vw, 48px);
+}
+
+.readers p {
+  margin: 0;
+  color: var(--color-muted);
+  font-size: 14px;
+  line-height: 20px;
+}
+
+.readers ul {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 16px 44px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.readers a {
+  display: flex;
+  align-items: center;
+  min-height: 32px;
+  opacity: 0.62;
+  transition: opacity 160ms ease;
+}
+
+.readers a:hover,
+.readers a:focus-visible {
+  opacity: 1;
+}
+
+.readers a:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 4px;
+  border-radius: 4px;
+}
+
+/* The files are white: the page's ink is laid over their shape. */
+.readers span {
+  display: block;
+  background: var(--color-text);
+  -webkit-mask: var(--logo) center / contain no-repeat;
+  mask: var(--logo) center / contain no-repeat;
+}
+
+/* ---------- The activity panel ---------- */
 
 .featured {
   position: relative;
-  margin-top: clamp(36px, 4vw, 56px);
+  margin-top: clamp(26px, 2.6vw, 36px);
   padding: 22px 28px 20px;
-  border: 1.5px solid transparent;
+  border: 1px solid transparent;
   border-radius: var(--radius-xl);
+  /* The lit rim of the page's main panel (kit-styles.ts, litRim). */
   background:
     linear-gradient(var(--color-surface), var(--color-surface)) padding-box,
     linear-gradient(
-        120deg,
-        var(--aurora-b),
-        color-mix(in srgb, var(--color-warning) 70%, transparent) 38%,
-        var(--aurora-c) 68%,
-        var(--aurora-a)
+        118deg,
+        var(--edge-1),
+        color-mix(in srgb, var(--edge-2) 45%, var(--glass-border)) 26%,
+        color-mix(in srgb, var(--edge-3) 30%, var(--glass-border)) 58%,
+        var(--edge-3)
       )
       border-box;
-  box-shadow:
-    inset 0 1px 0 var(--glass-highlight),
-    0 30px 80px -40px color-mix(in srgb, var(--aurora-b) 55%, transparent);
-}
-
-.featured::after {
-  content: '';
-  position: absolute;
-  inset: -1.5px;
-  padding: 1.5px;
-  border-radius: inherit;
-  background: conic-gradient(
-    from var(--cv-comet),
-    transparent 0deg 290deg,
-    color-mix(in srgb, var(--color-primary) 80%, transparent) 340deg,
-    var(--comet-head) 354deg,
-    transparent 360deg
-  );
-  -webkit-mask:
-    linear-gradient(#000 0 0) content-box,
-    linear-gradient(#000 0 0);
-  -webkit-mask-composite: xor;
-  mask-composite: exclude;
-  pointer-events: none;
-  opacity: 0;
-}
-
-.featured.in::after {
-  animation: comet 2800ms cubic-bezier(0.45, 0, 0.2, 1) 500ms 1 both;
-}
-
-@keyframes comet {
-  0% {
-    --cv-comet: 0deg;
-    opacity: 0;
-  }
-  10% {
-    opacity: 1;
-  }
-  85% {
-    opacity: 1;
-  }
-  100% {
-    --cv-comet: 360deg;
-    opacity: 0;
-  }
 }
 
 .featured-bar {
@@ -1356,7 +1244,6 @@ main,
   border: 1px solid var(--glass-border);
   border-radius: 20px;
   background: var(--glass);
-  box-shadow: inset 0 1px 0 var(--glass-highlight);
 }
 
 .role {
@@ -1382,27 +1269,6 @@ main,
   right: 14px;
   height: 1px;
   background: var(--glass-border);
-}
-
-.role::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  padding: 1px;
-  border-radius: inherit;
-  background: radial-gradient(
-    220px circle at var(--mx, -999px) var(--my, -999px),
-    color-mix(in srgb, var(--color-primary) 60%, transparent),
-    transparent 60%
-  );
-  -webkit-mask:
-    linear-gradient(#000 0 0) content-box,
-    linear-gradient(#000 0 0);
-  -webkit-mask-composite: xor;
-  mask-composite: exclude;
-  opacity: 0;
-  pointer-events: none;
-  transition: opacity 240ms var(--ease-out);
 }
 
 @media (hover: hover) and (pointer: fine) {
@@ -1432,67 +1298,34 @@ main,
   font-weight: 600;
 }
 
-/* The pill (as components/curate/verified-badge.tsx): a chip of light, the
-   seal at its left edge, the conic lit edge; its edge turns once on reveal. */
-.verified-pill {
-  --edge-angle: 210deg;
+/* The pill (as components/curate/verified-badge.tsx): a chip with the seal
+   at its left edge. */
+.verified-name {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
-  height: 24px;
-  padding: 0 10px 0 3px;
-  border: var(--edge-width) solid transparent;
-  border-radius: var(--radius-pill);
-  background:
-    linear-gradient(
-        180deg,
-        color-mix(in srgb, var(--edge-1) 12%, var(--color-surface)),
-        var(--color-surface)
-      )
-      padding-box,
-    var(--lit-edge) border-box;
-  box-shadow:
-    inset 0 1px 0 var(--glass-highlight),
-    0 6px 18px -12px var(--cta-glow);
+  gap: 7px;
   color: var(--color-text);
-  font-size: 11px;
-  line-height: 16px;
+  font-size: 14px;
+  line-height: 20px;
   font-weight: 500;
-  letter-spacing: 0.02em;
   white-space: nowrap;
-}
-
-.in .verified-pill {
-  animation: edge-turn 1100ms var(--ease-out) 350ms both;
-}
-
-@keyframes edge-turn {
-  from {
-    --edge-angle: 210deg;
-  }
-  to {
-    --edge-angle: 570deg;
-  }
 }
 
 .seal {
   display: block;
   flex: 0 0 auto;
   overflow: visible;
-  filter: drop-shadow(
-    0 0 3px color-mix(in srgb, var(--edge-2) 36%, transparent)
-  );
 }
 
 .seal .seal-wire {
   fill: none;
-  stroke: var(--cta-highlight);
+  stroke: color-mix(in srgb, var(--mark-ink) 16%, transparent);
   stroke-width: 0.6;
 }
 
 .seal .seal-edge {
   fill: none;
-  stroke-width: var(--edge-width);
+  stroke-width: 1.2px;
   vector-effect: non-scaling-stroke;
 }
 
@@ -1504,12 +1337,12 @@ main,
 }
 
 .seal .seal-keyline {
-  stroke: var(--cta-bottom);
+  stroke: var(--mark-bottom);
   stroke-width: 3.9;
 }
 
 .seal .seal-check {
-  stroke: var(--cta-ink);
+  stroke: var(--mark-ink);
   stroke-width: 2.3;
 }
 
@@ -1527,7 +1360,6 @@ main,
   border: 1px solid var(--glass-border);
   border-radius: 20px;
   background: var(--glass);
-  box-shadow: inset 0 1px 0 var(--glass-highlight);
 }
 
 .vlists-head {
@@ -1605,7 +1437,6 @@ main,
   border: 1px solid var(--glass-border);
   border-radius: var(--radius);
   background: var(--color-raised);
-  box-shadow: inset 0 1px 0 var(--glass-highlight);
   color: inherit;
   transition:
     border-color var(--motion),
@@ -1848,11 +1679,7 @@ main,
 }
 
 .flow-wires .spark {
-  fill: var(--white-core);
-  opacity: 0;
-}
-
-.flow-wires .spark-glow {
+  fill: var(--color-text);
   opacity: 0;
 }
 
@@ -1877,10 +1704,8 @@ main,
   border: 1px solid var(--glass-border);
   border-radius: 16px;
   background: var(--color-surface);
-  box-shadow: inset 0 1px 0 var(--glass-highlight);
   transition:
     border-color 400ms var(--ease-out),
-    box-shadow 400ms var(--ease-out),
     opacity 400ms var(--ease-out);
 }
 
@@ -1919,11 +1744,6 @@ main,
     var(--node-tone, var(--color-primary)) 45%,
     transparent
   );
-  box-shadow:
-    inset 0 1px 0 var(--glass-highlight),
-    0 0 0 4px
-      color-mix(in srgb, var(--node-tone, var(--color-primary)) 8%, transparent),
-    0 18px 40px -28px var(--node-tone, var(--color-primary));
 }
 
 .node[data-node='accepted'] {
@@ -1956,32 +1776,25 @@ main,
 .state-pair {
   display: inline-flex;
   flex-wrap: wrap;
-  gap: 6px;
+  gap: 2px 18px;
 }
 
 .state {
   display: inline-flex;
   align-items: center;
-  gap: 7px;
-  height: 24px;
+  gap: 8px;
   margin-top: 4px;
-  padding: 0 10px 0 8px;
-  border: 1px solid color-mix(in srgb, var(--tone) 28%, transparent);
-  border-radius: var(--radius-pill);
-  background: color-mix(in srgb, var(--tone) 12%, transparent);
   color: var(--color-text);
-  font-size: 12px;
+  font-size: 13px;
+  line-height: 20px;
   font-weight: 500;
 }
 
 .state i {
-  width: 6px;
-  height: 6px;
+  width: 8px;
+  height: 8px;
   border-radius: var(--radius-pill);
   background: var(--tone);
-  box-shadow:
-    0 0 0 3px color-mix(in srgb, var(--tone) 18%, transparent),
-    0 0 10px color-mix(in srgb, var(--tone) 70%, transparent);
 }
 
 .state--window {
@@ -2014,12 +1827,7 @@ main,
   position: absolute;
   inset: 0;
   border-radius: inherit;
-  background: linear-gradient(
-    90deg,
-    color-mix(in srgb, var(--color-primary) 30%, transparent),
-    var(--color-primary)
-  );
-  box-shadow: 0 0 10px var(--color-primary);
+  background: var(--color-primary);
   transform: scaleX(1);
   transform-origin: left;
 }
@@ -2241,7 +2049,7 @@ main,
     gap: 10px 16px;
   }
 
-  .vlists-head .verified-pill {
+  .vlists-head .verified-name {
     justify-self: start;
   }
 
@@ -2299,10 +2107,6 @@ main,
     gap: 20px;
   }
 
-  .eyebrow span:last-child {
-    display: none;
-  }
-
   .actions {
     align-self: stretch;
   }
@@ -2311,18 +2115,22 @@ main,
     flex: 1 1 auto;
   }
 
-  
-  
+  .readers {
+    gap: 10px;
+  }
 
-  
+  .readers p {
+    flex-basis: 100%;
+  }
 
-  
+  .readers ul {
+    gap: 8px 16px;
+  }
 
-  
-
-  
-
-  
+  /* All four in one row of a 360px screen. */
+  .readers span {
+    zoom: 0.74;
+  }
 
   .featured {
     padding: 18px 16px 16px;
@@ -2367,10 +2175,6 @@ main,
   .stats dd {
     font-size: 20px;
   }
-
-  
-
-  
 
   .role-list {
     padding: 4px;
@@ -2441,18 +2245,9 @@ main,
     scroll-behavior: auto;
   }
 
-  .stage,
   .bar,
-  .aurora > *,
-  .featured.in::after,
-  .btn--bar::after,
-  .in .verified-pill,
   .rotating-word {
     animation: none !important;
-  }
-
-  .btn--bar::after {
-    --cv-sweep: 140deg;
   }
 
   .js [data-reveal]:not(.in),
@@ -2475,14 +2270,6 @@ main,
   .vtile:hover {
     transform: none;
   }
-}
-
-/* Only the looping animations pause while the tab is hidden; one-shot
-   entrances must still finish so a page opened in the background is never
-   left blank. */
-[data-paused] .aurora > *,
-[data-paused] .btn--bar::after {
-  animation-play-state: paused;
 }
 
 /* The narrowest phones: a tighter gap keeps the three activity labels

@@ -1,13 +1,16 @@
 import React from 'react'
 import styled from 'styled-components'
 import { ItemTypes } from '@kleros/gtcr-encoder'
-import DisplaySelector from 'components/display-selector'
+import DisplaySelector, { WarnedLink } from 'components/display-selector'
 import useUrlChainId from 'hooks/use-url-chain-id'
 import { getAddressPage } from 'utils/network-utils'
 import { displayableValue } from 'utils/display-value'
+import { chainOfId, networkIdOf, shortNetworkName } from 'utils/rich-address'
+import { NetworkName } from 'components/network-logo'
 import { V2FieldDisplay, type V2Field } from './v2'
 import { Data, Small, truncateMiddle } from './primitives'
 import { ChromeAddress } from './chrome-address'
+import { CurateIcon } from './icons'
 
 /*
  * A person on a Standard entry (the hero's By and Challenged by, and the
@@ -111,6 +114,11 @@ const Plain = styled.span`
   white-space: pre-line;
 `
 
+/** After a chain id: the network it stands for. */
+const ChainOf = styled(Small)`
+  margin-left: 4px;
+`
+
 export const FieldValue = ({
   field,
   detailed = false,
@@ -126,6 +134,19 @@ export const FieldValue = ({
     return <V2FieldDisplay detailed={detailed} field={field} showStakeBadge />
   if (type === normalizeType(ItemTypes.BOOLEAN))
     return <Data>{String(value) === 'true' ? 'Yes' : 'No'}</Data>
+  const chain = chainOfId(field.label, value)
+  if (chain)
+    return (
+      <>
+        <Mono>{value}</Mono>{' '}
+        <ChainOf $muted>
+          <NetworkName
+            network={networkIdOf(chain)}
+            name={shortNetworkName(chain.name)}
+          />
+        </ChainOf>
+      </>
+    )
   if (type === normalizeType(ItemTypes.TEXT)) return <Plain>{value}</Plain>
   if (type === normalizeType(ItemTypes.NUMBER)) return <Mono>{value}</Mono>
   return (
@@ -135,6 +156,7 @@ export const FieldValue = ({
         value={value}
         allowedFileTypes={field.allowedFileTypes as string}
         truncateLinks={!detailed}
+        wholeAddress={detailed}
         linkImage
       />
     </ValueWrap>
@@ -154,7 +176,39 @@ const ValueWrap = styled.span<{ $mono?: boolean }>`
   }
 `
 
-const FieldList = styled.dl`
+/** "app.uniswap.org", "https://kleros.io/curate": a site, and nothing else. */
+const SITE =
+  /^(?:https?:\/\/)?(?:[a-z\d](?:[a-z\d-]{0,61}[a-z\d])?\.)+[a-z]{2,24}(?:[/?#]\S*)?$/i
+const SITE_LABEL = /\b(domain|website|site|url|link)s?\b/i
+
+/**
+ * The site a plain text column holds, when its name says it holds one:
+ * lists often ask for a domain as text. Checking an entry starts with
+ * opening it, so its row links there, behind the same warning as a link
+ * column.
+ */
+export const siteOf = (field: EntryField): string | undefined => {
+  if (!isPlainTextField(field) || !SITE_LABEL.test(field.label ?? ''))
+    return undefined
+  const value = displayableValue(field.value)
+  const text = typeof value === 'string' ? value.trim() : ''
+  if (!SITE.test(text)) return undefined
+  return /^https?:/i.test(text) ? text : `https://${text}`
+}
+
+const RowValue = ({ field }: { field: EntryField }) => {
+  const site = siteOf(field)
+  return site ? (
+    <WarnedLink url={site}>
+      {String(field.value).trim()}
+      <CurateIcon name="external" size={12} />
+    </WarnedLink>
+  ) : (
+    <FieldValue field={field} detailed />
+  )
+}
+
+export const FieldList = styled.dl`
   display: flex;
   flex-direction: column;
   margin: 0;
@@ -164,14 +218,14 @@ const FieldList = styled.dl`
    a paragraph alike), so rows align on the top and the label takes the
    value's line height. The hairline is drawn inside the padding, straight
    and level with the text, so the rounded hover fill never bends it. */
-const FieldRow = styled.div`
+export const FieldRow = styled.div`
   position: relative;
   display: grid;
-  grid-template-columns: minmax(120px, 30%) minmax(0, 1fr);
-  gap: 4px 24px;
+  grid-template-columns: 128px minmax(0, 1fr);
+  gap: 2px 24px;
   align-items: start;
   margin: 0 -12px;
-  padding: 14px 12px;
+  padding: 11px 12px;
   border-radius: var(--radius);
   transition: background var(--motion);
 
@@ -186,8 +240,11 @@ const FieldRow = styled.div`
     pointer-events: none;
   }
 
-  &:hover {
-    background: var(--color-raised);
+  /* A finger leaves the fill behind on the row it tapped. */
+  @media (hover: hover) {
+    &:hover {
+      background: var(--color-raised);
+    }
   }
 
   dt {
@@ -205,8 +262,16 @@ const FieldRow = styled.div`
     overflow-wrap: anywhere;
   }
 
+  /* Beside the entry page's second column: the label gives way, so a whole
+     address keeps its one line. */
+  @media (min-width: 1001px) and (max-width: 1180px) {
+    grid-template-columns: 108px minmax(0, 1fr);
+    column-gap: 16px;
+  }
+
   @media (max-width: 560px) {
     grid-template-columns: 1fr;
+    padding-block: 9px;
 
     dt {
       line-height: var(--lh-small);
@@ -214,8 +279,15 @@ const FieldRow = styled.div`
   }
 `
 
-/** Every field as label/value, rendered by type. */
-export const EntryFields = ({ fields }: { fields: EntryField[] }) => (
+/** Every field as label/value, rendered by type; `children` close the list. */
+export const EntryFields = ({
+  fields,
+  children,
+}: {
+  fields: EntryField[]
+  /** More rows of the same list (FieldRow). */
+  children?: React.ReactNode
+}) => (
   <FieldList>
     {fields.map((field, index) => (
       <FieldRow key={`${field.label ?? 'field'}-${index}`}>
@@ -223,10 +295,11 @@ export const EntryFields = ({ fields }: { fields: EntryField[] }) => (
           {field.label || `Field ${index + 1}`}
         </dt>
         <dd>
-          <FieldValue field={field} detailed />
+          <RowValue field={field} />
         </dd>
       </FieldRow>
     ))}
+    {children}
   </FieldList>
 )
 
