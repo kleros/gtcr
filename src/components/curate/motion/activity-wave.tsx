@@ -26,7 +26,7 @@ const Svg = styled.svg`
   overflow: visible;
 
   .reveal {
-    animation: ${scan} 1800ms cubic-bezier(0.16, 1, 0.3, 1) both;
+    animation: ${scan} 700ms cubic-bezier(0.16, 1, 0.3, 1) both;
   }
 
   @media (prefers-reduced-motion: reduce) {

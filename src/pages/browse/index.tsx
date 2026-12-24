@@ -128,6 +128,8 @@ const Facts = styled.p`
 
   > * + *::before {
     content: '·';
+    /* Seen, never read out as part of the figure's name. */
+    content: '·' / '';
     position: absolute;
     left: -12px;
     color: var(--color-faint);

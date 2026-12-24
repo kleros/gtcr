@@ -17,6 +17,8 @@ const Said = styled.span`
 
   &::before {
     content: '·';
+    /* Seen, never read out as part of a button's name. */
+    content: '·' / '';
     margin: 0 0.32em;
   }
 
