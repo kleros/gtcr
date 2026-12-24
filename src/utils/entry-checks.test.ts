@@ -4,6 +4,7 @@ import {
   compareToken,
   submitterRecord,
   tokenClaims,
+  tokenColumns,
 } from './entry-checks'
 
 const ADDRESS = '0x66260C69d03837016d88c9877e61e08Ef74C59F2'
@@ -78,6 +79,23 @@ describe('tokenClaims', () => {
 
   it('claims nothing about a token when only a name is asked for', () => {
     expect(tokenClaims([{ label: 'Name', value: 'Vitalik' }])).toBeUndefined()
+  })
+})
+
+describe('tokenColumns', () => {
+  it('finds the columns a token’s contract can answer', () => {
+    const name = { label: 'Token name' }
+    const decimals = { label: 'Decimals' }
+    expect(tokenColumns([name, { label: 'Website' }, decimals])).toEqual({
+      name,
+      decimals,
+    })
+  })
+
+  it('finds none on a list that is not about tokens', () => {
+    expect(
+      tokenColumns([{ label: 'Name' }, { label: 'Contract address' }]),
+    ).toBeUndefined()
   })
 })
 

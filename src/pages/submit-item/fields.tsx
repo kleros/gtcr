@@ -1,19 +1,21 @@
 import React, { useEffect, useId, useRef, useState } from 'react'
-import styled, { css, keyframes } from 'styled-components'
+import styled, { css } from 'styled-components'
 import { ItemTypes } from '@kleros/gtcr-encoder'
 import { parseIpfs } from 'utils/ipfs-parse'
 import { toGatewayUrl } from 'utils/image-guard'
 import { pickedImageProblem } from 'utils/picked-image'
 import { useCheckedImage } from 'hooks/use-checked-image'
 import { ImageNotPreviewedLabel } from 'components/image-not-previewed'
-import { addPeriod } from 'utils/string'
+import { asSentence } from 'utils/string'
 import { normalizeDecimalInput } from 'utils/decimal-input'
 import {
   parseRichAddress,
   references,
+  richAddressFromLink,
   type Reference,
 } from 'utils/rich-address'
 import { Button } from 'components/curate/primitives'
+import { CurateIcon } from 'components/curate/icons'
 import {
   DROP_HINT,
   DROP_REPLACE,
@@ -24,23 +26,18 @@ import Select from 'components/ui/Select'
 import Switch from 'components/ui/Switch'
 import { formatFileSize } from './amounts'
 import { allowedExtensions, extensionList, fileTypeProblem } from './file-types'
-import {
-  isEmptyField,
-  isRequired,
-  withWebScheme,
-  type FieldValue,
-} from './form'
+import { isRequired, withWebScheme, type FieldValue } from './form'
 import { Roles, useAtlasProvider } from '@kleros/kleros-app'
 import { atlasUploadProblem } from 'utils/upload-restrictions'
 import { toPng } from 'utils/image-to-png'
 
 /*
- * One field per registry column. A state mark in the left gutter (a faint
- * dot while empty; a darker dot once filled; a check only once a validated
- * column passed its check on blur; needs a fix), the label with "Optional" on the columns that are,
- * the control, the column's description as a quiet hint under it, and the
- * validation message inline. Values keep the shape the encoders expect
- * (strings; a File while an upload is stashed, resolved at submit time).
+ * One field per column of the list: its label, with "Optional" on the
+ * columns that are; the column's description, above the control so it is
+ * read before typing and a phone's keyboard never covers it; the control;
+ * then what is wrong with the value, or what is known about it. Values keep
+ * the shape the encoders expect (strings; a File while an upload is stashed,
+ * resolved at submit time).
  */
 
 const IMAGE_TYPES = new Set([
@@ -49,6 +46,7 @@ const IMAGE_TYPES = new Set([
   'image/webp',
   'image/svg+xml',
 ])
+const integer = new Intl.NumberFormat('en-US')
 const IMAGE_MAX_MB = 2
 const FILE_MAX_MB = 4
 const chainKeyOf = (reference: Reference) =>
@@ -66,140 +64,11 @@ const DEFAULT_CHAIN_KEY = CHAIN_KEYS[0]
 const storedChainKey = (text: string): string | undefined =>
   CHAIN_KEYS.find((key) => text.startsWith(`${key}:`))
 
-type FieldState = 'empty' | 'filled' | 'valid' | 'error'
-
-/** Columns whose values are checked (format or upload rules), so a check means something. */
-const VALIDATED_TYPES = new Set<string>([
-  ItemTypes.ADDRESS,
-  ItemTypes.GTCR_ADDRESS,
-  ItemTypes.RICH_ADDRESS,
-  ItemTypes.LINK,
-  ItemTypes.IMAGE,
-  ItemTypes.FILE,
-])
-
 const Shell = styled.div`
-  display: grid;
-  grid-template-columns: 22px minmax(0, 1fr);
-  gap: 0 16px;
-  min-width: 0;
-
-  /* The field being edited lights its dot, with a halo like a status dot. */
-  &:focus-within > span[data-state='empty']::after,
-  &:focus-within > span[data-state='filled']::after {
-    width: 8px;
-    height: 8px;
-    background: var(--color-primary);
-    box-shadow: 0 0 0 4px var(--color-primary-soft);
-  }
-
-  @media (max-width: 520px) {
-    grid-template-columns: 18px minmax(0, 1fr);
-    gap: 0 12px;
-  }
-`
-
-const pop = keyframes`
-  0% { transform: scale(0.6); }
-  60% { transform: scale(1.12); }
-  100% { transform: scale(1); }
-`
-
-const Mark = styled.span<{ $state: FieldState }>`
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 22px;
-  height: 22px;
-  margin-top: 1px;
-  border: 1px solid transparent;
-  border-radius: var(--radius-pill);
-  color: transparent;
-  transition:
-    background var(--motion),
-    border-color var(--motion),
-    box-shadow var(--motion),
-    color var(--motion);
-
-  /*
-   * Empty: a small faint dot, a bullet rather than an unanswered radio.
-   * Filled, not (yet) validated: the dot grows and darkens, not a check.
-   */
-  ${({ $state }) =>
-    ($state === 'empty' || $state === 'filled') &&
-    css`
-      &::after {
-        content: '';
-        width: ${$state === 'filled' ? 8 : 6}px;
-        height: ${$state === 'filled' ? 8 : 6}px;
-        border-radius: var(--radius-pill);
-        background: ${$state === 'filled'
-          ? 'var(--color-muted)'
-          : 'var(--color-border-strong)'};
-        transition:
-          width var(--motion),
-          height var(--motion),
-          background var(--motion),
-          box-shadow var(--motion);
-      }
-    `}
-
-  ${({ $state }) =>
-    $state === 'valid' &&
-    css`
-      background: var(--color-primary-fill);
-      box-shadow: 0 0 12px
-        color-mix(in srgb, var(--color-primary) 45%, transparent);
-      color: var(--color-on-primary);
-      animation: ${pop} 360ms cubic-bezier(0.34, 1.4, 0.64, 1);
-    `}
-
-  ${({ $state }) =>
-    $state === 'error' &&
-    css`
-      border-color: var(--color-danger);
-      background: var(--color-danger-soft);
-      color: var(--color-danger);
-    `}
-
-  @media (max-width: 520px) {
-    width: 18px;
-    height: 18px;
-    margin-top: 3px;
-  }
-
-  @media (prefers-reduced-motion: reduce) {
-    animation: none;
-  }
-`
-
-const MarkIcon = ({ state }: { state: FieldState }) =>
-  state === 'error' ? (
-    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" aria-hidden>
-      <path
-        d="M12 6v8M12 18h.01"
-        stroke="currentColor"
-        strokeWidth="3"
-        strokeLinecap="round"
-      />
-    </svg>
-  ) : (
-    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" aria-hidden>
-      <path
-        d="M5 12.5l4.5 4.5L19 7.5"
-        stroke="currentColor"
-        strokeWidth="2.6"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-    </svg>
-  )
-
-const Body = styled.div`
   display: flex;
   flex-direction: column;
-  gap: 10px;
   min-width: 0;
+  scroll-margin-block: 24px;
 `
 
 const LabelRow = styled.div`
@@ -207,50 +76,64 @@ const LabelRow = styled.div`
   align-items: baseline;
   justify-content: space-between;
   gap: 12px;
-  min-height: 24px;
 `
 
 const FieldLabel = styled.label`
   color: var(--color-text);
   font-size: var(--fs-body-lg);
-  line-height: 24px;
+  line-height: 22px;
   font-weight: 500;
   letter-spacing: -0.01em;
 `
 
 const Optional = styled.span`
   flex: 0 0 auto;
-  color: var(--color-faint);
+  color: var(--color-muted);
   font-size: var(--fs-small);
   line-height: var(--lh-small);
 `
 
 const Hint = styled.p`
-  margin: 0;
-  max-width: 72ch;
-  color: var(--color-faint);
+  margin: 2px 0 0;
+  max-width: 76ch;
+  color: var(--color-muted);
   font-size: var(--fs-small);
   line-height: var(--lh-small);
+  text-wrap: pretty;
 `
 
-const slide = keyframes`
-  from { opacity: 0; transform: translateY(-4px); }
-  to { opacity: 1; transform: none; }
+const Control = styled.div<{ $short?: boolean }>`
+  margin-top: 8px;
+  min-width: 0;
+
+  /* A number is a few digits: a field as wide as the page would say
+     otherwise. */
+  @media (min-width: 521px) {
+    max-width: ${({ $short }) => ($short ? '220px' : 'none')};
+  }
+`
+
+/* The notes' own places are always there, so what arrives in one is read
+   out; an empty one takes no room. */
+const Notes = styled.div`
+  > :not(:empty) {
+    margin-top: 8px;
+  }
 `
 
 const ErrorText = styled.p`
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   gap: 6px;
-  margin: 0;
+  margin: 8px 0 0;
   color: var(--color-danger);
   font-size: var(--fs-small);
   line-height: var(--lh-small);
   font-weight: 500;
-  animation: ${slide} 220ms cubic-bezier(0.2, 0.8, 0.2, 1);
 
-  @media (prefers-reduced-motion: reduce) {
-    animation: none;
+  > svg {
+    flex: 0 0 auto;
+    margin-top: 2px;
   }
 `
 
@@ -312,8 +195,8 @@ const controlStyles = css`
 
 const Input = styled.input`
   ${controlStyles}
-  height: 48px;
-  padding: 0 16px;
+  height: 44px;
+  padding: 0 14px;
 `
 
 const MonoInput = styled(Input)`
@@ -324,8 +207,8 @@ const MonoInput = styled(Input)`
 
 const TextArea = styled.textarea`
   ${controlStyles}
-  min-height: 112px;
-  padding: 13px 16px;
+  min-height: 104px;
+  padding: 11px 14px;
   font-family: inherit;
   resize: vertical;
 `
@@ -335,7 +218,7 @@ const Joined = styled.div<{ $invalid?: boolean }>`
   display: grid;
   grid-template-columns: minmax(150px, 210px) minmax(0, 1fr);
   align-items: stretch;
-  height: 48px;
+  height: 44px;
   border: 1px solid
     ${({ $invalid }) =>
       $invalid ? 'var(--color-danger)' : 'var(--glass-border)'};
@@ -372,7 +255,7 @@ const JoinedInput = styled.input`
   width: 100%;
   min-width: 0;
   height: 100%;
-  padding: 0 16px;
+  padding: 0 14px;
   border: 0;
   color: var(--color-text);
   font-family: var(--font-mono);
@@ -398,7 +281,7 @@ const JoinedInput = styled.input`
   }
 
   @media (max-width: 520px) {
-    height: 46px;
+    height: 44px;
 
     &&,
     &&:hover {
@@ -426,7 +309,7 @@ const SelectWrap = styled.div`
   && .ui-select-trigger {
     height: 100%;
     min-height: 0;
-    padding: 0 12px 0 16px;
+    padding: 0 12px 0 14px;
     border: 0;
     border-radius: var(--radius) 0 0 var(--radius);
     background: transparent;
@@ -441,7 +324,7 @@ const SelectWrap = styled.div`
   }
 
   @media (max-width: 520px) {
-    height: 46px;
+    height: 44px;
     border-right: 0;
 
     && .ui-select-trigger {
@@ -455,8 +338,8 @@ const SwitchRow = styled.label`
   align-items: center;
   justify-content: space-between;
   gap: 16px;
-  min-height: 48px;
-  padding: 0 16px;
+  min-height: 44px;
+  padding: 0 14px;
   border: 1px solid var(--glass-border);
   border-radius: var(--radius);
   background: var(--color-raised);
@@ -551,6 +434,16 @@ const UploadGlyph = () => (
   </svg>
 )
 
+const Problem = ({
+  children,
+  ...rest
+}: { children: React.ReactNode } & React.HTMLAttributes<HTMLElement>) => (
+  <ErrorText {...rest}>
+    <CurateIcon name="dispute" size={14} />
+    <span>{children}</span>
+  </ErrorText>
+)
+
 /** An object URL for a stashed file, revoked when it changes. */
 export const useObjectUrl = (file?: File): string => {
   const [url, setUrl] = useState('')
@@ -633,6 +526,9 @@ const UploadField = ({
   const image = isImage
     ? previewUrl || (stored.status === 'ready' ? stored.src : '')
     : ''
+  // The picture's own size, read once it is drawn: lists ask for a least one
+  // ("at least 128px X 128px").
+  const [pixels, setPixels] = useState<{ src: string; text: string }>()
 
   // Only the latest pick commits: an earlier SVG may finish converting after it.
   const picks = useRef(0)
@@ -698,7 +594,16 @@ const UploadField = ({
           {isImage && !file && uri && stored.status === 'failed' ? (
             <ImageNotPreviewedLabel side={56} />
           ) : image ? (
-            <img src={image} alt={`${column.label} preview`} />
+            <img
+              src={image}
+              alt={`${column.label} preview`}
+              onLoad={({ currentTarget: { naturalWidth, naturalHeight } }) =>
+                setPixels({
+                  src: image,
+                  text: `${integer.format(naturalWidth)} × ${integer.format(naturalHeight)} px`,
+                })
+              }
+            />
           ) : (
             <UploadGlyph />
           )}
@@ -712,7 +617,15 @@ const UploadField = ({
           ) : file ? (
             <>
               {file.name}
-              <span>{formatFileSize(file.size)} · uploads when you submit</span>
+              <span>
+                {[
+                  pixels?.src === image && pixels.text,
+                  formatFileSize(file.size),
+                  'uploads when you submit',
+                ]
+                  .filter(Boolean)
+                  .join(' · ')}
+              </span>
             </>
           ) : uri ? (
             <>
@@ -776,12 +689,7 @@ const UploadField = ({
           }}
         />
       </FileDropWell>
-      {rejection && (
-        <ErrorText role="alert">
-          <MarkIcon state="error" />
-          {rejection}
-        </ErrorText>
-      )}
+      {rejection && <Problem role="alert">{rejection}</Problem>}
     </>
   )
 }
@@ -792,6 +700,7 @@ const UploadField = ({
  * the chain is read back by its prefix: text the parser cannot split stays
  * in the box under the chain that was picked, and validation calls it
  * invalid, instead of the box emptying and the chain going back to Ethereum.
+ * A block explorer's link, or a full CAIP-10 address, sets both halves.
  */
 const RichAddressField = ({
   column,
@@ -862,14 +771,14 @@ const RichAddressField = ({
         {...inputProps}
         type="text"
         value={address}
-        placeholder="Address"
+        placeholder="Address or explorer link"
         spellCheck={false}
         autoComplete="off"
         autoCapitalize="none"
         onChange={(event) => {
-          const typed = event.target.value.trim()
-          // A full CAIP-10 address ("eip155:100:0x…") on a chain the picker
-          // offers sets both halves.
+          const text = event.target.value.trim()
+          const typed = richAddressFromLink(text) ?? text
+          // "eip155:100:0x…", on a chain the picker offers.
           const full = parseRichAddress(typed)
           onChange(
             full && chainOptions.includes(full.reference)
@@ -901,6 +810,8 @@ export interface ColumnFieldProps {
    * touched and validates the new value, not the one before it.
    */
   onCommit: (value: FieldValue) => void
+  /** What is known about the value (its contract, a duplicate), under it. */
+  notes?: React.ReactNode
 }
 
 export const ColumnField = ({
@@ -913,12 +824,13 @@ export const ColumnField = ({
   onChange,
   onBlur,
   onCommit,
+  notes,
 }: ColumnFieldProps) => {
   const id = useId()
   const helpId = `${id}-help`
   const errorId = `${id}-error`
   const required = isRequired(column)
-  const description = column.description ? addPeriod(column.description) : ''
+  const description = column.description ? asSentence(column.description) : ''
   const invalid = showError && !!error
   const describedBy =
     [invalid ? errorId : '', description ? helpId : '']
@@ -927,14 +839,6 @@ export const ColumnField = ({
   const text = typeof value === 'string' ? value : ''
   const { type } = column
   const isBoolean = type === ItemTypes.BOOLEAN
-  const filled = isBoolean || !isEmptyField(column, value)
-  const state: FieldState = invalid
-    ? 'error'
-    : !filled
-      ? 'empty'
-      : showError && !error && VALIDATED_TYPES.has(type)
-        ? 'valid'
-        : 'filled'
 
   const shared = {
     id,
@@ -1039,24 +943,15 @@ export const ColumnField = ({
   }
 
   return (
-    <Shell>
-      <Mark $state={state} data-state={state} aria-hidden>
-        {(state === 'valid' || state === 'error') && <MarkIcon state={state} />}
-      </Mark>
-      <Body>
-        <LabelRow>
-          <FieldLabel htmlFor={id}>{column.label}</FieldLabel>
-          {!required && !isBoolean && <Optional>Optional</Optional>}
-        </LabelRow>
-        {control}
-        {invalid && (
-          <ErrorText id={errorId}>
-            <MarkIcon state="error" />
-            {error}
-          </ErrorText>
-        )}
-        {description && <Hint id={helpId}>{description}</Hint>}
-      </Body>
+    <Shell data-field>
+      <LabelRow>
+        <FieldLabel htmlFor={id}>{column.label}</FieldLabel>
+        {!required && !isBoolean && <Optional>Optional</Optional>}
+      </LabelRow>
+      {description && <Hint id={helpId}>{description}</Hint>}
+      <Control $short={type === ItemTypes.NUMBER}>{control}</Control>
+      {invalid && <Problem id={errorId}>{error}</Problem>}
+      {notes && <Notes>{notes}</Notes>}
     </Shell>
   )
 }

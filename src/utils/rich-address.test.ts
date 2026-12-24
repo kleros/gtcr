@@ -4,6 +4,7 @@ import {
   namespaces,
   parseRichAddress,
   references,
+  richAddressFromLink,
   shortNetworkName,
 } from './rich-address'
 
@@ -189,6 +190,38 @@ describe('shortNetworkName', () => {
     expect(shortNetworkName('Avalanche C-Chain')).toBe('Avalanche')
     expect(shortNetworkName('Ethereum Sepolia')).toBe('Ethereum Sepolia')
     expect(shortNetworkName('Gnosis Chain')).toBe('Gnosis Chain')
+  })
+})
+
+describe('richAddressFromLink', () => {
+  const USDC = '0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48'
+
+  it('reads an address and its network from an explorer’s link', () => {
+    expect(richAddressFromLink(`https://etherscan.io/token/${USDC}#code`)).toBe(
+      `eip155:1:${USDC}`,
+    )
+    expect(
+      richAddressFromLink(` https://www.basescan.org/address/${USDC}?a=1 `),
+    ).toBe(`eip155:8453:${USDC}`)
+    expect(
+      richAddressFromLink(
+        'https://solscan.io/token/EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v',
+      ),
+    ).toBe(
+      'solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp:EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v',
+    )
+  })
+
+  it('reads nothing from other sites, transactions or plain text', () => {
+    for (const text of [
+      `https://example.org/token/${USDC}`,
+      `https://etherscan.io.example.org/token/${USDC}`,
+      `https://etherscan.io/tx/0x${'ab'.repeat(32)}`,
+      'https://etherscan.io/',
+      USDC,
+      '',
+    ])
+      expect(richAddressFromLink(text)).toBeUndefined()
   })
 })
 

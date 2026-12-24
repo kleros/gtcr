@@ -376,6 +376,30 @@ export const parseRichAddress = (crude: string): RichAddress | null => {
   return { reference, crude, address, link, passedTest }
 }
 
+/**
+ * The address in a block explorer's link, on the explorer's own network:
+ * "https://basescan.org/token/0x…" reads "eip155:8453:0x…". Nothing for a
+ * link to another site, or to a page that is not an address's.
+ */
+export const richAddressFromLink = (text: string): string | undefined => {
+  let url: URL
+  try {
+    url = new URL(text.trim())
+  } catch {
+    return undefined
+  }
+  const host = url.host.replace(/^www\./, '')
+  const reference = references.find(
+    ({ deprecated, explorer }) => !deprecated && explorer === host,
+  )
+  if (!reference) return undefined
+  const { test } = namespacesMap[reference.namespaceId]
+  const address = url.pathname.split('/').find((part) => test(part))
+  return address
+    ? `${reference.namespaceId}:${reference.id}:${address}`
+    : undefined
+}
+
 const CHAIN_ID_LABEL = /\bchain[\s_-]*id\b/i
 
 /**

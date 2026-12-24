@@ -33,7 +33,7 @@ import { SkeletonBlock, Small, StatusDot } from './primitives'
 const integer = new Intl.NumberFormat('en-US')
 const listOf = new Intl.ListFormat('en-GB', { type: 'conjunction' })
 
-const Lines = styled.div`
+export const Lines = styled.div`
   display: flex;
   flex-direction: column;
   gap: 6px;
@@ -101,7 +101,7 @@ const Record = styled(Link)`
   }
 `
 
-const TextButton = styled.button`
+export const TextButton = styled.button`
   align-self: flex-start;
   min-height: 24px;
   padding: 0;
@@ -113,9 +113,14 @@ const TextButton = styled.button`
   font-weight: 500;
   cursor: pointer;
 
-  &:hover {
+  &:hover:not(:disabled) {
     text-decoration: underline;
     text-underline-offset: 3px;
+  }
+
+  &:disabled {
+    color: var(--color-muted);
+    cursor: not-allowed;
   }
 `
 
@@ -151,6 +156,12 @@ const Loading = () => (
   />
 )
 
+export const Quiet = ({ children }: { children: React.ReactNode }) => (
+  <Line $tone="quiet">
+    <span>{children}</span>
+  </Line>
+)
+
 const Failed = ({
   children,
   onRetry,
@@ -158,24 +169,22 @@ const Failed = ({
   children: React.ReactNode
   onRetry: () => void
 }) => (
-  <Line $tone="quiet">
-    <span>
-      {children}{' '}
-      <TextButton type="button" onClick={onRetry}>
-        Try again
-      </TextButton>
-    </span>
-  </Line>
+  <Quiet>
+    {children}{' '}
+    <TextButton type="button" onClick={onRetry}>
+      Try again
+    </TextButton>
+  </Quiet>
 )
 
-const Passed = ({ children }: { children: React.ReactNode }) => (
+export const Passed = ({ children }: { children: React.ReactNode }) => (
   <Line $tone="good">
     <CurateIcon name="check" size={14} />
     <span>{children}</span>
   </Line>
 )
 
-const Flagged = ({ children }: { children: React.ReactNode }) => (
+export const Flagged = ({ children }: { children: React.ReactNode }) => (
   <Line $tone="bad">
     <CurateIcon name="dispute" size={14} />
     <span>{children}</span>
@@ -279,9 +288,7 @@ export const EntryChecks = ({
           <dt>Contract</dt>
           <dd>
             {!subject.readable ? (
-              <Line $tone="quiet">
-                <span>Not checked on {subject.network}</span>
-              </Line>
+              <Quiet>Not checked on {subject.network}</Quiet>
             ) : contract.isError ? (
               <Failed onRetry={() => void contract.refetch()}>
                 {subject.network} did not answer.
@@ -335,9 +342,7 @@ export const EntryChecks = ({
             ) : !related.data ? (
               <Loading />
             ) : related.data.length === 0 ? (
-              <Line $tone="quiet">
-                <span>No other entry on Kleros lists</span>
-              </Line>
+              <Quiet>No other entry on Kleros lists</Quiet>
             ) : (
               <Lines>
                 <RelatedLines entries={related.data} />

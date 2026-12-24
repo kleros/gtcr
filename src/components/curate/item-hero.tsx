@@ -58,7 +58,8 @@ const CrumbRow = styled.nav`
  * Where the entry sits: its list, with the chain the list lives on, then
  * what one entry of it is called. The chain's mark belongs to the list's
  * name: beside the entry's own it read as the chain the entry is about,
- * which its address names for itself.
+ * which its address names for itself. A page whose title says the rest (the
+ * submit form) shows the list alone.
  */
 export const EntryCrumbs = ({
   listHref,
@@ -69,7 +70,7 @@ export const EntryCrumbs = ({
   listHref: string
   listTitle?: string
   chainId?: number | null
-  entryName: string
+  entryName?: string
 }) => {
   const chain = chainId
     ? NETWORKS_INFO[chainId as keyof typeof NETWORKS_INFO]?.name
@@ -85,8 +86,12 @@ export const EntryCrumbs = ({
         {listTitle || 'List'}
         {chain && <VisuallyHidden> on {chain}</VisuallyHidden>}
       </Link>
-      <span aria-hidden>/</span>
-      <span aria-current="page">{entryName}</span>
+      {entryName && (
+        <>
+          <span aria-hidden>/</span>
+          <span aria-current="page">{entryName}</span>
+        </>
+      )}
     </CrumbRow>
   )
 }

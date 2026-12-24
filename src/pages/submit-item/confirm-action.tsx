@@ -7,9 +7,12 @@ import type { SubmitPhase } from './use-submit-actions'
 /*
  * The single action under the receipt. One button whose job changes with
  * the first blocker (connect, switch chain, sign in, approve, retry), then
- * the confirm that repeats the exact amount. Blockers without a fix (missing
- * fields, low balance) disable it and are named underneath. Used by the
- * panel and, on phones, by the sticky bar.
+ * the confirm that repeats the exact amount. A blocker without a fix (a
+ * balance being read) disables it and is named underneath. Missing fields do
+ * not: pressing it goes to the first one, which says more than a grey button
+ * at the other end of the page. Used by the panel and, on a narrow screen,
+ * by the bar at the bottom, where the amount stands beside it and only what
+ * stops the button is named.
  */
 
 export interface ConfirmGate {
@@ -36,6 +39,7 @@ const Note = styled.p`
   font-size: var(--fs-small);
   line-height: var(--lh-small);
   text-align: center;
+  text-wrap: balance;
 
   &:empty {
     min-height: 0;
@@ -46,12 +50,10 @@ const Note = styled.p`
 /**
  * While a transaction is pending the label says what to do and a 2px light
  * runs along the bottom edge (no spinner). It stays full strength: pending
- * is a state, not a disabled button. The light takes the lit edge's hue,
- * which shows in every theme on the busy button's raised fill (on-primary
- * ink is white on Light's pale fill and near black on Kleros's dark one).
+ * is a state, not a disabled button.
  */
 const Wide = styled(Button)`
-  height: 48px;
+  height: 46px;
   overflow: hidden;
   font-size: var(--fs-body-lg);
 
@@ -94,7 +96,7 @@ const phaseNote = (phase: SubmitPhase, itemName: string): string =>
   phase === 'uploading'
     ? `Uploading your ${itemName} to IPFS…`
     : phase === 'wallet'
-      ? 'Confirm in your wallet. The page waits until the transaction is mined.'
+      ? 'Confirm in your wallet, then wait until it is mined.'
       : phase === 'mining'
         ? 'Sent. Waiting for the transaction to be mined.'
         : ''
@@ -118,12 +120,13 @@ export const ConfirmAction = ({
 }: {
   gate: ConfirmGate
   /** "Fill in 2 required fields to submit", or empty. */
-  formBlocker: string
+  formBlocker?: string
   submitting: boolean
   phase: SubmitPhase
   itemName: string
   confirmLabel: string
-  amountText: string
+  /** Left out where the amount already stands beside the button. */
+  amountText?: string
   onConfirm: () => void
 }) => {
   if (submitting)
@@ -157,21 +160,20 @@ export const ConfirmAction = ({
     )
   }
 
-  const blocker = gate.blocker || formBlocker
   return (
     <>
       <Wide
         type="button"
         $variant="primary"
         $block
-        disabled={!!blocker}
-        aria-disabled={!!blocker}
-        title={blocker || undefined}
+        disabled={!!gate.blocker}
+        title={gate.blocker || undefined}
         onClick={onConfirm}
       >
-        {confirmLabel} · {amountText}
+        {confirmLabel}
+        {amountText && ` · ${amountText}`}
       </Wide>
-      <Note role="status">{blocker}</Note>
+      <Note role="status">{gate.blocker || formBlocker}</Note>
     </>
   )
 }

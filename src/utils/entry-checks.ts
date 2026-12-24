@@ -91,24 +91,36 @@ const TOKEN_LABELS: Record<string, TokenFact> = {
 }
 
 /**
- * What an entry claims about a token. Only a list that asks for a symbol or
- * decimals is about tokens: a "Name" alone may name anything.
+ * The columns that ask for what a token's contract answers. Only a list that
+ * asks for a symbol or decimals is about tokens: a "Name" alone may name
+ * anything.
  */
+export const tokenColumns = <Field extends { label?: string }>(
+  fields: Field[],
+): Partial<Record<TokenFact, Field>> | undefined => {
+  const found: Partial<Record<TokenFact, Field>> = {}
+  for (const field of fields) {
+    const fact = TOKEN_LABELS[(field.label ?? '').trim().toLowerCase()]
+    if (fact) found[fact] ??= field
+  }
+  return found.symbol || found.decimals ? found : undefined
+}
+
+export const TOKEN_FACTS: TokenFact[] = ['name', 'symbol', 'decimals']
+
+/** What an entry claims about a token, where it claims anything. */
 export const tokenClaims = (
   fields: CheckedField[],
 ): Partial<Record<TokenFact, string>> | undefined => {
+  const columns = tokenColumns(fields.filter((field) => textOf(field) !== ''))
+  if (!columns) return undefined
   const claims: Partial<Record<TokenFact, string>> = {}
-  for (const field of fields) {
-    const fact = TOKEN_LABELS[(field.label ?? '').trim().toLowerCase()]
-    const value = textOf(field)
-    if (fact && value && claims[fact] === undefined) claims[fact] = value
+  for (const fact of TOKEN_FACTS) {
+    const field = columns[fact]
+    if (field) claims[fact] = textOf(field)
   }
-  return claims.symbol !== undefined || claims.decimals !== undefined
-    ? claims
-    : undefined
+  return claims
 }
-
-const FACTS: TokenFact[] = ['name', 'symbol', 'decimals']
 
 export interface TokenComparison {
   /** Claims the contract gives the same answer to. */
@@ -125,7 +137,7 @@ export const compareToken = (
   facts: ContractFacts,
 ): TokenComparison => {
   const result: TokenComparison = { same: [], different: [], silent: [] }
-  for (const fact of FACTS) {
+  for (const fact of TOKEN_FACTS) {
     const claim = claims[fact]
     if (claim === undefined) continue
     const answer = facts[fact]
